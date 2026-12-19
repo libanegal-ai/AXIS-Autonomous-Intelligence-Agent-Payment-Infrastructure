@@ -120,7 +120,9 @@ The proposed security model includes:
 
 Private keys and sensitive credentials must never be exposed to AI model prompts or ordinary application logs.
 
-## Repository Structure
+## Planned Repository Structure
+
+The repository is currently in the architecture and planning stage. The directories below describe the intended implementation layout and are not all present yet.
 
 ```text
 AXIS/
@@ -201,7 +203,7 @@ Before submitting changes:
 
 ## License
 
-This project is intended to use the MIT License. See the `LICENSE` file for the applicable terms.
+This project is licensed under the MIT License. See the `LICENSE` file for the full terms.
 
 ## Organization
 
