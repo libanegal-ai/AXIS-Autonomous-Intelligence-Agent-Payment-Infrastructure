@@ -1,0 +1,17 @@
+{
+  "name": "axis",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n web,api -c cyan,magenta \"npm run dev -w @axis/web\" \"npm run start:dev -w @axis/api\"",
+    "build": "npm run build -w @axis/api && npm run build -w @axis/web",
+    "test": "npm run test -w @axis/api",
+    "lint": "npm run lint -w @axis/web",
+    "start": "concurrently -n web,api -c cyan,magenta \"npm run start -w @axis/web\" \"npm run start:prod -w @axis/api\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

@@ -181,11 +181,26 @@ AXIS/
 
 ## Project Status
 
-**Development Stage:** Architecture and implementation planning.
+**Development Stage:** Initial runnable foundation.
 
-AXIS is an evolving project. Features described in this README represent the intended architecture and development direction. Individual components will be marked as implemented only after they have been built and tested.
+The repository includes a Next.js web application and NestJS API foundation. The AI agent, orchestration, policy, payment, and Soroban components described below remain planned.
 
 The initial blockchain target is Stellar Testnet.
+
+## Local Development
+
+Requirements: Node.js 20+, npm 10+, and Docker.
+
+```bash
+npm install
+docker compose up -d
+npm run dev
+```
+
+- Web application: <http://localhost:3000>
+- API health status: <http://localhost:4000/api>
+- PostgreSQL: `localhost:5432`
+- Redis: `localhost:6379`
 
 ## Contributing
 
