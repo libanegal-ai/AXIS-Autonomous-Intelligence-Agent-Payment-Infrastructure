@@ -110,6 +110,23 @@ export class WalletLinksService {
           data: { consumedAt: now },
         });
         if (consumed.count !== 1) throw new UnauthorizedException("Challenge expired, already used, or not found.");
+        // A revoked wallet may be reactivated only by the same account owner.
+        // The global unique key keeps one durable ownership record per network/address.
+        const reactivated = await tx.connectedWallet.updateMany({
+          where: {
+            network: NETWORK, publicAddress, organizationId: input.organizationId,
+            userId: input.userId, status: "REVOKED",
+          },
+          data: { status: "VERIFIED", verifiedAt: now, revokedAt: null },
+        });
+        if (reactivated.count === 1) {
+          const existing = await tx.connectedWallet.findUnique({
+            where: { network_publicAddress: { network: NETWORK, publicAddress } },
+            select: { id: true, network: true, publicAddress: true, status: true, verifiedAt: true },
+          });
+          if (!existing) throw new ConflictException("Revoked wallet record could not be reactivated.");
+          return existing;
+        }
         return tx.connectedWallet.create({
           data: {
             organizationId: input.organizationId, userId: input.userId,
