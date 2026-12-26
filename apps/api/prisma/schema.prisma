@@ -266,6 +266,7 @@ model PaymentAuthorizationRequest {
   assetCode          String
   network            String
   recipient          String
+  sourceAddress      String?
   status             PaymentAuthorizationStatus @default(PENDING_APPROVAL)
   decision           PaymentAuthorizationDecision?
   decisionReason     String?
