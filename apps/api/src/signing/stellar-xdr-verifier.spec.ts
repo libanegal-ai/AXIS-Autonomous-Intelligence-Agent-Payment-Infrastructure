@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Account, Asset, Keypair, Networks, Operation, TransactionBuilder, BASE_FEE } from "@stellar/stellar-sdk";
+import { Account, Asset, Keypair, Networks, Operation, TransactionBuilder, BASE_FEE, Memo } from "@stellar/stellar-sdk";
 import { hashEnvelopeXdr, AuthorizedEnvelope } from "./secure-signing-boundary";
 import { verifyStellarTestnetXdr } from "./stellar-xdr-verifier";
 
@@ -52,7 +52,6 @@ function buildXdr(options: {
     }));
   }
   if (options.memo) {
-    const { Memo } = require("@stellar/stellar-sdk") as typeof import("@stellar/stellar-sdk");
     builder.addMemo(Memo.text("unexpected-memo"));
   }
   return builder.setTimeout(300).build().toXdr();
