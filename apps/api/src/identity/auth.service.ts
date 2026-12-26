@@ -1,5 +1,6 @@
 import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
+import { AuditService } from "./audit.service";
 import {
   createOpaqueSecret,
   hashOpaqueSecret,
@@ -15,7 +16,7 @@ const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
 
   async login(input: {
     email: string;
@@ -74,6 +75,7 @@ export class AuthService {
       },
     });
 
+    await this.audit.recordForUserOrganizations(user.id, { action: "AUTH_LOGIN_SUCCEEDED", resourceType: "AUTH_SESSION", metadata: { expiresAt: expiresAt.toISOString() }, ipAddress: input.ipAddress, userAgent: input.userAgent });
     return { accessToken, tokenType: "Bearer", expiresAt: expiresAt.toISOString() };
   }
 
@@ -165,6 +167,7 @@ export class AuthService {
         data: { revokedAt: new Date() },
       });
     });
+    await this.audit.recordForUserOrganizations(user.id, { action: "MFA_ENABLED", resourceType: "MFA_CREDENTIAL" });
     return { enabled: true, recoveryCodes };
   }
 
@@ -185,11 +188,13 @@ export class AuthService {
         data: { revokedAt: new Date() },
       }),
     ]);
+    await this.audit.recordForUserOrganizations(user.id, { action: "MFA_DISABLED", resourceType: "MFA_CREDENTIAL" });
     return { disabled: true };
   }
 
   async logout(accessToken: string): Promise<{ success: true }> {
     if (accessToken && accessToken.length <= 256) {
+      const session = await this.prisma.authSession.findUnique({ where: { tokenHash: hashOpaqueSecret(accessToken) }, select: { userId: true } });
       await this.prisma.authSession.updateMany({
         where: {
           tokenHash: hashOpaqueSecret(accessToken),
@@ -197,6 +202,7 @@ export class AuthService {
         },
         data: { revokedAt: new Date() },
       });
+      if (session) await this.audit.recordForUserOrganizations(session.userId, { action: "AUTH_LOGOUT", resourceType: "AUTH_SESSION" });
     }
     return { success: true };
   }
