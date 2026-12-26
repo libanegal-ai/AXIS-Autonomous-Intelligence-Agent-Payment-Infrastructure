@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/aion-x-wallet-linking-data-layer
+      - feat/aion-x-wallet-linking-api
   pull_request:
     branches:
       - main
