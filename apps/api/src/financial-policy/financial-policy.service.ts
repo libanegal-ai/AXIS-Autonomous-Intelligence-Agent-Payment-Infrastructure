@@ -205,3 +205,29 @@ export class FinancialPolicyService {
     return result;
   }
 
+  async setEmergencyFreeze(organizationId: string, actorUserId: string, frozen: boolean, reason?: string) {
+    const control = await this.prisma.organizationPaymentControl.upsert({
+      where: { organizationId },
+      create: { organizationId, frozen, freezeReason: frozen ? reason?.slice(0, 500) ?? "Emergency freeze activated" : null, updatedById: actorUserId },
+      update: { frozen, freezeReason: frozen ? reason?.slice(0, 500) ?? "Emergency freeze activated" : null, updatedById: actorUserId },
+    });
+    await this.audit.record({
+      organizationId, actorUserId,
+      action: frozen ? "PAYMENTS_EMERGENCY_FROZEN" : "PAYMENTS_EMERGENCY_UNFROZEN",
+      resourceType: "ORGANIZATION_PAYMENT_CONTROL", resourceId: organizationId,
+      metadata: { reason: control.freezeReason },
+    });
+    return control;
+  }
+
+  async getEmergencyControl(organizationId: string) {
+    return await this.prisma.organizationPaymentControl.findUnique({ where: { organizationId } })
+      ?? { organizationId, frozen: false, freezeReason: null };
+  }
+
+  async getAuthorization(organizationId: string, requestId: string) {
+    const request = await this.prisma.paymentAuthorizationRequest.findFirst({ where: { id: requestId, organizationId } });
+    if (!request) throw new NotFoundException("Payment authorization request not found.");
+    return request;
+  }
+}
