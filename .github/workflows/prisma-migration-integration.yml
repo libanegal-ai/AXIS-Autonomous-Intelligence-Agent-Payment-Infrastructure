@@ -75,31 +75,22 @@ jobs:
           PGDATABASE: aion_test
         run: |
           psql -v ON_ERROR_STOP=1 <<'SQL'
-          DO $
-          DECLARE
-            first_count INTEGER;
-            second_count INTEGER;
-            bucket TIMESTAMPTZ := date_trunc('minute', CURRENT_TIMESTAMP);
-          BEGIN
-            INSERT INTO "wallet_link_rate_limits" ("key_hash", "window_start", "request_count")
-            VALUES ('aion-ci-rate-limit-check', bucket, 1)
-            ON CONFLICT ("key_hash", "window_start")
-            DO UPDATE SET "request_count" = "wallet_link_rate_limits"."request_count" + 1
-            RETURNING "request_count" INTO first_count;
-
-            INSERT INTO "wallet_link_rate_limits" ("key_hash", "window_start", "request_count")
-            VALUES ('aion-ci-rate-limit-check', bucket, 1)
-            ON CONFLICT ("key_hash", "window_start")
-            DO UPDATE SET "request_count" = "wallet_link_rate_limits"."request_count" + 1
-            RETURNING "request_count" INTO second_count;
-
-            IF second_count <> first_count + 1 THEN
-              RAISE EXCEPTION 'Rate-limit upsert did not increment atomically';
-            END IF;
-
-            DELETE FROM "wallet_link_rate_limits"
-            WHERE "key_hash" = 'aion-ci-rate-limit-check';
-          END $;
+          DELETE FROM "wallet_link_rate_limits"
+          WHERE "key_hash" = 'aion-ci-rate-limit-check';
+          INSERT INTO "wallet_link_rate_limits" ("key_hash", "window_start", "request_count")
+          VALUES ('aion-ci-rate-limit-check', date_trunc('minute', CURRENT_TIMESTAMP), 1)
+          ON CONFLICT ("key_hash", "window_start")
+          DO UPDATE SET "request_count" = "wallet_link_rate_limits"."request_count" + 1;
+          INSERT INTO "wallet_link_rate_limits" ("key_hash", "window_start", "request_count")
+          VALUES ('aion-ci-rate-limit-check', date_trunc('minute', CURRENT_TIMESTAMP), 1)
+          ON CONFLICT ("key_hash", "window_start")
+          DO UPDATE SET "request_count" = "wallet_link_rate_limits"."request_count" + 1;
+          SELECT 1 / CASE WHEN "request_count" = 2 THEN 1 ELSE 0 END
+          FROM "wallet_link_rate_limits"
+          WHERE "key_hash" = 'aion-ci-rate-limit-check'
+            AND "window_start" = date_trunc('minute', CURRENT_TIMESTAMP);
+          DELETE FROM "wallet_link_rate_limits"
+          WHERE "key_hash" = 'aion-ci-rate-limit-check';
           SQL
 
       - name: Generate Prisma Client
