@@ -9,7 +9,9 @@
     "start:dev": "tsx watch src/main.ts",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
-    "prisma:format": "prisma format"
+    "prisma:format": "prisma format",
+    "test:identity": "tsx --test src/identity/*.spec.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
