@@ -10,6 +10,21 @@ A browser-based demonstration of a policy-gated Stellar Testnet payment using th
 - The signed transaction is submitted to Stellar Testnet through Horizon.
 - The app independently queries the transaction and its payment operation and compares source, destination, amount, asset type, success and ledger inclusion.
 
+## Optional AION X backend policy integration
+
+The demo can authenticate to the NestJS API and request a server-side authorization before it opens the wallet signing prompt. It sends the active agent UUID, organization, amount, asset code (`XLM`), network (`stellar-testnet`), recipient, and connected wallet public address. The API checks the active agent, organization freeze, spending policy, recipient/network allowlists, limits, approval threshold, idempotency, and binds the request to the submitted source wallet address.
+
+To enable this path:
+
+1. Configure and start the API from `apps/api` using PostgreSQL and the environment in `.env.example`.
+2. Apply migrations with `npx prisma migrate deploy` and generate the Prisma client with `npx prisma generate`.
+3. Set `CORS_ORIGINS=http://localhost:5173` in the API environment (or the exact HTTPS origin serving the demo), then restart the API.
+4. Use an existing active API account with an organization membership and an `OPERATOR` or higher role.
+5. Ensure the organization has an `ACTIVE` agent and an enabled `XLM` policy whose recipient allowlist contains the destination and whose network allowlist contains `stellar-testnet`.
+6. In the demo, authenticate to `http://localhost:3000/v1`, select the organization, and enter the active agent UUID.
+
+The API login token is kept in page memory only; the password and MFA code fields are cleared after successful login. A policy response of `PENDING_APPROVAL` blocks the wallet signing step. An approver must decide through the authenticated API before a new request can be made. This browser demo still does not call the backend signing coordinator, and a successful on-chain transaction is not automatically reconciled to the API authorization record. Do not represent the optional local-only fallback as server-side policy enforcement.
+
 ## Important security boundary
 
 This is a hackathon demonstration, not a production authorization service. The policy checks in this standalone browser app are client-side and can be modified by a user. They are not a substitute for the server-side AION X policy engine, trusted authorization records, or isolated signer-side verification. The connected wallet retains its private keys; AION X never requests or receives a secret key. Use Testnet funds only.
