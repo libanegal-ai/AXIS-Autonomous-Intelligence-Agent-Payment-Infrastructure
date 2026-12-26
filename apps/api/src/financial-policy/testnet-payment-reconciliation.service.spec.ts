@@ -26,17 +26,17 @@ function fixture(overrides: Record<string, unknown> = {}) {
     hash: HASH, successful: true, ledger_attr: 123456,
     source_account: SOURCE, memo_type: "none",
   };
-  const operation = {
+  const operation: Record<string, unknown> = {
     type: "payment", from: SOURCE, to: DESTINATION,
     amount: "10", asset_type: "native",
   };
-  const prisma = {
+  const prisma: any = {
     paymentAuthorizationRequest: {
       findFirst: async () => authorization,
       updateMany: async () => ({ count: 1 }),
     },
   };
-  const audit = { record: async () => undefined };
+  const audit: any = { record: async () => undefined };
   const service = new TestnetPaymentReconciliationService(prisma as never, audit as never);
   (service as any).horizon = {
     transactions: () => ({ transaction: () => ({ call: async () => txRecord }) }),
@@ -105,7 +105,7 @@ test("rejects multiple operations and mismatched payment details", async (t) => 
   for (const field of ["from", "to", "amount", "asset_type", "type"] as const) {
     await t.test(field, async () => {
       const { service, operation } = fixture();
-      (operation as Record<string, unknown>)[field] = field === "amount" ? "9" : "mismatch";
+      operation[field] = field === "amount" ? "9" : "mismatch";
       await assert.rejects(() => service.verify("org-1", "user-1", "authorization-1", HASH),
         (error: unknown) => error instanceof ConflictException);
     });
