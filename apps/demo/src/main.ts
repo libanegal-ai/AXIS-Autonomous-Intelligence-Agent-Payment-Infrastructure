@@ -268,6 +268,25 @@ executeButton.addEventListener("click", async () => {
     if (!signed.signedTxXdr || signed.signerAddress !== wallet.address) throw new Error("Wallet signature identity mismatch.");
     setStep(2, "done", "Signed by the connected wallet; no secret key exposed");
     const signedTransaction = TransactionBuilder.fromXDR(signed.signedTxXdr, NETWORK_PASSPHRASE);
+    if ("innerTransaction" in signedTransaction) throw new Error("Fee-bump envelopes are not permitted by the demo policy.");
+    const signedView = signedTransaction as unknown as {
+      source: string; networkPassphrase: string; fee: string; signatures: unknown[];
+      operations: Array<{ type: string; destination?: string; amount?: string; asset?: { isNative?: () => boolean } }>;
+    };
+    const signedOperation = signedView.operations[0];
+    if (
+      signedView.networkPassphrase !== NETWORK_PASSPHRASE ||
+      signedView.source !== wallet.address ||
+      signedView.operations.length !== 1 ||
+      signedOperation?.type !== "payment" ||
+      signedOperation.destination !== destination ||
+      signedOperation.amount !== amount ||
+      signedOperation.asset?.isNative?.() !== true ||
+      signedView.signatures.length === 0 ||
+      !/^\\d+$/u.test(signedView.fee) ||
+      Number(signedView.fee) > MAX_FEE_STROOPS ||
+      Array.from(signedTransaction.hash()).join(",") !== Array.from(transaction.hash()).join(",")
+    ) throw new Error("Signed XDR does not match the approved source, destination, amount, asset, network or fee policy.");
     const submission = await server.submitTransaction(signedTransaction);
     currentStep = 3;
     setStep(3, "active", "Submission accepted; querying the ledger record");
@@ -286,7 +305,7 @@ executeButton.addEventListener("click", async () => {
       payment.asset_type !== "native"
     ) throw new Error("Independent ledger verification did not match the requested payment intent.");
     setStep(3, "done", "Horizon transaction and payment operation match the intent");
-    showSuccess({ hash: record.hash, ledger: record.ledger, amount, destination, source: wallet.address });
+    showSuccess({ hash: record.hash, ledger: record.ledger_attr, amount, destination, source: wallet.address });
   } catch (error) {
     setStep(currentStep, "error", error instanceof Error ? error.message : "Execution stopped");
     showError(error instanceof Error ? error.message : "Payment flow failed. No success is claimed.");
