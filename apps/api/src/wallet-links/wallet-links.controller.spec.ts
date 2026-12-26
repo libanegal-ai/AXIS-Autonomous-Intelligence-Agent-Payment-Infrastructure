@@ -30,7 +30,6 @@ before(async () => {
   const moduleRef = await Test.createTestingModule({
     controllers: [WalletLinksController],
     providers: [
-      { provide: OrganizationAccessGuard, useValue: guard },
       {
         provide: WalletLinksService,
         useValue: {
@@ -44,7 +43,7 @@ before(async () => {
         },
       },
     ],
-  }).compile();
+  }).overrideGuard(OrganizationAccessGuard).useValue(guard).compile();
   app = moduleRef.createNestApplication();
   await app.init();
 });
