@@ -1,11 +1,46 @@
 import { Asset, Horizon, Networks, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
-import { isConnected, requestAccess, signMessage, signTransaction } from "@stellar/varial-sdk";
+import { isConnected, requestAccess, signMessage as varialSignMessage, signTransaction } from "@stellar/varial-sdk";
+import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import "./style.css";
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const NETWORK_PASSPHRASE = Networks.TESTNET;
 const MAX_DEMO_AMOUNT = 1;
 const MAX_FEE_STROOPS = 10_000;
+const runtimeEnv = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env;
+const walletConnectProjectId = runtimeEnv.VITE_WALLETCONNECT_PROJECT_ID?.trim() ?? "";
+const isMobileBrowser = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+let walletProvider: "varial-extension" | "walletconnect" | null = null;
+let walletConnectKitInitialized = false;
+
+async function connectMobileWallet(): Promise<string> {
+  if (!walletConnectProjectId) {
+    throw new Error("Mobile wallet connection is not configured yet. Set VITE_WALLETCONNECT_PROJECT_ID for the demo, then reload.");
+  }
+  const [{ StellarWalletsKit }, { WalletConnectModule, WalletConnectTargetChain }] = await Promise.all([
+    import("@creit.tech/stellar-wallets-kit/sdk"),
+    import("@creit.tech/stellar-wallets-kit/modules/wallet-connect"),
+  ]);
+  if (!walletConnectKitInitialized) {
+    StellarWalletsKit.init({
+      modules: [new WalletConnectModule({
+        projectId: walletConnectProjectId,
+        metadata: {
+          name: "AION X",
+          description: "Policy-governed Stellar agent payments and wallet identity verification.",
+          url: window.location.origin,
+          icons: [],
+        },
+        allowedChains: [WalletConnectTargetChain.TESTNET],
+      })],
+    });
+    StellarWalletsKit.setNetwork(Networks.TESTNET);
+    walletConnectKitInitialized = true;
+  }
+  const connected = await StellarWalletsKit.authModal();
+  walletProvider = "walletconnect";
+  return connected.address;
+}
 
 type WalletState = { address: string } | null;
 type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string; apiReconciled?: boolean; apiReconciliationError?: string };
@@ -198,6 +233,42 @@ apiConnectButton.addEventListener("click", async () => {
   }
 });
 
+async function signWalletTransaction(xdr: string, address: string): Promise<{ signedTxXdr?: string; signerAddress?: string }> {
+  if (walletProvider === "walletconnect") {
+    const { StellarWalletsKit } = await import("@creit.tech/stellar-wallets-kit/sdk");
+    const result = await StellarWalletsKit.signTransaction(xdr, {
+      address,
+      networkPassphrase: NETWORK_PASSPHRASE,
+    });
+    return { signedTxXdr: result.signedTxXdr, signerAddress: result.signerAddress };
+  }
+  const result = await signTransaction(xdr, { networkPassphrase: NETWORK_PASSPHRASE, address });
+  if (result.error) throw new Error(result.error.message);
+  return { signedTxXdr: result.signedTxXdr ?? undefined, signerAddress: result.signerAddress };
+}
+
+function signatureToBase64(signature: string | Uint8Array | null): string | undefined {
+  if (!signature) return undefined;
+  if (typeof signature === "string") return signature;
+  let binary = "";
+  for (const byte of signature) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+async function signWalletLinkMessage(message: string, address: string): Promise<{ signedMessage?: string; signerAddress?: string }> {
+  if (walletProvider === "walletconnect") {
+    const { StellarWalletsKit } = await import("@creit.tech/stellar-wallets-kit/sdk");
+    const result = await StellarWalletsKit.signMessage(message, {
+      address,
+      networkPassphrase: NETWORK_PASSPHRASE,
+    });
+    return { signedMessage: result.signedMessage, signerAddress: result.signerAddress };
+  }
+  const result = await varialSignMessage(message, { address });
+  if (result.error) throw new Error(result.error.message);
+  return { signedMessage: signatureToBase64(result.signedMessage), signerAddress: result.signerAddress };
+}
+
 linkWalletButton.addEventListener("click", async () => {
   if (!apiToken || !wallet || linkWalletButton.disabled) return;
   linkWalletButton.disabled = true;
@@ -222,9 +293,8 @@ linkWalletButton.addEventListener("click", async () => {
     if (!challengeResponse.ok || !challenge.message) {
       throw new Error(challenge.messageError ?? "AION X could not create the wallet-link challenge.");
     }
-    linkStatus.textContent = "Review the account-link message and approve its signature in Varial. This does not move funds.";
-    const signed = await signMessage(challenge.message, { address: wallet.address });
-    if (signed.error) throw new Error(signed.error.message);
+    linkStatus.textContent = "Review the account-link message and approve its signature in your wallet. This does not move funds.";
+    const signed = await signWalletLinkMessage(challenge.message, wallet.address);
     if (!signed.signedMessage || signed.signerAddress !== wallet.address) {
       throw new Error("Wallet message signature identity mismatch.");
     }
@@ -250,17 +320,23 @@ linkWalletButton.addEventListener("click", async () => {
 connectButton.addEventListener("click", async () => {
   connectButton.disabled = true;
   try {
-    const connected = await isConnected();
-    if (!connected.isConnected) throw new Error("Varial wallet not detected. Install the Stellar Varial wallet extension.");
-    const access = await requestAccess();
-    if (access.error) throw new Error(access.error.message);
-    if (!access.address || !StrKey.isValidEd25519PublicKey(access.address)) throw new Error("Wallet returned an invalid public address.");
-    const network = await server.loadAccount(access.address);
-    void network;
-    wallet = { address: access.address };
+    let address: string;
+    if (isMobileBrowser) {
+      address = await connectMobileWallet();
+    } else {
+      const connected = await isConnected();
+      if (!connected.isConnected) throw new Error("Varial wallet not detected. Install the Stellar Varial browser extension or connect from a mobile browser with WalletConnect enabled.");
+      const access = await requestAccess();
+      if (access.error) throw new Error(access.error.message);
+      address = access.address;
+      walletProvider = "varial-extension";
+    }
+    if (!address || !StrKey.isValidEd25519PublicKey(address)) throw new Error("Wallet returned an invalid public address.");
+    await server.loadAccount(address);
+    wallet = { address };
     linkWalletButton.disabled = !apiToken;
     linkStatus.textContent = apiToken ? "Ready to verify wallet ownership." : "Authenticate the AION X API to link this wallet to your account.";
-    walletLabel.textContent = `Connected · ${access.address.slice(0, 8)}…${access.address.slice(-6)} · Testnet`;
+    walletLabel.textContent = `Connected · ${address.slice(0, 8)}…${address.slice(-6)} · Testnet · ${walletProvider === "walletconnect" ? "WalletConnect" : "Varial"}`;
     walletLabel.classList.add("connected");
     executeButton.disabled = false;
     setStep(0, "done", "Wallet address confirmed against Stellar Testnet");
@@ -322,8 +398,7 @@ executeButton.addEventListener("click", async () => {
     if (!apiToken) setStep(1, "done", "Amount, destination, fee and Testnet constraints passed locally");
     currentStep = 2;
     setStep(2, "active", "Waiting for explicit wallet approval");
-    const signed = await signTransaction(unsignedXdr, { networkPassphrase: NETWORK_PASSPHRASE, address: wallet.address });
-    if (signed.error) throw new Error(signed.error.message);
+    const signed = await signWalletTransaction(unsignedXdr, wallet.address);
     if (!signed.signedTxXdr || signed.signerAddress !== wallet.address) throw new Error("Wallet signature identity mismatch.");
     setStep(2, "done", "Signed by the connected wallet; no secret key exposed");
     const signedTransaction = TransactionBuilder.fromXDR(signed.signedTxXdr, NETWORK_PASSPHRASE);
