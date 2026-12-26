@@ -12,7 +12,7 @@ import { WalletLinksService } from "./wallet-links.service";
 const ORGANIZATION_ID = "11111111-1111-4111-8111-111111111111";
 const TOKEN = "a".repeat(48);
 
-let app: Awaited<ReturnType<Awaited<ReturnType<typeof Test.createTestingModule>>["createNestApplication"]>> | undefined;
+let app: any;
 let membershipExists = true;
 const challengeCalls: Array<Record<string, unknown>> = [];
 
