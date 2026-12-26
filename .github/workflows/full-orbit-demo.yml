@@ -1,0 +1,33 @@
+name: Full Orbit Demo CI
+
+on:
+  pull_request:
+    paths:
+      - "apps/demo/**"
+      - ".github/workflows/full-orbit-demo.yml"
+  push:
+    branches:
+      - "aion-x/full-orbit-wallet-demo"
+    paths:
+      - "apps/demo/**"
+      - ".github/workflows/full-orbit-demo.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install demo dependencies
+        working-directory: apps/demo
+        run: npm install
+      - name: Type-check and build demo
+        working-directory: apps/demo
+        run: npm run build
