@@ -9,7 +9,7 @@ type ConfigurePolicyInput = {
   monthlyLimit: string; approvalThreshold: string; allowedRecipients: string[]; allowedNetworks: string[];
 };
 type RequestPaymentInput = { agentId: string; idempotencyKey: string; amount: string; assetCode: string; network: string; recipient: string };
-const ACTIVE_RESERVATION_STATUSES: PaymentAuthorizationStatus[] = ["PENDING_APPROVAL", "AUTHORIZED", "EXECUTED"];
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 function decimal(value: string, field: string, allowZero = false): Prisma.Decimal {
   if (typeof value !== "string" || !/^(?:0|[1-9]\d{0,17})(?:\.\d{1,18})?$/u.test(value)) throw new ConflictException(field + " must be a valid decimal string.");
@@ -42,6 +42,7 @@ export class FinancialPolicyService {
         input.allowedNetworks.some((x) => typeof x !== "string" || !/^[A-Za-z0-9_-]{2,40}$/u.test(x))) {
       throw new ConflictException("Provide 1-20 valid network allowlist entries.");
     }
+    if (input.agentId && !UUID_PATTERN.test(input.agentId)) throw new ConflictException("Invalid agent ID.");
     if (input.agentId) {
       const agent = await this.prisma.agent.findFirst({ where: { id: input.agentId, organizationId }, select: { id: true } });
       if (!agent) throw new NotFoundException("Agent not found in this organization.");
@@ -64,6 +65,7 @@ export class FinancialPolicyService {
   }
 
   async requestAuthorization(organizationId: string, actorUserId: string, input: RequestPaymentInput) {
+    if (!UUID_PATTERN.test(input.agentId)) throw new ConflictException("Invalid agent ID.");
     if (!/^[A-Za-z0-9:_-]{12,128}$/u.test(input.idempotencyKey)) throw new ConflictException("A 12-128 character idempotency key is required.");
     if (!/^[A-Z0-9]{2,12}$/u.test(input.assetCode) || !/^[A-Za-z0-9_-]{2,40}$/u.test(input.network) ||
         typeof input.recipient !== "string" || input.recipient.length < 3 || input.recipient.length > 256) {
@@ -96,7 +98,7 @@ export class FinancialPolicyService {
           const now = new Date();
           const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
           const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-          const usageWhere = { organizationId, agentId: input.agentId, assetCode: input.assetCode, OR: [\n            { status: "EXECUTED" as const },\n            { status: { in: ["PENDING_APPROVAL", "AUTHORIZED"] as PaymentAuthorizationStatus[] }, expiresAt: { gt: now } },\n          ] };
+          const usageWhere = { organizationId, ...(policy.agentId ? { agentId: input.agentId } : {}), assetCode: input.assetCode, OR: [\n            { status: "EXECUTED" as const },\n            { status: { in: ["PENDING_APPROVAL", "AUTHORIZED"] as PaymentAuthorizationStatus[] }, expiresAt: { gt: now } },\n          ] };
           const [daily, monthly] = await Promise.all([
             tx.paymentAuthorizationRequest.aggregate({ where: { ...usageWhere, createdAt: { gte: dayStart } }, _sum: { amount: true } }),
             tx.paymentAuthorizationRequest.aggregate({ where: { ...usageWhere, createdAt: { gte: monthStart } }, _sum: { amount: true } }),
@@ -152,38 +154,39 @@ export class FinancialPolicyService {
         return { expired: true as const };
       }
       if (request.requestedByUserId === actorUserId) throw new ForbiddenException("Requester cannot approve their own payment.");
-      const control = await tx.organizationPaymentControl.findUnique({ where: { organizationId } });
-      if (control?.frozen) throw new ForbiddenException("Emergency payment freeze is active; approval is blocked.");
-      const agent = await tx.agent.findFirst({ where: { id: request.agentId, organizationId, status: "ACTIVE" }, select: { id: true } });
-      if (!agent) throw new ForbiddenException("Agent is no longer active in this organization.");
-      const policy = await tx.agentSpendingPolicy.findFirst({
-        where: { id: request.policyId, organizationId, enabled: true },
-      });
-      if (!policy) throw new ForbiddenException("The spending policy is no longer active.");
 
-      const now = new Date();
-      const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-      const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-      const usageWhere = {
-        organizationId, agentId: request.agentId, assetCode: request.assetCode,
-        id: { not: request.id },
-        OR: [
-          { status: "EXECUTED" as const },
-          { status: { in: ["PENDING_APPROVAL", "AUTHORIZED"] as PaymentAuthorizationStatus[] }, expiresAt: { gt: now } },
-        ],
-      };
-      const [daily, monthly] = await Promise.all([
-        tx.paymentAuthorizationRequest.aggregate({ where: { ...usageWhere, createdAt: { gte: dayStart } }, _sum: { amount: true } }),
-        tx.paymentAuthorizationRequest.aggregate({ where: { ...usageWhere, createdAt: { gte: monthStart } }, _sum: { amount: true } }),
-      ]);
-      const evaluation = evaluatePaymentPolicy({
-        amount: request.amount.toString(), perTransactionLimit: policy.perTransactionLimit.toString(),
-        dailyUsed: (daily._sum.amount ?? new Prisma.Decimal(0)).toString(), dailyLimit: policy.dailyLimit.toString(),
-        monthlyUsed: (monthly._sum.amount ?? new Prisma.Decimal(0)).toString(), monthlyLimit: policy.monthlyLimit.toString(),
-        approvalThreshold: policy.approvalThreshold.toString(), recipient: request.recipient,
-        allowedRecipients: policy.allowedRecipients, network: request.network, allowedNetworks: policy.allowedNetworks,
-      });
-      if (!evaluation.allowed) throw new ForbiddenException("Approval blocked by updated policy: " + evaluation.reason);
+      if (decision === "APPROVE") {
+        const control = await tx.organizationPaymentControl.findUnique({ where: { organizationId } });
+        if (control?.frozen) throw new ForbiddenException("Emergency payment freeze is active; approval is blocked.");
+        const agent = await tx.agent.findFirst({ where: { id: request.agentId, organizationId, status: "ACTIVE" }, select: { id: true } });
+        if (!agent) throw new ForbiddenException("Agent is no longer active in this organization.");
+        const policy = await tx.agentSpendingPolicy.findFirst({ where: { id: request.policyId, organizationId, enabled: true } });
+        if (!policy) throw new ForbiddenException("The spending policy is no longer active.");
+
+        const now = new Date();
+        const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+        const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+        const usageWhere = {
+          organizationId, ...(policy.agentId ? { agentId: request.agentId } : {}),
+          assetCode: request.assetCode, id: { not: request.id },
+          OR: [
+            { status: "EXECUTED" as const },
+            { status: { in: ["PENDING_APPROVAL", "AUTHORIZED"] as PaymentAuthorizationStatus[] }, expiresAt: { gt: now } },
+          ],
+        };
+        const [daily, monthly] = await Promise.all([
+          tx.paymentAuthorizationRequest.aggregate({ where: { ...usageWhere, createdAt: { gte: dayStart } }, _sum: { amount: true } }),
+          tx.paymentAuthorizationRequest.aggregate({ where: { ...usageWhere, createdAt: { gte: monthStart } }, _sum: { amount: true } }),
+        ]);
+        const evaluation = evaluatePaymentPolicy({
+          amount: request.amount.toString(), perTransactionLimit: policy.perTransactionLimit.toString(),
+          dailyUsed: (daily._sum.amount ?? new Prisma.Decimal(0)).toString(), dailyLimit: policy.dailyLimit.toString(),
+          monthlyUsed: (monthly._sum.amount ?? new Prisma.Decimal(0)).toString(), monthlyLimit: policy.monthlyLimit.toString(),
+          approvalThreshold: policy.approvalThreshold.toString(), recipient: request.recipient,
+          allowedRecipients: policy.allowedRecipients, network: request.network, allowedNetworks: policy.allowedNetworks,
+        });
+        if (!evaluation.allowed) throw new ForbiddenException("Approval blocked by updated policy: " + evaluation.reason);
+      }
 
       return tx.paymentAuthorizationRequest.update({
         where: { id: request.id },
