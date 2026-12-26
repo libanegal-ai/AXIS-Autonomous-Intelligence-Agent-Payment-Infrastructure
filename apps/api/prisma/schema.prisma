@@ -82,6 +82,7 @@ model Organization {
   accounts    LedgerAccount[]
   journals    LedgerJournal[]
   auditEvents AuditEvent[]
+  auditChainHead AuditChainHead?
 }
 
 model User {
@@ -94,6 +95,8 @@ model User {
   memberships  Membership[]
   createdAgents Agent[]     @relation("AgentCreator")
   auditEvents  AuditEvent[]
+  sessions     AuthSession[]
+  mfaCredential MfaCredential?
 }
 
 model Membership {
@@ -213,10 +216,63 @@ model AuditEvent {
   resourceId     String?
   metadata       Json?
   occurredAt     DateTime     @default(now())
+  sequence       BigInt
+  previousHash   String
+  eventHash      String
+  ipAddress      String?
+  userAgent      String?
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  actorUser      User?        @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
-  actorAgent     Agent?       @relation(fields: [actorAgentId], references: [id], onDelete: SetNull)
+  actorUser      User?        @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  actorAgent     Agent?       @relation(fields: [actorAgentId], references: [id], onDelete: Restrict)
 
+  @@unique([organizationId, sequence])
+  @@unique([organizationId, eventHash])
   @@index([organizationId, occurredAt])
   @@index([resourceType, resourceId])
+}
+
+model AuditChainHead {
+  organizationId String       @id @db.Uuid
+  lastSequence   BigInt       @default(0)
+  lastHash       String?
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model AuthSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  lastSeenAt DateTime?
+  userAgent String?
+  ipAddress String?
+  createdAt  DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+
+model MfaCredential {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @unique @db.Uuid
+  encryptedSecret String
+  enabledAt       DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recoveryCodes   MfaRecoveryCode[]
+}
+
+model MfaRecoveryCode {
+  id           String        @id @default(uuid()) @db.Uuid
+  credentialId String        @db.Uuid
+  codeHash     String        @unique
+  usedAt       DateTime?
+  createdAt    DateTime      @default(now())
+  credential   MfaCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+
+  @@index([credentialId, usedAt])
 }
