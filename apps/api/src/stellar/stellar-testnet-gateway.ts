@@ -102,7 +102,7 @@ export class StellarTestnetGateway {
       assetCode: intent.asset.code,
       assetIssuer: intent.asset.issuer,
       amount: intent.amount,
-      transactionHash: transaction.hash().toString("hex"),
+      transactionHash: Buffer.from(transaction.hash()).toString("hex"),
       envelopeXdr: transaction.toXDR(),
       signed: false,
     };
