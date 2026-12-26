@@ -1,136 +1,106 @@
 # AION X
-### AI Agent Wallet & Payment Infrastructure
-
-**Autonomous Financial Operating Infrastructure**
+### Autonomous Agent Payment Guard for Stellar
+**AI Agent Wallet & Payment Infrastructure**
 
 > Intelligence That Pays. Infrastructure That Trusts. Payments That Scale.
 
-<p align="center"><strong>Developed by Axis Ledger Lab Ltd</strong></p>
+**Developed by Axis Ledger Lab Ltd**
 
----
+## Stellar Hacks: Full Orbit 2026
 
-## Overview
+AION X is being shaped for Stellar Hacks: Full Orbit 2026 as a focused, verifiable agent-payment workflow.
 
-AION X is a proposed financial infrastructure platform for AI agents, programmable wallets and policy-governed digital payments. It is designed to let developers and organisations create agents that can request, coordinate and execute financial actions within explicit permissions, spending controls and verifiable transaction workflows.
+**Hackathon MVP:** an AI agent requests a payment; AION X checks identity, permissions, limits, destination and approval requirements; a controlled signing boundary authorizes the exact Stellar transaction; and the resulting on-chain outcome is independently verified.
 
-AION X is not intended to give AI models unrestricted control of funds or private keys. The core principle is:
+The project connects two directions in the Stellar ecosystem: AI-agent payments and secure stablecoin payment infrastructure. The initial evaluation environment is Stellar Testnet.
 
-**AI may initiate. Policies must authorize. Secure infrastructure must execute. Independent evidence must verify.**
+**Honest status:** the current development branch contains a NestJS backend foundation, policy and signing-boundary modules, Stellar Testnet account-read capability, unsigned classic-payment XDR construction, and XDR verification code. It does not yet demonstrate a complete signed and submitted Stellar payment. A live transaction hash and end-to-end demo must be added only after implementation and independent verification.
 
-## Product direction
+## What it does
 
-- **AION Wallet** — wallet abstraction and account connectivity.
-- **AION Pay** — payment initiation, orchestration and settlement tracking.
-- **AION Agents** — agent identity, runtime and multi-agent workflows.
-- **AION Connect** — APIs, SDKs, webhooks and external integrations.
-- **AION Sentinel** — risk checks, policy enforcement and security monitoring.
-- **AION Treasury** — balances, treasury workflows and reconciliation.
-- **AION Commerce** — merchant and machine-to-machine payment workflows.
-- **AION Intelligence** — financial analytics, simulation and decision support.
+AION X is a proposed financial infrastructure platform for AI agents and policy-governed digital payments. The Full Orbit MVP narrows this larger direction to one flow:
 
-These are proposed product surfaces, not a claim that each surface is already implemented.
+1. An agent submits a payment intent.
+2. AION X validates the agent, wallet, network, asset issuer, destination and amount.
+3. Financial policies check limits, allowlists, freeze state, idempotency and required approvals.
+4. An authorization boundary validates the exact Stellar transaction payload.
+5. An isolated or user-controlled signer signs only an authorized transaction.
+6. The signed transaction is submitted to Stellar Testnet.
+7. AION X independently verifies the transaction hash and ledger evidence.
 
-## Proposed architecture
+AI model processes must never receive unrestricted private-key access.
 
-AION X is organised around twelve logical layers:
+## Who it is for
 
-1. Global Experience
-2. Agent Identity & Access
-3. API & Protocol Gateway
-4. Wallet & Key Infrastructure
-5. Payment Orchestration
-6. AI Agent Intelligence
-7. Financial Policy & Governance
-8. Security & Risk Intelligence
-9. Blockchain Connectivity
-10. Settlement & Liquidity
-11. Data, Evidence & Analytics
-12. Infrastructure & Observability
+- Developers building AI agents that need controlled payment capabilities.
+- Fintech and payment teams exploring machine-to-machine settlement.
+- Businesses that need policy controls, approvals and auditability around automated payments.
+- Stellar ecosystem builders integrating agent workflows with stablecoin payments.
 
-The design groups capabilities into logical modules. It does not require a separate microservice for every engine; the initial implementation should favour a modular monolith with clear boundaries and extract services only when scale, isolation or operational needs justify it.
+## Stellar integration
 
-## Initial network and asset direction
+- Network: Stellar Testnet for the hackathon MVP.
+- SDK: @stellar/stellar-sdk, pinned in the API package.
+- Current capability: Testnet account snapshot retrieval and local construction of an unsigned classic-asset payment XDR.
+- Not yet evidenced: end-to-end signing, broadcast, a live transaction hash, or successful independent ledger verification.
+- Asset: use a clearly identified Testnet asset. Never claim support based on a token symbol alone; record the exact issuer address.
 
-- **Initial network target:** Stellar.
-- **Initial environment:** Stellar Testnet for development and validation.
-- **Initial asset direction:** USDC, subject to supported network issuance, issuer requirements and technical/legal validation.
-- **Smart contracts:** Soroban where a contract is required and justified.
-- **Future network research:** Ethereum and Solana; no production support is implied.
+## Repository structure
 
-## Transaction lifecycle
+- apps/api/ — NestJS API foundation, identity, policy, Stellar and signing modules.
+- docs/ — engineering blueprint, phase notes, custody architecture and evaluation material.
 
-```text
-Agent intent
-    -> Agent identity and permission check
-    -> Payment request validation
-    -> Policy evaluation and risk assessment
-    -> Human approval when required
-    -> Independent authorization at signing boundary
-    -> Secure signing and network submission
-    -> Independent on-chain verification
-    -> Ledger posting and reconciliation
-    -> Immutable audit evidence
+## How to run
+
+The current repository is an engineering baseline, not yet a turnkey judge demo. From the API directory, install dependencies and run the available checks:
+
+```bash
+cd apps/api
+npm install
+npm run typecheck
+npm run test:identity
+npm run test:policy
+npm run test:wallet
+npm run test:stellar
+npm run test:signing
+npm run test:xdr
+npm run test:custody
 ```
 
-Transaction states must distinguish request creation, authorization, submission, confirmation and reconciliation. A submitted transaction is not necessarily confirmed; a confirmed on-chain transaction is not necessarily reconciled in the internal ledger.
+To start the API locally, configure PostgreSQL and the variables in apps/api/.env.example, then run:
+
+```bash
+cd apps/api
+npm run start:dev
+```
+
+The health endpoint is GET /v1/health. These steps describe the backend baseline only. They are not a substitute for the missing end-to-end Stellar payment demo. A single-command judge demo and complete clean-clone setup must be added after the full Testnet flow is verified.
 
 ## Security principles
 
 - AI model processes must not receive unrestricted private-key access.
-- Signing must occur behind an independently enforced authorization boundary.
-- Apply least privilege, scoped agent permissions and organisation-level isolation.
-- Support idempotency to prevent duplicate payment execution.
-- Use configurable spending limits, recipient allowlists, velocity controls and approval thresholds.
-- Provide emergency revocation/freeze procedures and auditable administrative actions.
-- Validate webhook signatures and protect against replay.
-- Encrypt secrets and sensitive data; never place signing secrets in prompts or ordinary logs.
-- Reconcile internal ledger entries against authoritative network evidence.
+- Signing must be isolated behind an independently enforced authorization boundary.
+- Use least privilege, scoped agent permissions, organisation isolation and explicit approval thresholds.
+- Enforce idempotency, spending limits, recipient allowlists, velocity controls and emergency revocation.
+- Verify transaction intent before signing and independently verify ledger evidence after submission.
+- Never commit secrets, private keys, seed phrases or production credentials.
 
-Wallet custody choices (non-custodial, custodial or hybrid) require a deliberate product and legal decision before production deployment.
+## Full Orbit delivery checklist
 
-## Proposed technology direction
-
-| Area | Proposed technology |
-|---|---|
-| Web application | Next.js, React, TypeScript |
-| API/backend | Node.js, NestJS |
-| Primary database | PostgreSQL |
-| Cache and jobs | Redis |
-| Event streaming | Kafka-compatible platform when justified |
-| Object storage | S3-compatible storage |
-| AI integration | Model-agnostic provider adapters |
-| Blockchain | Stellar initially |
-| Smart contracts | Soroban where required |
-| Key protection | MPC/HSM or equivalent controls where appropriate |
-| Runtime | Docker; Kubernetes only when operationally justified |
-| Observability | OpenTelemetry |
-| API specification | OpenAPI |
-
-## Development roadmap
-
-1. **Financial core:** organisations, authentication, agent identity, wallet abstraction, database and double-entry ledger.
-2. **Secure payments:** Stellar Testnet adapter, payment lifecycle, idempotency, signing boundary and independent verification.
-3. **Governance:** spending policies, approvals, emergency controls and audit evidence.
-4. **AI intelligence:** agent orchestration, risk checks, simulation and constrained tool execution.
-5. **Developer ecosystem:** API, SDK, webhooks, sandbox and integration documentation.
-6. **Enterprise expansion:** merchant workflows, treasury features and carefully validated additional networks.
-
-## Repository documentation
-
-- [Technical Engineering Blueprint v2.0](docs/AION-X-TECHNICAL-ENGINEERING-BLUEPRINT.md)
+- [x] Public source repository and project overview.
+- [x] Stellar SDK dependency and Testnet gateway foundation.
+- [x] Unsigned Stellar payment XDR construction.
+- [x] XDR verification and custody execution-boundary foundations.
+- [ ] Complete runnable agent-to-payment demo.
+- [ ] Isolated Testnet signer integration or clearly disclosed user-controlled signing flow.
+- [ ] Successful Stellar Testnet submission and independently verifiable transaction hash.
+- [ ] One-command judge setup and documented environment variables.
+- [ ] Final submission README and optional demo video.
 
 ## Project status and evidence discipline
 
-**Status: Proposed engineering specification / architecture and implementation planning.**
-
-This repository's architecture describes intended design. A capability must not be described as implemented, tested, secure, compliant or production-ready until the corresponding code, tests, operational evidence and independent reviews exist. No certification, regulatory approval, custody authorisation or security audit is claimed by this documentation.
-
-## Organisation
+Only capabilities demonstrated by code, reproducible tests or independently verifiable network evidence should be described as complete. Architecture documents and interfaces are not proof of a deployed feature. No custody provider has been selected or integrated; no production custody, security certification, regulatory approval or Mainnet readiness is claimed.
 
 **Axis Ledger Lab Ltd**  
-**Project:** AION X  
-**Category:** AI Agents · Financial Infrastructure · Blockchain Payments
-
----
-
-<p align="center"><strong>AION X</strong><br/>Intelligence That Pays.<br/>Infrastructure That Trusts.<br/>Payments That Scale.</p>
+Project: AION X  
+Category: AI Agents · Financial Infrastructure · Blockchain Payments
