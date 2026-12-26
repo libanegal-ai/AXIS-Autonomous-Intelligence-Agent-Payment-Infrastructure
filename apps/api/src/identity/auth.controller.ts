@@ -34,6 +34,12 @@ export class AuthController {
   }
 
 
+
+  @Get("organizations")
+  async organizations(@Headers("authorization") authorization?: string) {
+    return this.auth.listOrganizations(this.extractBearer(authorization));
+  }
+
   @Post("mfa/setup")
   async setupMfa(@Headers("authorization") authorization?: string) {
     return this.auth.startMfa(this.extractBearer(authorization));
