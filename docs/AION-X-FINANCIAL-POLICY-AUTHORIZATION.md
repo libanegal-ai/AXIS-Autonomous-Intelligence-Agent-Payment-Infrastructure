@@ -10,7 +10,7 @@ AI agents may propose payment intents. A server-side policy engine evaluates the
 - Asset-specific per-transaction, daily and monthly limits.
 - Exact recipient and network allowlists. Empty allowlists are rejected.
 - Explicit approval threshold; zero means every positive payment requires approval.
-- UTC calendar-day and UTC calendar-month usage windows.
+- UTC calendar-day and UTC calendar-month usage windows. Organization-wide policy caps aggregate across all agents in that organization; agent-specific policy caps apply to that agent only.
 - Pending-approval and authorized requests reserve spending capacity.
 - Decimal(36,18) amounts and fixed-point policy evaluation; no floating-point arithmetic.
 
