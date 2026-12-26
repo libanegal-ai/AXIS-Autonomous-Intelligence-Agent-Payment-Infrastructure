@@ -160,13 +160,38 @@ function showError(message: string) {
 function showSuccess(payment: VerifiedPayment) {
   resultBox.classList.remove("hidden", "error");
   resultBox.classList.add("success");
-  resultBox.innerHTML = `
-    <div class="success-head">✓ PAYMENT VERIFIED ON TESTNET</div>
-    <div class="result-row"><span>Amount</span><b>${payment.amount} XLM</b></div>
-    <div class="result-row"><span>Ledger</span><b>${payment.ledger}</b></div>
-    <div class="result-row"><span>Transaction hash</span><code>${payment.hash}</code></div>
-    ${payment.apiReconciled ? "<div class=\"result-row\"><span>AION X backend</span><b>EXECUTED · independently reconciled</b></div>" : payment.apiReconciliationError ? "<div class=\"result-row\"><span>AION X backend</span><b>Ledger verified; API reconciliation pending</b></div>" : ""}\n    <a class="explorer" target="_blank" rel="noreferrer" href="https://stellar.expert/explorer/testnet/tx/${payment.hash}">Open verified transaction ↗</a>
-  `;
+  resultBox.replaceChildren();
+
+  const heading = document.createElement("div");
+  heading.className = "success-head";
+  heading.textContent = "✓ PAYMENT VERIFIED ON TESTNET";
+  resultBox.append(heading);
+
+  const addRow = (label: string, value: string, tag = "b") => {
+    const row = document.createElement("div");
+    row.className = "result-row";
+    const name = document.createElement("span");
+    name.textContent = label;
+    const content = document.createElement(tag);
+    content.textContent = value;
+    row.append(name, content);
+    resultBox.append(row);
+  };
+  addRow("Amount", payment.amount + " XLM");
+  addRow("Ledger", String(payment.ledger));
+  addRow("Transaction hash", payment.hash, "code");
+  if (payment.apiReconciled) addRow("AION X backend", "EXECUTED · independently reconciled");
+  else if (payment.apiReconciliationError) addRow("AION X backend", "Ledger verified; API reconciliation pending");
+
+  if (/^[0-9a-f]{64}$/iu.test(payment.hash)) {
+    const explorer = document.createElement("a");
+    explorer.className = "explorer";
+    explorer.target = "_blank";
+    explorer.rel = "noreferrer";
+    explorer.href = "https://stellar.expert/explorer/testnet/tx/" + payment.hash;
+    explorer.textContent = "Open verified transaction ↗";
+    resultBox.append(explorer);
+  }
 }
 function validateIntent(destination: string, amountText: string): { amount: string } {
   if (!wallet) throw new Error("Connect a Testnet wallet first.");
@@ -213,7 +238,13 @@ apiConnectButton.addEventListener("click", async () => {
     }
     apiToken = login.accessToken;
     apiOrganizations = organizations;
-    organizationSelect.innerHTML = organizations.map((org) => `<option value="${org.id}">${org.name} · ${org.role}</option>`).join("");
+    organizationSelect.replaceChildren();
+    for (const org of organizations) {
+      const option = document.createElement("option");
+      option.value = org.id;
+      option.textContent = org.name + " · " + org.role;
+      organizationSelect.append(option);
+    }
     organizationSelect.disabled = false;
     apiStatus.textContent = "Authenticated · " + organizations.length + " organization(s) available";
     apiStatus.classList.add("connected");
@@ -225,7 +256,10 @@ apiConnectButton.addEventListener("click", async () => {
     apiToken = null;
     apiOrganizations = [];
     organizationSelect.disabled = true;
-    organizationSelect.innerHTML = '<option value="">Connect API first</option>';
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Connect API first";
+    organizationSelect.replaceChildren(placeholder);
     apiStatus.textContent = error instanceof Error ? error.message : "API connection failed.";
     apiStatus.classList.remove("connected");
   } finally {
