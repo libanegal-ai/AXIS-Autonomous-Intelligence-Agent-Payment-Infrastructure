@@ -10,7 +10,9 @@ export type PolicyEvaluation = {
 const SCALE = 10n ** 18n;
 export function toFixedUnits(value: string): bigint {
   if (!/^(?:0|[1-9]\d{0,17})(?:\.\d{1,18})?$/u.test(value)) throw new Error("Invalid fixed precision decimal.");
-  const [whole, fraction = ""] = value.split(".");
+  const parts = value.split(".");
+  const whole = parts[0] ?? "0";
+  const fraction = parts[1] ?? "";
   return BigInt(whole) * SCALE + BigInt((fraction + "0".repeat(18)).slice(0, 18));
 }
 export function evaluatePaymentPolicy(input: PolicyEvaluationInput): PolicyEvaluation {
