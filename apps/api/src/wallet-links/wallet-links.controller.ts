@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Headers, Ip, Param, Post, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, Headers, Ip, Param, Post, Req, UseGuards } from "@nestjs/common";
 import { OrganizationAccessGuard } from "../identity/organization-access.guard";
 import { WalletLinksService } from "./wallet-links.service";
 
@@ -19,7 +19,7 @@ export class WalletLinksController {
     @Headers("user-agent") userAgent?: string,
   ) {
     if (typeof body?.publicAddress !== "string" || typeof body?.network !== "string") {
-      throw new Error("publicAddress and network are required.");
+      throw new BadRequestException("publicAddress and network are required.");
     }
     return this.walletLinks.createChallenge({
       ...req.organizationContext, publicAddress: body.publicAddress, network: body.network, ipAddress, userAgent,
@@ -34,7 +34,7 @@ export class WalletLinksController {
     @Headers("user-agent") userAgent?: string,
   ) {
     if (typeof body?.message !== "string" || typeof body?.signature !== "string") {
-      throw new Error("message and signature are required.");
+      throw new BadRequestException("message and signature are required.");
     }
     return this.walletLinks.verifyChallenge({
       ...req.organizationContext, message: body.message, signature: body.signature, ipAddress, userAgent,
