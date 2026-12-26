@@ -55,7 +55,7 @@ export class AuthService {
         const digest = hashOpaqueSecret(input.recoveryCode.trim().toUpperCase());
         const match = mfa.recoveryCodes.find((code) => code.codeHash === digest);
         if (match) {
-          const consumed = await this.prisma.mfaRecoveryCode.deleteMany({ where: { id: match.id, usedAt: null } });
+          const consumed = await this.prisma.mfaRecoveryCode.updateMany({ where: { id: match.id, usedAt: null }, data: { usedAt: new Date() } });
           mfaValid = consumed.count === 1;
         }
       }
@@ -105,6 +105,25 @@ export class AuthService {
       data: { lastSeenAt: new Date() },
     });
     return { id: session.user.id, email: session.user.email };
+  }
+
+
+  async listOrganizations(accessToken: string) {
+    const user = await this.authenticate(accessToken);
+    const memberships = await this.prisma.membership.findMany({
+      where: { userId: user.id },
+      select: {
+        role: true,
+        createdAt: true,
+        organization: { select: { id: true, name: true, slug: true } },
+      },
+      orderBy: { createdAt: "asc" },
+    });
+    return memberships.map((membership) => ({
+      ...membership.organization,
+      role: membership.role,
+      joinedAt: membership.createdAt.toISOString(),
+    }));
   }
 
   async startMfa(accessToken: string): Promise<{ secret: string; otpauthUrl: string }> {
