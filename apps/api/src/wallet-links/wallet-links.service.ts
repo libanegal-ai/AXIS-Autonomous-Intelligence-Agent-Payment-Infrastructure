@@ -79,22 +79,20 @@ export class WalletLinksService {
     }
 
     let key: Buffer;
-    let signature: Buffer;
+    let signatureBytes: Buffer;
     try {
       key = Buffer.from(StrKey.decodeEd25519PublicKey(publicAddress));
-      signature = Buffer.from(input.signature, "base64");
+      if (/^[0-9a-f]{128}$/iu.test(input.signature)) {
+        signatureBytes = Buffer.from(input.signature, "hex");
+      } else {
+        signatureBytes = Buffer.from(input.signature, "base64");
+        if (signatureBytes.toString("base64") !== input.signature) throw new Error("Non-canonical base64");
+      }
     } catch { throw new BadRequestException("Invalid Stellar address or signature encoding."); }
-    if (key.length !== 32 || signature.length !== 64 || signature.toString("base64") !== input.signature) {
+    if (key.length !== 32 || signatureBytes.length !== 64) {
       throw new BadRequestException("Invalid Stellar signature.");
     }
     // Varial signMessage follows SEP-53: prefix + SHA-256 + Ed25519.
-    // Accept the documented wallet hex representation and the API's base64 transport form.
-    let signatureBytes: Buffer;
-    if (/^[0-9a-f]{128}$/iu.test(input.signature)) {
-      signatureBytes = Buffer.from(input.signature, "hex");
-    } else {
-      signatureBytes = signature;
-    }
     const publicKeypair = Keypair.fromPublicKey(publicAddress);
     if (!publicKeypair.verifyMessage(input.message, signatureBytes)) {
       throw new UnauthorizedException("Wallet SEP-53 message signature verification failed.");
