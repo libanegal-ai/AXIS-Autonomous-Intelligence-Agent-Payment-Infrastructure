@@ -32,3 +32,18 @@ No wallet custody, private-key generation, signing, blockchain payments, USDC se
 ## Definition of done
 
 A work package is complete only when code, migration where applicable, tests and documentation are committed and reviewed. A merged pull request alone is not proof of production readiness.
+
+
+## Implementation progress — 26 December 2026
+
+The current branch contains an initial code increment:
+- Password hash and verification helpers using Node.js scrypt as an interim implementation; the architecture's preferred Argon2id target remains subject to a benchmark and security decision.
+- Opaque random bearer-session tokens; only SHA-256 token digests are persisted.
+- Six-digit RFC 6238 TOTP verification helper.
+- Login, current-session inspection and logout endpoints under `/v1/auth`.
+- Persistent `AuthSession` Prisma model and PostgreSQL migration.
+- Unit tests for the credential primitives and a GitHub Actions workflow intended to run Prisma generation, TypeScript checking and those tests.
+
+### Explicitly incomplete
+
+This is not a complete or production-ready identity system. MFA enrolment and encrypted TOTP-secret storage, recovery-code lifecycle, password reset, session listing/revocation across devices, login rate limiting and abuse controls, organisation-scoped authorization guards, tenant-isolation tests, audit event integration, session cleanup, secure browser cookie/CSRF strategy, operational secret management and independent security review remain outstanding. The current API returns a bearer token in the login response; clients must protect it and must not log it. The workflow has been added, but no successful CI run has yet been observed.
