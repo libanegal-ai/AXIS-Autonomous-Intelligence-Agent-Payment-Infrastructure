@@ -14,7 +14,7 @@ AION X is being shaped for Stellar Hacks: Full Orbit 2026 as a focused, verifiab
 
 The project connects two directions in the Stellar ecosystem: AI-agent payments and secure stablecoin payment infrastructure. The initial evaluation environment is Stellar Testnet.
 
-**Honest status:** the current development branch contains a NestJS backend foundation, policy and signing-boundary modules, Stellar Testnet account-read capability, unsigned classic-payment XDR construction, and XDR verification code. It does not yet demonstrate a complete signed and submitted Stellar payment. A live transaction hash and end-to-end demo must be added only after implementation and independent verification.
+**Honest status:** this branch now includes a standalone browser demo that connects to Varial (formerly Freighter), applies explicitly labelled local demo rules, requests a human wallet signature, submits a native-XLM payment to Stellar Testnet, and reads back the transaction and payment operation for comparison. The demo code has not yet been run against a live wallet or Testnet transaction in this development session; no live transaction hash is claimed. The browser-side rules are demonstration controls, not production authorization.
 
 ## What it does
 
@@ -52,7 +52,7 @@ AI model processes must never receive unrestricted private-key access.
 
 ## How to run
 
-The current repository is an engineering baseline, not yet a turnkey judge demo. From the API directory, install dependencies and run the available checks:
+### Browser Testnet demo\n\nThe standalone demo uses Varial (formerly Freighter) for non-custodial wallet signing. It currently supports native XLM on Stellar Testnet only. See [apps/demo/README.md](apps/demo/README.md) for security boundaries and details.\n\n```bash\ncd apps/demo\nnpm install\nnpm run dev\n```\n\nThe connected wallet must be set to Testnet and funded with test XLM. Review the transaction in the wallet before approving. The demo's local policy rules are not production authorization.\n\n### API foundation\n\nFrom the API directory, install dependencies and run the available checks:
 
 ```bash
 cd apps/api
@@ -74,7 +74,7 @@ cd apps/api
 npm run start:dev
 ```
 
-The health endpoint is GET /v1/health. These steps describe the backend baseline only. They are not a substitute for the missing end-to-end Stellar payment demo. A single-command judge demo and complete clean-clone setup must be added after the full Testnet flow is verified.
+The health endpoint is GET /v1/health. These commands describe the backend baseline. The browser demo is a separate app and does not yet call the API policy service. A clean-clone end-to-end run and successful live Testnet payment still require verification.
 
 ## Security principles
 
