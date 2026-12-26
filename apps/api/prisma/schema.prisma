@@ -94,6 +94,7 @@ model User {
   memberships  Membership[]
   createdAgents Agent[]     @relation("AgentCreator")
   auditEvents  AuditEvent[]
+  sessions     AuthSession[]
 }
 
 model Membership {
@@ -219,4 +220,20 @@ model AuditEvent {
 
   @@index([organizationId, occurredAt])
   @@index([resourceType, resourceId])
+}
+
+model AuthSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  lastSeenAt DateTime?
+  userAgent String?
+  ipAddress String?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
 }
