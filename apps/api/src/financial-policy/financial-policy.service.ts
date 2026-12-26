@@ -18,9 +18,10 @@ function decimal(value: string, field: string, allowZero = false): Prisma.Decima
   if (allowZero ? result.lt(0) : result.lte(0)) throw new ConflictException(field + " is outside the permitted range.");
   return result;
 }
-function sameIntent(existing: { agentId: string; amount: Prisma.Decimal; assetCode: string; network: string; recipient: string }, input: RequestPaymentInput): boolean {
+function sameIntent(existing: { agentId: string; amount: Prisma.Decimal; assetCode: string; network: string; recipient: string; sourceAddress: string | null }, input: RequestPaymentInput): boolean {
   return existing.agentId === input.agentId && existing.amount.eq(input.amount) &&
-    existing.assetCode === input.assetCode && existing.network === input.network && existing.recipient === input.recipient;
+    existing.assetCode === input.assetCode && existing.network === input.network &&
+    existing.recipient === input.recipient && existing.sourceAddress === input.sourceAddress;
 }
 
 @Injectable()
@@ -69,8 +70,8 @@ export class FinancialPolicyService {
     if (!UUID_PATTERN.test(input.agentId)) throw new ConflictException("Invalid agent ID.");
     if (!/^[A-Za-z0-9:_-]{12,128}$/u.test(input.idempotencyKey)) throw new ConflictException("A 12-128 character idempotency key is required.");
     if (!/^[A-Z0-9]{2,12}$/u.test(input.assetCode) || !/^[A-Za-z0-9_-]{2,40}$/u.test(input.network) ||
-        typeof input.recipient !== "string" || input.recipient.length < 3 || input.recipient.length > 256) {
-      throw new ConflictException("Invalid asset, network or recipient.");
+        !StrKey.isValidEd25519PublicKey(input.recipient) || !StrKey.isValidEd25519PublicKey(input.sourceAddress)) {
+      throw new ConflictException("Invalid asset, network, source or recipient Stellar address.");
     }
     const amount = decimal(input.amount, "amount");
     const existing = await this.prisma.paymentAuthorizationRequest.findUnique({
