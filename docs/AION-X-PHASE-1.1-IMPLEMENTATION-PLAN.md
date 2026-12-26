@@ -47,3 +47,20 @@ The current branch contains an initial code increment:
 ### Explicitly incomplete
 
 This is not a complete or production-ready identity system. MFA enrolment and encrypted TOTP-secret storage, recovery-code lifecycle, password reset, session listing/revocation across devices, login rate limiting and abuse controls, organisation-scoped authorization guards, tenant-isolation tests, audit event integration, session cleanup, secure browser cookie/CSRF strategy, operational secret management and independent security review remain outstanding. The current API returns a bearer token in the login response; clients must protect it and must not log it. The workflow has been added, but no successful CI run has yet been observed.
+
+
+### MFA implementation increment
+
+The branch now also contains:
+- TOTP secret generation and AES-256-GCM authenticated encryption at rest.
+- MFA setup and confirmation endpoints; successful confirmation returns ten one-time recovery codes.
+- Login-time TOTP or single-use recovery-code verification when MFA is enabled.
+- MFA disable requiring password reauthentication and a current TOTP code.
+- Session revocation after MFA activation or disablement.
+- Prisma models and SQL migration for MFA credentials and recovery codes.
+
+Configuration: set MFA_ENCRYPTION_KEY to a base64-encoded 32-byte key. Generate a fresh value with `openssl rand -base64 32`; store it in a secrets manager, not source control. Losing or rotating this key without a controlled re-encryption process makes stored MFA secrets undecryptable.
+
+The MFA setup response includes the TOTP secret once to support authenticator-app enrolment. The client must display it securely, never log it, and require HTTPS. Recovery codes are returned only at confirmation and must be shown once to the user. MFA activation revokes all sessions, including the current session, so the user must sign in again using MFA.
+
+Still required before production: brute-force/rate-limit controls, MFA setup throttling, robust recovery-code replacement workflow, CSRF/cookie strategy for browser clients, audit events, tenant-aware RBAC, secret rotation/recovery procedures, integration tests against PostgreSQL, dependency and security review, and successful CI evidence.
