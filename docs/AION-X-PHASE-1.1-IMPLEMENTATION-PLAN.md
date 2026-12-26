@@ -46,7 +46,7 @@ The current branch contains an initial code increment:
 
 ### Explicitly incomplete
 
-This is not a complete or production-ready identity system. MFA enrolment and encrypted TOTP-secret storage, recovery-code lifecycle, password reset, session listing/revocation across devices, login rate limiting and abuse controls, organisation-scoped authorization guards, tenant-isolation tests, audit event integration, session cleanup, secure browser cookie/CSRF strategy, operational secret management and independent security review remain outstanding. The current API returns a bearer token in the login response; clients must protect it and must not log it. The workflow has been added, but no successful CI run has yet been observed.
+This is not a complete or production-ready identity system. MFA enrolment and encrypted TOTP-secret storage, recovery-code lifecycle, password reset, session listing/revocation across devices, login rate limiting and abuse controls, tenant-isolation integration tests, audit event integration, session cleanup, secure browser cookie/CSRF strategy, operational secret management and independent security review remain outstanding. The current API returns a bearer token in the login response; clients must protect it and must not log it. The workflow has been added, but no successful CI run has yet been observed.
 
 
 ### MFA implementation increment
@@ -64,3 +64,18 @@ Configuration: set MFA_ENCRYPTION_KEY to a base64-encoded 32-byte key. Generate 
 The MFA setup response includes the TOTP secret once to support authenticator-app enrolment. The client must display it securely, never log it, and require HTTPS. Recovery codes are returned only at confirmation and must be shown once to the user. MFA activation revokes all sessions, including the current session, so the user must sign in again using MFA.
 
 Still required before production: brute-force/rate-limit controls, MFA setup throttling, robust recovery-code replacement workflow, CSRF/cookie strategy for browser clients, audit events, tenant-aware RBAC, secret rotation/recovery procedures, integration tests against PostgreSQL, dependency and security review, and successful CI evidence.
+
+
+### Organisation RBAC implementation increment
+
+The branch now includes an initial deny-by-default organisation access guard:
+- Authenticates the bearer session before resolving organisation access.
+- Requires a UUID `X-Organization-Id` request header.
+- Resolves the user's exact organisation membership from the compound organisation/user key.
+- Rejects non-members and enforces a minimum role hierarchy: OWNER > ADMIN > OPERATOR > VIEWER.
+- Adds `@MinimumOrganizationRole(...)` metadata for endpoint-level access requirements.
+- Adds sample endpoints for current organisation context, ADMIN-level access and OWNER-level access.
+- Adds an authenticated `GET /v1/auth/organizations` endpoint to list the caller's memberships and organisation IDs.
+- Adds role hierarchy unit tests.
+
+The guard is a reusable authorization foundation, not yet proof that every future resource query is tenant-safe. Each domain service must scope reads and writes by the authenticated `organizationId` from the guard context; never trust an organization ID supplied only in a request body or URL. Cross-tenant integration tests and role-change/audit workflows remain release gates.
