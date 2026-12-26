@@ -283,7 +283,7 @@ executeButton.addEventListener("click", async () => {
       signedOperation.amount !== amount ||
       signedOperation.asset?.isNative?.() !== true ||
       signedView.signatures.length === 0 ||
-      !/^\\d+$/u.test(signedView.fee) ||
+      !/^\d+$/u.test(signedView.fee) ||
       Number(signedView.fee) > MAX_FEE_STROOPS ||
       Array.from(signedTransaction.hash()).join(",") !== Array.from(transaction.hash()).join(",")
     ) throw new Error("Signed XDR does not match the approved source, destination, amount, asset, network or fee policy.");
