@@ -4,6 +4,11 @@ import {
   createOpaqueSecret,
   hashOpaqueSecret,
   verifyPassword,
+  verifyTotp,
+  generateTotpSecret,
+  encryptMfaSecret,
+  decryptMfaSecret,
+  generateRecoveryCodes,
 } from "./credential-security";
 
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
@@ -15,6 +20,8 @@ export class AuthService {
   async login(input: {
     email: string;
     password: string;
+    totpCode?: string;
+    recoveryCode?: string;
     userAgent?: string;
     ipAddress?: string;
   }): Promise<{ accessToken: string; tokenType: "Bearer"; expiresAt: string }> {
@@ -34,6 +41,25 @@ export class AuthService {
 
     if (!user || !passwordValid || user.status !== "ACTIVE") {
       throw new UnauthorizedException("Invalid email or password.");
+    }
+
+    const mfa = await this.prisma.mfaCredential.findUnique({
+      where: { userId: user.id },
+      include: { recoveryCodes: { where: { usedAt: null }, select: { id: true, codeHash: true } } },
+    });
+    if (mfa?.enabledAt) {
+      let mfaValid = false;
+      if (input.totpCode) {
+        mfaValid = verifyTotp(decryptMfaSecret(mfa.encryptedSecret), input.totpCode);
+      } else if (input.recoveryCode) {
+        const digest = hashOpaqueSecret(input.recoveryCode.trim().toUpperCase());
+        const match = mfa.recoveryCodes.find((code) => code.codeHash === digest);
+        if (match) {
+          const consumed = await this.prisma.mfaRecoveryCode.deleteMany({ where: { id: match.id, usedAt: null } });
+          mfaValid = consumed.count === 1;
+        }
+      }
+      if (!mfaValid) throw new UnauthorizedException("Invalid email, password or MFA code.");
     }
 
     const accessToken = createOpaqueSecret(32);
@@ -79,6 +105,68 @@ export class AuthService {
       data: { lastSeenAt: new Date() },
     });
     return { id: session.user.id, email: session.user.email };
+  }
+
+  async startMfa(accessToken: string): Promise<{ secret: string; otpauthUrl: string }> {
+    const user = await this.authenticate(accessToken);
+    const existing = await this.prisma.mfaCredential.findUnique({ where: { userId: user.id } });
+    if (existing?.enabledAt) throw new UnauthorizedException("MFA is already enabled.");
+    const secret = generateTotpSecret();
+    await this.prisma.mfaCredential.upsert({
+      where: { userId: user.id },
+      create: { userId: user.id, encryptedSecret: encryptMfaSecret(secret) },
+      update: { encryptedSecret: encryptMfaSecret(secret), enabledAt: null },
+    });
+    const label = encodeURIComponent("AION X:" + user.email);
+    const issuer = encodeURIComponent("AION X");
+    return {
+      secret,
+      otpauthUrl: "otpauth://totp/" + label + "?secret=" + secret + "&issuer=" + issuer + "&algorithm=SHA1&digits=6&period=30",
+    };
+  }
+
+  async confirmMfa(accessToken: string, code: string): Promise<{ enabled: true; recoveryCodes: string[] }> {
+    const user = await this.authenticate(accessToken);
+    const credential = await this.prisma.mfaCredential.findUnique({ where: { userId: user.id } });
+    if (!credential || credential.enabledAt) throw new UnauthorizedException("MFA setup is not pending.");
+    if (!verifyTotp(decryptMfaSecret(credential.encryptedSecret), code)) {
+      throw new UnauthorizedException("Invalid MFA code.");
+    }
+    const recoveryCodes = generateRecoveryCodes(10);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.mfaCredential.update({ where: { id: credential.id }, data: { enabledAt: new Date() } });
+      await tx.mfaRecoveryCode.createMany({
+        data: recoveryCodes.map((recoveryCode) => ({
+          credentialId: credential.id,
+          codeHash: hashOpaqueSecret(recoveryCode),
+        })),
+      });
+      await tx.authSession.updateMany({
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    });
+    return { enabled: true, recoveryCodes };
+  }
+
+  async disableMfa(accessToken: string, password: string, code: string): Promise<{ disabled: true }> {
+    const user = await this.authenticate(accessToken);
+    const record = await this.prisma.user.findUnique({
+      where: { id: user.id }, select: { passwordHash: true },
+    });
+    const credential = await this.prisma.mfaCredential.findUnique({ where: { userId: user.id } });
+    if (!record || !(await verifyPassword(password, record.passwordHash)) ||
+        !credential?.enabledAt || !verifyTotp(decryptMfaSecret(credential.encryptedSecret), code)) {
+      throw new UnauthorizedException("Reauthentication failed.");
+    }
+    await this.prisma.$transaction([
+      this.prisma.mfaCredential.delete({ where: { id: credential.id } }),
+      this.prisma.authSession.updateMany({
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+    return { disabled: true };
   }
 
   async logout(accessToken: string): Promise<{ success: true }> {
