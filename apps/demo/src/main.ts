@@ -9,20 +9,21 @@ const MAX_FEE_STROOPS = 10_000;
 const runtimeEnv = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env;
 const walletConnectProjectId = runtimeEnv.VITE_WALLETCONNECT_PROJECT_ID?.trim() ?? "";
 const isMobileBrowser = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-let walletProvider: "varial-extension" | "walletconnect" | null = null;
+let walletProvider: "varial-extension" | "wallet-kit" | null = null;
 let walletConnectKitInitialized = false;
 
 async function connectMobileWallet(): Promise<string> {
   if (!walletConnectProjectId) {
     throw new Error("Mobile wallet connection is not configured yet. Set VITE_WALLETCONNECT_PROJECT_ID for the demo, then reload.");
   }
-  const [{ StellarWalletsKit }, { WalletConnectModule, WalletConnectTargetChain }] = await Promise.all([
+  const [{ StellarWalletsKit }, { defaultModules }, { WalletConnectModule, WalletConnectTargetChain }] = await Promise.all([
     import("@creit.tech/stellar-wallets-kit/sdk"),
+    import("@creit.tech/stellar-wallets-kit/modules/utils"),
     import("@creit.tech/stellar-wallets-kit/modules/wallet-connect"),
   ]);
   if (!walletConnectKitInitialized) {
     StellarWalletsKit.init({
-      modules: [new WalletConnectModule({
+      modules: [...defaultModules(), new WalletConnectModule({
         projectId: walletConnectProjectId,
         metadata: {
           name: "AION X",
@@ -37,7 +38,7 @@ async function connectMobileWallet(): Promise<string> {
     walletConnectKitInitialized = true;
   }
   const connected = await StellarWalletsKit.authModal();
-  walletProvider = "walletconnect";
+  walletProvider = "wallet-kit";
   return connected.address;
 }
 
@@ -233,7 +234,7 @@ apiConnectButton.addEventListener("click", async () => {
 });
 
 async function signWalletTransaction(xdr: string, address: string): Promise<{ signedTxXdr?: string; signerAddress?: string }> {
-  if (walletProvider === "walletconnect") {
+  if (walletProvider === "wallet-kit") {
     const { StellarWalletsKit } = await import("@creit.tech/stellar-wallets-kit/sdk");
     const result = await StellarWalletsKit.signTransaction(xdr, {
       address,
@@ -255,7 +256,7 @@ function signatureToBase64(signature: string | Uint8Array | null): string | unde
 }
 
 async function signWalletLinkMessage(message: string, address: string): Promise<{ signedMessage?: string; signerAddress?: string }> {
-  if (walletProvider === "walletconnect") {
+  if (walletProvider === "wallet-kit") {
     const { StellarWalletsKit } = await import("@creit.tech/stellar-wallets-kit/sdk");
     const result = await StellarWalletsKit.signMessage(message, {
       address,
@@ -335,7 +336,7 @@ connectButton.addEventListener("click", async () => {
     wallet = { address };
     linkWalletButton.disabled = !apiToken;
     linkStatus.textContent = apiToken ? "Ready to verify wallet ownership." : "Authenticate the AION X API to link this wallet to your account.";
-    walletLabel.textContent = `Connected · ${address.slice(0, 8)}…${address.slice(-6)} · Testnet · ${walletProvider === "walletconnect" ? "WalletConnect" : "Varial"}`;
+    walletLabel.textContent = `Connected · ${address.slice(0, 8)}…${address.slice(-6)} · Testnet · ${walletProvider === "wallet-kit" ? "Stellar Wallets Kit" : "Varial"}`;
     walletLabel.classList.add("connected");
     executeButton.disabled = false;
     setStep(0, "done", "Wallet address confirmed against Stellar Testnet");
