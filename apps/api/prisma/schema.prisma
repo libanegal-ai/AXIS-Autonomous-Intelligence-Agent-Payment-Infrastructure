@@ -222,8 +222,8 @@ model AuditEvent {
   ipAddress      String?
   userAgent      String?
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  actorUser      User?        @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
-  actorAgent     Agent?       @relation(fields: [actorAgentId], references: [id], onDelete: SetNull)
+  actorUser      User?        @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  actorAgent     Agent?       @relation(fields: [actorAgentId], references: [id], onDelete: Restrict)
 
   @@unique([organizationId, sequence])
   @@unique([organizationId, eventHash])
