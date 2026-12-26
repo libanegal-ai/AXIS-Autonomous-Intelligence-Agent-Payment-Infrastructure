@@ -1,4 +1,4 @@
-import { Asset, Networks, Operation, Server, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Asset, Horizon, Networks, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
 import { isConnected, requestAccess, signTransaction } from "@stellar/varial-sdk";
 import "./style.css";
 
@@ -80,7 +80,7 @@ app.innerHTML = `
   </main>
 `;
 
-const server = new Server(HORIZON_URL);
+const server = new Horizon.Server(HORIZON_URL);
 let wallet: WalletState = null;
 let apiToken: string | null = null;
 let apiOrganizations: ApiOrganization[] = [];
@@ -263,7 +263,7 @@ executeButton.addEventListener("click", async () => {
     if (!apiToken) setStep(1, "done", "Amount, destination, fee and Testnet constraints passed locally");
     currentStep = 2;
     setStep(2, "active", "Waiting for explicit wallet approval");
-    const signed = await signTransaction(unsignedXdr, { network: "TESTNET", address: wallet.address });
+    const signed = await signTransaction(unsignedXdr, { networkPassphrase: NETWORK_PASSPHRASE, address: wallet.address });
     if (signed.error) throw new Error(signed.error.message);
     if (!signed.signedTxXdr || signed.signerAddress !== wallet.address) throw new Error("Wallet signature identity mismatch.");
     setStep(2, "done", "Signed by the connected wallet; no secret key exposed");
