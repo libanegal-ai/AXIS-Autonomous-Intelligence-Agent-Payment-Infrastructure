@@ -9,6 +9,8 @@ const MAX_FEE_STROOPS = 10_000;
 
 type WalletState = { address: string } | null;
 type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string };
+type ApiOrganization = { id: string; name: string; slug: string; role: string };
+type ApiAuthorization = { id: string; status: string; expiresAt: string };
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("App root not found");
@@ -29,6 +31,23 @@ app.innerHTML = `
       <div class="panel request-panel">
         <div class="panel-head"><div><div class="eyebrow">PAYMENT INTENT</div><h2>Agent request</h2></div><span class="step">01</span></div>
         <div class="agent-card"><div class="agent-icon">✳</div><div><b>Procurement Agent</b><small>Agent ID · AION-DEMO-001</small></div><span class="live-dot">DEMO</span></div>
+        <div class="backend-box">
+          <div class="policy-title"><span>AION X POLICY API</span><span class="policy-state">OPTIONAL LIVE BACKEND</span></div>
+          <label for="apiBase">API base URL</label>
+          <input id="apiBase" value="http://localhost:3000/v1" spellcheck="false" />
+          <div class="credentials-grid">
+            <div><label for="apiEmail">Account email</label><input id="apiEmail" type="email" autocomplete="username" placeholder="operator@example.com" /></div>
+            <div><label for="apiPassword">Password</label><input id="apiPassword" type="password" autocomplete="current-password" placeholder="API account password" /></div>
+          </div>
+          <label for="apiMfa">MFA code <span>if enabled</span></label>
+          <input id="apiMfa" inputmode="numeric" maxlength="6" placeholder="000000" />
+          <button id="connectApi" class="btn secondary">Authenticate with AION X API</button>
+          <label for="organization">Organization</label>
+          <select id="organization" disabled><option value="">Connect API first</option></select>
+          <label for="agentId">Active agent UUID</label>
+          <input id="agentId" spellcheck="false" placeholder="UUID of an ACTIVE agent" />
+          <div id="apiStatus" class="wallet-state">Not connected — local demo rules only</div>
+        </div>
         <label for="destination">Recipient Stellar address</label>
         <input id="destination" autocomplete="off" spellcheck="false" placeholder="G... destination public key" />
         <label for="amount">Amount <span>Native XLM · Testnet only</span></label>
@@ -63,6 +82,8 @@ app.innerHTML = `
 
 const server = new Server(HORIZON_URL);
 let wallet: WalletState = null;
+let apiToken: string | null = null;
+let apiOrganizations: ApiOrganization[] = [];
 let busy = false;
 
 const el = <T extends HTMLElement>(id: string) => {
@@ -75,6 +96,9 @@ const executeButton = el<HTMLButtonElement>("execute");
 const walletLabel = el<HTMLDivElement>("wallet");
 const timeline = el<HTMLDivElement>("timeline");
 const resultBox = el<HTMLDivElement>("result");
+const apiStatus = el<HTMLDivElement>("apiStatus");
+const organizationSelect = el<HTMLSelectElement>("organization");
+const apiConnectButton = el<HTMLButtonElement>("connectApi");
 
 function setStep(index: number, state: "done" | "active" | "error", detail: string) {
   const names = ["Wallet identity", "Policy authorization", "Human signature", "Ledger verification"];
@@ -117,6 +141,57 @@ function validateIntent(destination: string, amountText: string): { amount: stri
   return { amount: amountText };
 }
 
+function apiBaseUrl(): string {
+  const raw = el<HTMLInputElement>("apiBase").value.trim().replace(/\/+$/u, "");
+  const url = new URL(raw);
+  if (url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
+    throw new Error("Use HTTPS for a remote AION X API. HTTP is allowed only on localhost.");
+  }
+  return url.toString().replace(/\/$/u, "");
+}
+
+apiConnectButton.addEventListener("click", async () => {
+  apiConnectButton.disabled = true;
+  apiStatus.textContent = "Authenticating…";
+  try {
+    const base = apiBaseUrl();
+    const email = el<HTMLInputElement>("apiEmail").value.trim();
+    const password = el<HTMLInputElement>("apiPassword").value;
+    const totpCode = el<HTMLInputElement>("apiMfa").value.trim();
+    if (!email || password.length < 12) throw new Error("Enter a valid email and a password of at least 12 characters.");
+    const loginResponse = await fetch(base + "/auth/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, ...(totpCode ? { totpCode } : {}) }),
+    });
+    const login = await loginResponse.json() as { accessToken?: string; message?: string };
+    if (!loginResponse.ok || !login.accessToken) throw new Error(login.message ?? "AION X API authentication failed.");
+    const organizationsResponse = await fetch(base + "/auth/organizations", {
+      headers: { Authorization: "Bearer " + login.accessToken },
+    });
+    const organizations = await organizationsResponse.json() as ApiOrganization[] | { message?: string };
+    if (!organizationsResponse.ok || !Array.isArray(organizations) || organizations.length === 0) {
+      throw new Error(!Array.isArray(organizations) ? organizations.message ?? "No organizations available." : "Your account has no organization membership.");
+    }
+    apiToken = login.accessToken;
+    apiOrganizations = organizations;
+    organizationSelect.innerHTML = organizations.map((org) => `<option value="${org.id}">${org.name} · ${org.role}</option>`).join("");
+    organizationSelect.disabled = false;
+    apiStatus.textContent = "Authenticated · " + organizations.length + " organization(s) available";
+    apiStatus.classList.add("connected");
+    el<HTMLInputElement>("apiPassword").value = "";
+    el<HTMLInputElement>("apiMfa").value = "";
+  } catch (error) {
+    apiToken = null;
+    apiOrganizations = [];
+    organizationSelect.disabled = true;
+    organizationSelect.innerHTML = '<option value="">Connect API first</option>';
+    apiStatus.textContent = error instanceof Error ? error.message : "API connection failed.";
+    apiStatus.classList.remove("connected");
+  } finally {
+    apiConnectButton.disabled = false;
+  }
+});
+
 connectButton.addEventListener("click", async () => {
   connectButton.disabled = true;
   try {
@@ -149,7 +224,31 @@ executeButton.addEventListener("click", async () => {
     const destination = el<HTMLInputElement>("destination").value.trim();
     const amountText = el<HTMLInputElement>("amount").value.trim();
     const { amount } = validateIntent(destination, amountText);
-    setStep(1, "active", "Checking local demo policy constraints");
+    setStep(1, "active", apiToken ? "Requesting server-side policy authorization" : "Checking local demo policy constraints");
+    if (apiToken) {
+      const organizationId = organizationSelect.value;
+      const agentId = el<HTMLInputElement>("agentId").value.trim();
+      if (!organizationId || !apiOrganizations.some((org) => org.id === organizationId)) throw new Error("Select a valid organization.");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(agentId)) throw new Error("Enter the UUID of an ACTIVE AION X agent.");
+      const base = apiBaseUrl();
+      const policyResponse = await fetch(base + "/organizations/current/payment-authorizations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationId },
+        body: JSON.stringify({
+          agentId, idempotencyKey: "aion-demo-" + crypto.randomUUID(),
+          amount, assetCode: "XLM", network: "stellar-testnet", recipient: destination, sourceAddress: wallet.address,
+        }),
+      });
+      const authorization = await policyResponse.json() as ApiAuthorization & { message?: string };
+      if (!policyResponse.ok) throw new Error(authorization.message ?? "AION X policy engine rejected the request.");
+      if (authorization.status !== "AUTHORIZED") {
+        throw new Error("AION X authorization status: " + authorization.status + ". Obtain separate approval in the AION X API before retrying.");
+      }
+      setStep(1, "done", "AION X API authorized source wallet, recipient, amount and Testnet policy");
+    } else {
+      setStep(1, "done", "Local demo rules passed; no backend authorization was requested");
+    }
+
     const fee = await server.fetchBaseFee();
     if (!Number.isFinite(fee) || fee > MAX_FEE_STROOPS) throw new Error("Network fee exceeds the demo policy ceiling.");
     const sourceAccount = await server.loadAccount(wallet.address);
@@ -161,7 +260,7 @@ executeButton.addEventListener("click", async () => {
       .setTimeout(180)
       .build();
     const unsignedXdr = transaction.toXDR();
-    setStep(1, "done", "Amount, destination, fee and Testnet constraints passed");
+    if (!apiToken) setStep(1, "done", "Amount, destination, fee and Testnet constraints passed locally");
     currentStep = 2;
     setStep(2, "active", "Waiting for explicit wallet approval");
     const signed = await signTransaction(unsignedXdr, { network: "TESTNET", address: wallet.address });
