@@ -13,7 +13,8 @@
     "test:identity": "tsx --test src/identity/*.spec.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:policy": "tsx --test src/financial-policy/*.spec.ts",
-    "test:wallet": "tsx --test src/wallet/*.spec.ts"
+    "test:wallet": "tsx --test src/wallet/*.spec.ts",
+    "test:stellar": "tsx --test src/stellar/*.spec.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
