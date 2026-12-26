@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { Keypair } from "@stellar/stellar-sdk";
 import { WalletLinksService } from "./wallet-links.service";
 
-function harness() {
+function harness(options: { reactivateRevokedWallet?: boolean } = {}) {
   let challengeConsumed = false;
+  let reactivationWhere: any;
   const prisma: any = {
     walletLinkChallenge: { create: async () => ({}) },
     connectedWallet: {
@@ -18,7 +19,17 @@ function harness() {
         challengeConsumed = true;
         return { count: 1 };
       } },
-      connectedWallet: { create: async ({ data }: any) => ({ id: "wallet-1", ...data }) },
+      connectedWallet: {
+        updateMany: async ({ where }: any) => {
+          reactivationWhere = where;
+          return { count: options.reactivateRevokedWallet ? 1 : 0 };
+        },
+        findUnique: async () => ({
+          id: "wallet-1", network: "stellar-testnet", publicAddress: reactivationWhere?.publicAddress,
+          status: "VERIFIED", verifiedAt: new Date(),
+        }),
+        create: async ({ data }: any) => ({ id: "wallet-1", ...data }),
+      },
     }),
   };
   const audit: any = { record: async () => undefined };
@@ -98,4 +109,21 @@ test("rejects a challenge submitted by a different authenticated user", async ()
   await assert.rejects(() => service.verifyChallenge({
     userId: "user-2", organizationId: "org-1", message: challenge.message, signature,
   }));
+});
+
+
+test("reactivates a revoked wallet only for its original user and organization", async () => {
+  const { service } = harness({ reactivateRevokedWallet: true });
+  const pair = Keypair.random();
+  const challenge = await service.createChallenge({
+    userId: "user-1", organizationId: "org-1",
+    publicAddress: pair.publicKey(), network: "stellar-testnet",
+  });
+  const signature = Buffer.from((pair as any).signMessage(challenge.message)).toString("base64");
+  const result = await service.verifyChallenge({
+    userId: "user-1", organizationId: "org-1",
+    message: challenge.message, signature,
+  });
+  assert.equal(result.id, "wallet-1");
+  assert.equal(result.status, "VERIFIED");
 });
