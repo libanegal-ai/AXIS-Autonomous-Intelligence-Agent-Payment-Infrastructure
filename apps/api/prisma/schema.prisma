@@ -83,8 +83,6 @@ model Organization {
   journals    LedgerJournal[]
   auditEvents AuditEvent[]
   auditChainHead AuditChainHead?
-  connectedWallets ConnectedWallet[]
-  walletLinkChallenges WalletLinkChallenge[]
 }
 
 model User {
@@ -99,8 +97,6 @@ model User {
   auditEvents  AuditEvent[]
   sessions     AuthSession[]
   mfaCredential MfaCredential?
-  connectedWallets ConnectedWallet[]
-  walletLinkChallenges WalletLinkChallenge[]
 }
 
 model Membership {
