@@ -79,3 +79,22 @@ The branch now includes an initial deny-by-default organisation access guard:
 - Adds role hierarchy unit tests.
 
 The guard is a reusable authorization foundation, not yet proof that every future resource query is tenant-safe. Each domain service must scope reads and writes by the authenticated `organizationId` from the guard context; never trust an organization ID supplied only in a request body or URL. Cross-tenant integration tests and role-change/audit workflows remain release gates.
+
+
+### Audit & Governance implementation increment
+
+The branch adds an organisation-scoped audit event service with:
+- Sequential event numbering per organisation and a chain-head record.
+- SHA-256 event hashes linked to the previous event hash.
+- Canonical JSON serialization so key ordering does not alter verification.
+- Serializable database transactions with bounded conflict retries when appending events.
+- Database trigger blocking ordinary UPDATE and DELETE operations on audit events.
+- Login success, logout, MFA enable and MFA disable audit records for each organisation membership.
+- Admin-only paginated audit listing and Owner-only full-chain verification endpoint.
+- Audit migration deliberately stops if legacy AuditEvent rows already exist; those rows require an explicit, reviewed backfill rather than being silently assigned false integrity hashes.
+
+Endpoints:
+- `GET /v1/organizations/current/audit?limit=50`
+- `GET /v1/organizations/current/audit/verify` (OWNER only)
+
+The hash chain is tamper-evident, not tamper-proof: a database superuser or compromised infrastructure administrator may be able to alter data and database controls. Production needs external/WORM anchoring, least-privilege database roles, retention policy, monitoring and independent security review. Audit metadata must never contain passwords, access tokens, MFA secrets, recovery codes, private keys or full payment credentials.
