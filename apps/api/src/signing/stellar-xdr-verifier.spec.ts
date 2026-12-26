@@ -8,7 +8,7 @@ const source = Keypair.random().publicKey();
 const destination = Keypair.random().publicKey();
 const issuer = Keypair.random().publicKey();
 const other = Keypair.random().publicKey();
-const now = "2029-01-01T00:00:00.000Z";
+const now = new Date().toISOString();
 const expiry = "2030-01-01T00:00:00.000Z";
 
 const authorization: AuthorizedEnvelope = {
