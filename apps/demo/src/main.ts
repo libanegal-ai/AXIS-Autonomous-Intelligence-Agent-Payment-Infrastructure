@@ -1,6 +1,5 @@
 import { Asset, Horizon, Networks, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
 import { isConnected, requestAccess, signMessage as varialSignMessage, signTransaction } from "@stellar/varial-sdk";
-import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import "./style.css";
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
