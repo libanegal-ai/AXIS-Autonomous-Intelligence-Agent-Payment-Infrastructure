@@ -56,6 +56,7 @@ export class FinancialPolicyController {
       agentId: String(body.agentId ?? ""), idempotencyKey: String(body.idempotencyKey ?? ""),
       amount: String(body.amount ?? ""), assetCode: String(body.assetCode ?? ""),
       network: String(body.network ?? ""), recipient: String(body.recipient ?? ""),
+      sourceAddress: String(body.sourceAddress ?? ""),
     });
   }
 
