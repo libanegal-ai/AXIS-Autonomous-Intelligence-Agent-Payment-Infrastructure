@@ -56,14 +56,14 @@ export class WalletLinksService {
     const expiresAt = new Date(issuedAt.getTime() + CHALLENGE_TTL_MS);
     const message = [
       "AION X WALLET LINK PROOF",
-      `Domain: \${DOMAIN}`,
-      `User: \${input.userId}`,
-      `Organization: \${input.organizationId}`,
-      `Network: \${NETWORK}`,
-      `Address: \${input.publicAddress}`,
-      `Nonce: \${nonce}`,
-      `Issued At: \${issuedAt.toISOString()}`,
-      `Expiration Time: \${expiresAt.toISOString()}`,
+      `Domain: ${DOMAIN}`,
+      `User: ${input.userId}`,
+      `Organization: ${input.organizationId}`,
+      `Network: ${NETWORK}`,
+      `Address: ${input.publicAddress}`,
+      `Nonce: ${nonce}`,
+      `Issued At: ${issuedAt.toISOString()}`,
+      `Expiration Time: ${expiresAt.toISOString()}`,
       "Purpose: Prove control of this wallet address. This is not a payment authorization."
     ].join("\n");
 
