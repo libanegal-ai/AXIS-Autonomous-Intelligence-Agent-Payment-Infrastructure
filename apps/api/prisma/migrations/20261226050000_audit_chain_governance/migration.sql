@@ -1,7 +1,14 @@
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM "AuditEvent") THEN
+    RAISE EXCEPTION 'AuditEvent contains legacy rows; run the approved audit-chain backfill before applying this migration.';
+  END IF;
+END $$;
+
 ALTER TABLE "AuditEvent"
-  ADD COLUMN "sequence" BIGINT NOT NULL DEFAULT 0,
-  ADD COLUMN "previousHash" TEXT NOT NULL DEFAULT 'GENESIS',
-  ADD COLUMN "eventHash" TEXT NOT NULL DEFAULT '',
+  ADD COLUMN "sequence" BIGINT NOT NULL,
+  ADD COLUMN "previousHash" TEXT NOT NULL,
+  ADD COLUMN "eventHash" TEXT NOT NULL,
   ADD COLUMN "ipAddress" TEXT,
   ADD COLUMN "userAgent" TEXT;
 
