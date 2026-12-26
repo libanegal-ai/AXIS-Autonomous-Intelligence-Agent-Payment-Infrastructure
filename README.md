@@ -14,7 +14,7 @@ AION X is being shaped for Stellar Hacks: Full Orbit 2026 as a focused, verifiab
 
 The project connects two directions in the Stellar ecosystem: AI-agent payments and secure stablecoin payment infrastructure. The initial evaluation environment is Stellar Testnet.
 
-**Honest status:** this branch now includes a standalone browser demo that connects to Varial (formerly Freighter), applies explicitly labelled local demo rules, requests a human wallet signature, submits a native-XLM payment to Stellar Testnet, and reads back the transaction and payment operation for comparison. The demo code has not yet been run against a live wallet or Testnet transaction in this development session; no live transaction hash is claimed. The browser-side rules are demonstration controls, not production authorization.
+**Honest status:** this branch includes a standalone browser demo using the official Varial SDK, human wallet signing, Testnet submission and independent Horizon read-back. An optional authenticated AION X API integration requests server-side spending-policy authorization and binds the request to the source wallet address, recipient, amount and Testnet network. Neither the frontend build nor live wallet/Testnet execution has been verified in this development session; no live transaction hash is claimed. The browser-only fallback is demonstration-only.
 
 ## What it does
 
@@ -94,7 +94,7 @@ The health endpoint is GET /v1/health. These commands describe the backend basel
 - [ ] Complete runnable agent-to-payment demo.
 - [ ] Isolated Testnet signer integration or clearly disclosed user-controlled signing flow.
 - [ ] Successful Stellar Testnet submission and independently verifiable transaction hash.
-- [ ] One-command judge setup and documented environment variables.
+- [ ] One-command judge setup, configured backend test account/policy, and documented environment variables.
 - [ ] Final submission README and optional demo video.
 
 ## Project status and evidence discipline
