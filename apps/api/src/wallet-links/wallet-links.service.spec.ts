@@ -6,16 +6,17 @@ import { WalletLinksService } from "./wallet-links.service";
 function harness(options: { reactivateRevokedWallet?: boolean; rateLimitCount?: number } = {}) {
   let challengeConsumed = false;
   let reactivationWhere: any;
+  let savedChallenge: any;
   const prisma: any = {
     $queryRawUnsafe: async () => [{ request_count: options.rateLimitCount ?? 1 }],
-    walletLinkChallenge: { create: async () => ({}) },
+    walletLinkChallenge: { create: async ({ data }: any) => { savedChallenge = data; return {}; } },
     connectedWallet: {
       create: async ({ data }: any) => ({ id: "wallet-1", ...data }),
       findMany: async () => [],
       updateMany: async () => ({ count: 1 }),
     },
     $transaction: async (callback: (tx: any) => unknown) => callback({
-      walletLinkChallenge: { create: async () => ({}), updateMany: async () => {
+      walletLinkChallenge: { create: async ({ data }: any) => prisma.walletLinkChallenge.create({ data }), updateMany: async () => {
         if (challengeConsumed) return { count: 0 };
         challengeConsumed = true;
         return { count: 1 };
