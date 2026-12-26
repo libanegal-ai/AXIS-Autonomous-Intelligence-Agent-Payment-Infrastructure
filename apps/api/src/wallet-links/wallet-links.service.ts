@@ -23,7 +23,7 @@ export class WalletLinksService {
     const keyHash = sha256([userId, organizationId, action].join(":"));
     const windowStart = new Date(Math.floor(Date.now() / 60_000) * 60_000);
     const rows = await this.prisma.$queryRawUnsafe<Array<{ request_count: number }>>(
-      \`WITH cleanup AS (
+      `WITH cleanup AS (
         DELETE FROM "wallet_link_rate_limits"
         WHERE "window_start" < CURRENT_TIMESTAMP - INTERVAL '24 hours'
       )
@@ -31,7 +31,7 @@ export class WalletLinksService {
       VALUES ($1, $2, 1)
       ON CONFLICT ("key_hash", "window_start")
       DO UPDATE SET "request_count" = "wallet_link_rate_limits"."request_count" + 1
-      RETURNING "request_count"\`,
+      RETURNING "request_count"`,
       keyHash,
       windowStart,
     );
@@ -56,14 +56,14 @@ export class WalletLinksService {
     const expiresAt = new Date(issuedAt.getTime() + CHALLENGE_TTL_MS);
     const message = [
       "AION X WALLET LINK PROOF",
-      \`Domain: \${DOMAIN}\`,
-      \`User: \${input.userId}\`,
-      \`Organization: \${input.organizationId}\`,
-      \`Network: \${NETWORK}\`,
-      \`Address: \${input.publicAddress}\`,
-      \`Nonce: \${nonce}\`,
-      \`Issued At: \${issuedAt.toISOString()}\`,
-      \`Expiration Time: \${expiresAt.toISOString()}\`,
+      `Domain: \${DOMAIN}`,
+      `User: \${input.userId}`,
+      `Organization: \${input.organizationId}`,
+      `Network: \${NETWORK}`,
+      `Address: \${input.publicAddress}`,
+      `Nonce: \${nonce}`,
+      `Issued At: \${issuedAt.toISOString()}`,
+      `Expiration Time: \${expiresAt.toISOString()}`,
       "Purpose: Prove control of this wallet address. This is not a payment authorization."
     ].join("\n");
 
