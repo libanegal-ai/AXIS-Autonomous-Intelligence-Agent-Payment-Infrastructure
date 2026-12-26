@@ -144,6 +144,7 @@ executeButton.addEventListener("click", async () => {
   busy = true;
   executeButton.disabled = true;
   resultBox.classList.add("hidden");
+  let currentStep = 1;
   try {
     const destination = el<HTMLInputElement>("destination").value.trim();
     const amountText = el<HTMLInputElement>("amount").value.trim();
@@ -161,6 +162,7 @@ executeButton.addEventListener("click", async () => {
       .build();
     const unsignedXdr = transaction.toXDR();
     setStep(1, "done", "Amount, destination, fee and Testnet constraints passed");
+    currentStep = 2;
     setStep(2, "active", "Waiting for explicit wallet approval");
     const signed = await signTransaction(unsignedXdr, { network: "TESTNET", address: wallet.address });
     if (signed.error) throw new Error(signed.error.message);
@@ -168,6 +170,7 @@ executeButton.addEventListener("click", async () => {
     setStep(2, "done", "Signed by the connected wallet; no secret key exposed");
     const signedTransaction = TransactionBuilder.fromXDR(signed.signedTxXdr, NETWORK_PASSPHRASE);
     const submission = await server.submitTransaction(signedTransaction);
+    currentStep = 3;
     setStep(3, "active", "Submission accepted; querying the ledger record");
     const record = await server.transactions().transaction(submission.hash).call();
     const operations = await server.operations().forTransaction(submission.hash).call();
@@ -186,7 +189,7 @@ executeButton.addEventListener("click", async () => {
     setStep(3, "done", "Horizon transaction and payment operation match the intent");
     showSuccess({ hash: record.hash, ledger: record.ledger, amount, destination, source: wallet.address });
   } catch (error) {
-    setStep(2, "error", error instanceof Error ? error.message : "Execution stopped");
+    setStep(currentStep, "error", error instanceof Error ? error.message : "Execution stopped");
     showError(error instanceof Error ? error.message : "Payment flow failed. No success is claimed.");
   } finally {
     busy = false;
