@@ -1,0 +1,82 @@
+name: PostgreSQL migration integration
+
+on:
+  push:
+    branches:
+      - feat/aion-x-wallet-linking-data-layer
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "apps/api/prisma/**"
+      - "apps/api/package.json"
+      - ".github/workflows/prisma-migration-integration.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prisma-migration-integration-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  migrate-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: aion_test
+          POSTGRES_PASSWORD: aion_test_password
+          POSTGRES_DB: aion_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aion_test -d aion_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package.json
+
+      - name: Install API dependencies
+        working-directory: apps/api
+        run: npm install --include=dev --no-audit --no-fund
+
+      - name: Validate Prisma schema
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgresql://aion_test:aion_test_password@localhost:5432/aion_test?schema=public
+        run: npx prisma validate
+
+      - name: Apply all migrations to isolated PostgreSQL
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgresql://aion_test:aion_test_password@localhost:5432/aion_test?schema=public
+        run: npx prisma migrate deploy
+
+      - name: Generate Prisma Client
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgresql://aion_test:aion_test_password@localhost:5432/aion_test?schema=public
+        run: npx prisma generate
+
+      - name: Build API
+        working-directory: apps/api
+        run: npm run build
+
+      - name: Run identity and wallet-link tests
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgresql://aion_test:aion_test_password@localhost:5432/aion_test?schema=public
+        run: npm run test:identity
