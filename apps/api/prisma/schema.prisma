@@ -318,3 +318,14 @@ model WalletLinkChallenge {
   @@index([userId, organizationId, expiresAt])
   @@index([network, publicAddress, expiresAt])
 }
+
+
+model WalletLinkRateLimit {
+  keyHash      String   @map("key_hash") @db.VarChar(64)
+  windowStart  DateTime @map("window_start") @db.Timestamptz(6)
+  requestCount Int      @default(0) @map("request_count")
+
+  @@id([keyHash, windowStart])
+  @@index([windowStart])
+  @@map("wallet_link_rate_limits")
+}
