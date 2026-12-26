@@ -8,7 +8,7 @@ const MAX_DEMO_AMOUNT = 1;
 const MAX_FEE_STROOPS = 10_000;
 
 type WalletState = { address: string } | null;
-type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string };
+type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string; apiReconciled?: boolean; apiReconciliationError?: string };
 type ApiOrganization = { id: string; name: string; slug: string; role: string };
 type ApiAuthorization = { id: string; status: string; expiresAt: string };
 
@@ -126,7 +126,7 @@ function showSuccess(payment: VerifiedPayment) {
     <div class="result-row"><span>Amount</span><b>${payment.amount} XLM</b></div>
     <div class="result-row"><span>Ledger</span><b>${payment.ledger}</b></div>
     <div class="result-row"><span>Transaction hash</span><code>${payment.hash}</code></div>
-    <a class="explorer" target="_blank" rel="noreferrer" href="https://stellar.expert/explorer/testnet/tx/${payment.hash}">Open verified transaction ↗</a>
+    ${payment.apiReconciled ? "<div class=\"result-row\"><span>AION X backend</span><b>EXECUTED · independently reconciled</b></div>" : payment.apiReconciliationError ? "<div class=\"result-row\"><span>AION X backend</span><b>Ledger verified; API reconciliation pending</b></div>" : ""}\n    <a class="explorer" target="_blank" rel="noreferrer" href="https://stellar.expert/explorer/testnet/tx/${payment.hash}">Open verified transaction ↗</a>
   `;
 }
 function validateIntent(destination: string, amountText: string): { amount: string } {
@@ -220,6 +220,7 @@ executeButton.addEventListener("click", async () => {
   executeButton.disabled = true;
   resultBox.classList.add("hidden");
   let currentStep = 1;
+  let apiAuthorizationId: string | null = null;
   try {
     const destination = el<HTMLInputElement>("destination").value.trim();
     const amountText = el<HTMLInputElement>("amount").value.trim();
@@ -241,6 +242,7 @@ executeButton.addEventListener("click", async () => {
       });
       const authorization = await policyResponse.json() as ApiAuthorization & { message?: string };
       if (!policyResponse.ok) throw new Error(authorization.message ?? "AION X policy engine rejected the request.");
+      apiAuthorizationId = authorization.id;
       if (authorization.status !== "AUTHORIZED") {
         throw new Error("AION X authorization status: " + authorization.status + ". Obtain separate approval in the AION X API before retrying.");
       }
@@ -305,7 +307,23 @@ executeButton.addEventListener("click", async () => {
       payment.asset_type !== "native"
     ) throw new Error("Independent ledger verification did not match the requested payment intent.");
     setStep(3, "done", "Horizon transaction and payment operation match the intent");
-    showSuccess({ hash: record.hash, ledger: record.ledger_attr, amount, destination, source: wallet.address });
+    let apiReconciled = false;
+    let apiReconciliationError: string | undefined;
+    if (apiToken && apiAuthorizationId) {
+      try {
+        const reconciliationResponse = await fetch(apiBaseUrl() + "/organizations/current/payment-authorizations/" + encodeURIComponent(apiAuthorizationId) + "/verify-testnet", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationSelect.value },
+          body: JSON.stringify({ transactionHash: record.hash }),
+        });
+        const reconciliation = await reconciliationResponse.json() as { status?: string; message?: string };
+        if (!reconciliationResponse.ok || reconciliation.status !== "EXECUTED") throw new Error(reconciliation.message ?? "Backend did not confirm EXECUTED status.");
+        apiReconciled = true;
+      } catch (error) {
+        apiReconciliationError = error instanceof Error ? error.message : "Backend reconciliation failed.";
+      }
+    }
+    showSuccess({ hash: record.hash, ledger: record.ledger_attr, amount, destination, source: wallet.address, apiReconciled, apiReconciliationError });
   } catch (error) {
     setStep(currentStep, "error", error instanceof Error ? error.message : "Execution stopped");
     showError(error instanceof Error ? error.message : "Payment flow failed. No success is claimed.");
