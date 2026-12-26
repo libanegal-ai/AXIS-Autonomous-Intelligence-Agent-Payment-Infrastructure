@@ -1,0 +1,222 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  OPERATOR
+  VIEWER
+}
+
+enum AgentStatus {
+  ACTIVE
+  PAUSED
+  REVOKED
+}
+
+enum WalletType {
+  EXTERNAL
+  MANAGED
+  SMART
+}
+
+enum CustodyMode {
+  NON_CUSTODIAL
+  CUSTODIAL
+  HYBRID
+  UNDECIDED
+}
+
+enum WalletStatus {
+  PENDING
+  ACTIVE
+  FROZEN
+  CLOSED
+}
+
+enum AccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  EXPENSE
+}
+
+enum NormalBalance {
+  DEBIT
+  CREDIT
+}
+
+enum JournalStatus {
+  DRAFT
+  POSTED
+  REVERSED
+}
+
+enum EntryDirection {
+  DEBIT
+  CREDIT
+}
+
+model Organization {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String       @unique
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  memberships Membership[]
+  agents      Agent[]
+  wallets     Wallet[]
+  accounts    LedgerAccount[]
+  journals    LedgerJournal[]
+  auditEvents AuditEvent[]
+}
+
+model User {
+  id           String       @id @default(uuid()) @db.Uuid
+  email        String       @unique
+  passwordHash String
+  status       UserStatus   @default(INVITED)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  memberships  Membership[]
+  createdAgents Agent[]     @relation("AgentCreator")
+  auditEvents  AuditEvent[]
+}
+
+model Membership {
+  id             String         @id @default(uuid()) @db.Uuid
+  organizationId String         @db.Uuid
+  userId         String         @db.Uuid
+  role           MembershipRole @default(VIEWER)
+  createdAt      DateTime       @default(now())
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model Agent {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  createdById    String?      @db.Uuid
+  name           String
+  description    String?
+  status         AgentStatus  @default(PAUSED)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User?        @relation("AgentCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  permissions    AgentPermission[]
+  auditEvents    AuditEvent[]
+
+  @@index([organizationId, status])
+}
+
+model AgentPermission {
+  id          String   @id @default(uuid()) @db.Uuid
+  agentId     String   @db.Uuid
+  resource    String
+  action      String
+  constraints Json?
+  createdAt   DateTime @default(now())
+  agent       Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@unique([agentId, resource, action])
+}
+
+model Wallet {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  label          String
+  walletType     WalletType
+  custodyMode    CustodyMode  @default(UNDECIDED)
+  network        String
+  address        String?
+  status         WalletStatus @default(PENDING)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, network, status])
+  @@unique([network, address])
+}
+
+model LedgerAccount {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @db.Uuid
+  code           String
+  name           String
+  assetCode      String
+  accountType    AccountType
+  normalBalance  NormalBalance
+  isActive       Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  entries        LedgerEntry[]
+
+  @@unique([organizationId, code, assetCode])
+  @@index([organizationId, assetCode])
+}
+
+model LedgerJournal {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @db.Uuid
+  reference      String
+  idempotencyKey String
+  status         JournalStatus @default(DRAFT)
+  description    String?
+  postedAt       DateTime?
+  createdAt      DateTime      @default(now())
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  entries        LedgerEntry[]
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, createdAt])
+}
+
+model LedgerEntry {
+  id          String         @id @default(uuid()) @db.Uuid
+  journalId   String         @db.Uuid
+  accountId   String         @db.Uuid
+  assetCode   String
+  direction   EntryDirection
+  amount      Decimal        @db.Decimal(36, 18)
+  createdAt   DateTime       @default(now())
+  journal     LedgerJournal  @relation(fields: [journalId], references: [id], onDelete: Restrict)
+  account     LedgerAccount  @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([journalId])
+  @@index([accountId, assetCode])
+}
+
+model AuditEvent {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  actorUserId    String?      @db.Uuid
+  actorAgentId   String?      @db.Uuid
+  action         String
+  resourceType   String
+  resourceId     String?
+  metadata       Json?
+  occurredAt     DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  actorUser      User?        @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  actorAgent     Agent?       @relation(fields: [actorAgentId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, occurredAt])
+  @@index([resourceType, resourceId])
+}
