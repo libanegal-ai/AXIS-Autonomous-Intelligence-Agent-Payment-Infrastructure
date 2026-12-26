@@ -15,7 +15,8 @@
     "test:policy": "tsx --test src/financial-policy/*.spec.ts",
     "test:wallet": "tsx --test src/wallet/*.spec.ts",
     "test:stellar": "tsx --test src/stellar/*.spec.ts",
-    "test:stellar-sdk": "tsx --test src/stellar/*.spec.ts"
+    "test:stellar-sdk": "tsx --test src/stellar/*.spec.ts",
+    "test:signing": "tsx --test src/signing/*.spec.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
