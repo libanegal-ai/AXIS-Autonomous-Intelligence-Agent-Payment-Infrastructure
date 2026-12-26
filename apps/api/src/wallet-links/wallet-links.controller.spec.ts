@@ -3,9 +3,7 @@ import assert from "node:assert/strict";
 import { Test } from "@nestjs/testing";
 import { Reflector } from "@nestjs/core";
 import request from "supertest";
-import { AuthService } from "../identity/auth.service";
 import { OrganizationAccessGuard } from "../identity/organization-access.guard";
-import { PrismaService } from "../prisma/prisma.service";
 import { WalletLinksController } from "./wallet-links.controller";
 import { WalletLinksService } from "./wallet-links.service";
 
@@ -17,23 +15,22 @@ let membershipExists = true;
 const challengeCalls: Array<Record<string, unknown>> = [];
 
 before(async () => {
+  const guard = new OrganizationAccessGuard(
+    { authenticate: async () => ({ id: "user-1" }) } as any,
+    {
+      membership: {
+        findUnique: async () => membershipExists ? {
+          role: "OPERATOR",
+          organization: { id: ORGANIZATION_ID, name: "AION Test", slug: "aion-test" },
+        } : null,
+      },
+    } as any,
+    new Reflector(),
+  );
   const moduleRef = await Test.createTestingModule({
     controllers: [WalletLinksController],
     providers: [
-      OrganizationAccessGuard,
-      Reflector,
-      { provide: AuthService, useValue: { authenticate: async () => ({ id: "user-1" }) } },
-      {
-        provide: PrismaService,
-        useValue: {
-          membership: {
-            findUnique: async () => membershipExists ? {
-              role: "OPERATOR",
-              organization: { id: ORGANIZATION_ID, name: "AION Test", slug: "aion-test" },
-            } : null,
-          },
-        },
-      },
+      { provide: OrganizationAccessGuard, useValue: guard },
       {
         provide: WalletLinksService,
         useValue: {
