@@ -23,7 +23,9 @@ AION X is a focused, verifiable payment-control workflow for AI-agent systems.
 - Prisma migration adds the source wallet address to payment authorization records.
 - GitHub Actions: browser TypeScript/Vite build passed; API Prisma generation, typecheck and identity/policy/wallet/Stellar tests passed.
 
-**Evidence boundary:** CI proves code compilation and automated tests, not a live wallet payment. No live Testnet transaction hash is claimed. The “Procurement Agent” shown in the current demo is a simulated agent identity; a live LLM agent runtime is not included. The browser-only fallback is demonstration-only and can be modified by the user.
+**Testnet evidence:** A user-reported 10 XLM native-asset Testnet transfer is recorded in [the payment evidence note](docs/AION-X-TESTNET-PAYMENT-EVIDENCE-001.md), with a [Stellar Expert transaction link](https://stellar.expert/explorer/testnet/tx/d60b7eb73a8367064ad5379c21c0c367ade48475f73e842cba0d08ed509d5099) and [Horizon record](https://horizon-testnet.stellar.org/transactions/d60b7eb73a8367064ad5379c21c0c367ade48475f73e842cba0d08ed509d5099). This is a manually initiated wallet-to-wallet transfer, not yet an AION X agent-authorized payment. The AION X backend has not yet independently reconciled this hash into a payment authorization record.
+
+**Evidence boundary:** CI proves code compilation and automated tests, not a live wallet payment. The supplied Testnet transaction is recorded separately and must be independently read back by the application before it can be claimed as AION X execution evidence. The “Procurement Agent” shown in the current demo is a simulated agent identity; a live LLM agent runtime is not included. The browser-only fallback is demonstration-only and can be modified by the user.
 
 ## The problem and solution
 
