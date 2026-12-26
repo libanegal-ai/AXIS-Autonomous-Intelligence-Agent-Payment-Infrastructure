@@ -4,6 +4,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { WalletLinksService } from "./wallet-links.service";
 
 function harness() {
+  let challengeConsumed = false;
   const prisma: any = {
     walletLinkChallenge: { create: async () => ({}) },
     connectedWallet: {
@@ -12,7 +13,11 @@ function harness() {
       updateMany: async () => ({ count: 1 }),
     },
     $transaction: async (callback: (tx: any) => unknown) => callback({
-      walletLinkChallenge: { updateMany: async () => ({ count: 1 }) },
+      walletLinkChallenge: { updateMany: async () => {
+        if (challengeConsumed) return { count: 0 };
+        challengeConsumed = true;
+        return { count: 1 };
+      } },
       connectedWallet: { create: async ({ data }: any) => ({ id: "wallet-1", ...data }) },
     }),
   };
