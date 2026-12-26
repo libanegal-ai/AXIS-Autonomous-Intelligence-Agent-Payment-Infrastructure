@@ -35,5 +35,5 @@ jobs:
         run: npx prisma generate
       - name: Type-check API
         run: npm run typecheck
-      - name: Run identity and financial policy tests
-        run: npm run test:identity && npm run test:policy
+      - name: Run identity, financial policy and wallet boundary tests
+        run: npm run test:identity && npm run test:policy && npm run test:wallet

@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { AuthorizedSigningCommand, evaluateSigningGate, SigningGateContext } from "./wallet-boundary";
+const command: AuthorizedSigningCommand = { authorizationId: "auth-1", organizationId: "org-1", walletId: "wallet-1", network: "stellar-testnet", assetCode: "USDC", amount: "12.50", recipient: "GABC123", transactionDigest: "a".repeat(64), idempotencyKey: "payment-request-001", expiresAt: "2026-12-26T12:00:00.000Z", policyVersion: "policy-v1" };
+const context: SigningGateContext = { authorizationStatus: "AUTHORIZED", organizationFrozen: false, walletStatus: "ACTIVE", now: "2026-12-26T11:00:00.000Z", expectedTransactionDigest: "a".repeat(64), alreadySignedOrSubmitted: false };
+test("allows a current authorized digest-matched command", () => assert.deepEqual(evaluateSigningGate(command, context), { allowed: true, code: "SIGNING_GATE_PASSED" }));
+test("blocks non-authorized state", () => assert.equal(evaluateSigningGate(command, { ...context, authorizationStatus: "PENDING_APPROVAL" }).code, "AUTHORIZATION_NOT_ACTIVE"));
+test("blocks emergency freeze", () => assert.equal(evaluateSigningGate(command, { ...context, organizationFrozen: true }).code, "ORGANIZATION_FROZEN"));
+test("blocks inactive wallet", () => assert.equal(evaluateSigningGate(command, { ...context, walletStatus: "FROZEN" }).code, "WALLET_NOT_ACTIVE"));
+test("blocks expired authorization", () => assert.equal(evaluateSigningGate(command, { ...context, now: "2026-12-26T12:00:00.000Z" }).code, "AUTHORIZATION_EXPIRED"));
+test("blocks payload substitution", () => assert.equal(evaluateSigningGate({ ...command, transactionDigest: "b".repeat(64) }, context).code, "TRANSACTION_DIGEST_MISMATCH"));
+test("blocks duplicate execution", () => assert.equal(evaluateSigningGate(command, { ...context, alreadySignedOrSubmitted: true }).code, "DUPLICATE_EXECUTION"));
+test("fails closed on malformed digest or idempotency", () => { assert.equal(evaluateSigningGate({ ...command, transactionDigest: "bad" }, context).code, "INVALID_SIGNING_CONTEXT"); assert.equal(evaluateSigningGate({ ...command, idempotencyKey: "short" }, context).code, "INVALID_SIGNING_CONTEXT"); });
