@@ -69,6 +69,8 @@ CREATE TABLE "OrganizationPaymentControl" (
   CONSTRAINT "OrganizationPaymentControl_pkey" PRIMARY KEY ("organizationId")
 );
 
+CREATE UNIQUE INDEX "Agent_organizationId_id_key" ON "Agent"("organizationId", "id");
+CREATE UNIQUE INDEX "AgentSpendingPolicy_organizationId_id_key" ON "AgentSpendingPolicy"("organizationId", "id");
 CREATE UNIQUE INDEX "AgentSpendingPolicy_organizationId_scopeKey_assetCode_key"
   ON "AgentSpendingPolicy"("organizationId", "scopeKey", "assetCode");
 CREATE INDEX "AgentSpendingPolicy_organizationId_agentId_enabled_idx"
@@ -103,3 +105,20 @@ ALTER TABLE "OrganizationPaymentControl"
   FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   ADD CONSTRAINT "OrganizationPaymentControl_updatedById_fkey"
   FOREIGN KEY ("updatedById") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- Defense in depth: database-level tenant consistency for agent and policy references.
+ALTER TABLE "AgentSpendingPolicy"
+  ADD CONSTRAINT "AgentSpendingPolicy_org_agent_fkey"
+  FOREIGN KEY ("organizationId", "agentId")
+  REFERENCES "Agent"("organizationId", "id")
+  ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "PaymentAuthorizationRequest"
+  ADD CONSTRAINT "PaymentAuthorizationRequest_org_agent_fkey"
+  FOREIGN KEY ("organizationId", "agentId")
+  REFERENCES "Agent"("organizationId", "id")
+  ON DELETE RESTRICT ON UPDATE CASCADE,
+  ADD CONSTRAINT "PaymentAuthorizationRequest_org_policy_fkey"
+  FOREIGN KEY ("organizationId", "policyId")
+  REFERENCES "AgentSpendingPolicy"("organizationId", "id")
+  ON DELETE RESTRICT ON UPDATE CASCADE;
