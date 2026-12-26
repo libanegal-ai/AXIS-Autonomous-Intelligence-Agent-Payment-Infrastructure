@@ -34,11 +34,7 @@ CREATE UNIQUE INDEX "WalletLinkChallenge_challengeHash_key" ON "WalletLinkChalle
 CREATE INDEX "WalletLinkChallenge_userId_organizationId_expiresAt_idx" ON "WalletLinkChallenge"("userId", "organizationId", "expiresAt");
 CREATE INDEX "WalletLinkChallenge_network_publicAddress_expiresAt_idx" ON "WalletLinkChallenge"("network", "publicAddress", "expiresAt");
 
-ALTER TABLE "ConnectedWallet" ADD CONSTRAINT "ConnectedWallet_organizationId_fkey"
-  FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-ALTER TABLE "ConnectedWallet" ADD CONSTRAINT "ConnectedWallet_userId_fkey"
-  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-ALTER TABLE "WalletLinkChallenge" ADD CONSTRAINT "WalletLinkChallenge_organizationId_fkey"
-  FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-ALTER TABLE "WalletLinkChallenge" ADD CONSTRAINT "WalletLinkChallenge_userId_fkey"
-  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "ConnectedWallet" ADD CONSTRAINT "ConnectedWallet_membership_fkey"
+  FOREIGN KEY ("organizationId", "userId") REFERENCES "Membership"("organizationId", "userId") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "WalletLinkChallenge" ADD CONSTRAINT "WalletLinkChallenge_membership_fkey"
+  FOREIGN KEY ("organizationId", "userId") REFERENCES "Membership"("organizationId", "userId") ON DELETE CASCADE ON UPDATE CASCADE;
