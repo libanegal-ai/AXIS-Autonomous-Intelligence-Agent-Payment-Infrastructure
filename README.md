@@ -1,221 +1,136 @@
-# AXIS
-### Autonomous Intelligence & Agent Payment Infrastructure
+# AION X
+### AI Agent Wallet & Payment Infrastructure
 
-**Intelligence That Acts. Payments That Verify. Infrastructure That Scales.**
+**Autonomous Financial Operating Infrastructure**
 
-<p align="center">
-  <strong>Developed by Axis Ledger Lab Ltd</strong>
-</p>
+> Intelligence That Pays. Infrastructure That Trusts. Payments That Scale.
+
+<p align="center"><strong>Developed by Axis Ledger Lab Ltd</strong></p>
 
 ---
 
 ## Overview
 
-AXIS is an AI-powered agent infrastructure project designed to connect autonomous intelligence with programmable blockchain payment systems.
+AION X is a proposed financial infrastructure platform for AI agents, programmable wallets and policy-governed digital payments. It is designed to let developers and organisations create agents that can request, coordinate and execute financial actions within explicit permissions, spending controls and verifiable transaction workflows.
 
-The platform aims to provide developers with the infrastructure to create, configure, orchestrate, and govern AI agents capable of interacting with external tools, APIs, and blockchain-based financial services.
+AION X is not intended to give AI models unrestricted control of funds or private keys. The core principle is:
 
-By integrating AI agent workflows with the Stellar network, AXIS aims to make autonomous financial operations more controlled, transparent, and verifiable.
+**AI may initiate. Policies must authorize. Secure infrastructure must execute. Independent evidence must verify.**
 
-## The Problem
+## Product direction
 
-AI agents are becoming increasingly capable, but building agents that can safely interact with financial infrastructure remains challenging.
+- **AION Wallet** — wallet abstraction and account connectivity.
+- **AION Pay** — payment initiation, orchestration and settlement tracking.
+- **AION Agents** — agent identity, runtime and multi-agent workflows.
+- **AION Connect** — APIs, SDKs, webhooks and external integrations.
+- **AION Sentinel** — risk checks, policy enforcement and security monitoring.
+- **AION Treasury** — balances, treasury workflows and reconciliation.
+- **AION Commerce** — merchant and machine-to-machine payment workflows.
+- **AION Intelligence** — financial analytics, simulation and decision support.
 
-Developers face several problems:
+These are proposed product surfaces, not a claim that each surface is already implemented.
 
-- Fragmented AI agent development tools.
-- Limited coordination between multiple agents.
-- Security challenges around autonomous financial actions.
-- Lack of consistent permission and approval mechanisms.
-- Difficulty verifying blockchain payment execution.
-- Complex integration between AI systems and payment infrastructure.
+## Proposed architecture
 
-## Our Solution
+AION X is organised around twelve logical layers:
 
-AXIS proposes a unified infrastructure for AI agents and blockchain-powered payment workflows.
+1. Global Experience
+2. Agent Identity & Access
+3. API & Protocol Gateway
+4. Wallet & Key Infrastructure
+5. Payment Orchestration
+6. AI Agent Intelligence
+7. Financial Policy & Governance
+8. Security & Risk Intelligence
+9. Blockchain Connectivity
+10. Settlement & Liquidity
+11. Data, Evidence & Analytics
+12. Infrastructure & Observability
 
-Its architecture is designed around:
+The design groups capabilities into logical modules. It does not require a separate microservice for every engine; the initial implementation should favour a modular monolith with clear boundaries and extract services only when scale, isolation or operational needs justify it.
 
-- **AI Agent Builder:** Create and configure specialized AI agents.
-- **Agent Runtime:** Execute agent tasks within controlled environments.
-- **Multi-Agent Orchestration:** Coordinate multiple agents and workflows.
-- **Tool & API Integration:** Connect agents to external services.
-- **Policy Engine:** Define permissions, restrictions, and approval requirements.
-- **Stellar Payment Layer:** Support blockchain-based payment workflows.
-- **Transaction Verification:** Verify transaction outcomes using blockchain records.
-- **Developer Infrastructure:** Provide APIs and extensible integration components.
+## Initial network and asset direction
 
-## Core Architecture
+- **Initial network target:** Stellar.
+- **Initial environment:** Stellar Testnet for development and validation.
+- **Initial asset direction:** USDC, subject to supported network issuance, issuer requirements and technical/legal validation.
+- **Smart contracts:** Soroban where a contract is required and justified.
+- **Future network research:** Ethereum and Solana; no production support is implied.
+
+## Transaction lifecycle
 
 ```text
-                  AXIS PLATFORM
-                        |
-             +----------+----------+
-             |                     |
-        AI INTELLIGENCE       USER INTERFACE
-             |                     |
-       AGENT BUILDER          DASHBOARD
-             |
-       AGENT RUNTIME
-             |
-     MULTI-AGENT ENGINE
-             |
-       TOOL INTEGRATIONS
-             |
-       POLICY ENGINE
-             |
-      PAYMENT EXECUTION
-             |
-       STELLAR NETWORK
-             |
-   TRANSACTION VERIFICATION
-             |
-         AUDIT LOGS
+Agent intent
+    -> Agent identity and permission check
+    -> Payment request validation
+    -> Policy evaluation and risk assessment
+    -> Human approval when required
+    -> Independent authorization at signing boundary
+    -> Secure signing and network submission
+    -> Independent on-chain verification
+    -> Ledger posting and reconciliation
+    -> Immutable audit evidence
 ```
 
-## Stellar Integration
+Transaction states must distinguish request creation, authorization, submission, confirmation and reconciliation. A submitted transaction is not necessarily confirmed; a confirmed on-chain transaction is not necessarily reconciled in the internal ledger.
 
-Stellar is the initial blockchain network targeted by AXIS.
+## Security principles
 
-The proposed integration architecture includes:
+- AI model processes must not receive unrestricted private-key access.
+- Signing must occur behind an independently enforced authorization boundary.
+- Apply least privilege, scoped agent permissions and organisation-level isolation.
+- Support idempotency to prevent duplicate payment execution.
+- Use configurable spending limits, recipient allowlists, velocity controls and approval thresholds.
+- Provide emergency revocation/freeze procedures and auditable administrative actions.
+- Validate webhook signatures and protect against replay.
+- Encrypt secrets and sensitive data; never place signing secrets in prompts or ordinary logs.
+- Reconcile internal ledger entries against authoritative network evidence.
 
-- Stellar Testnet connectivity.
-- Account and balance information.
-- Transaction preparation and submission.
-- Payment operation support.
-- Transaction hash tracking.
-- Independent transaction verification.
-- Soroban smart contract integration where required.
+Wallet custody choices (non-custodial, custodial or hybrid) require a deliberate product and legal decision before production deployment.
 
-All blockchain operations are intended to follow explicit authorization and security policies.
+## Proposed technology direction
 
-## Technology Stack
-
-| Component | Technology |
+| Area | Proposed technology |
 |---|---|
-| Frontend | Next.js, React, TypeScript |
-| Backend | Node.js, NestJS |
-| Database | PostgreSQL |
-| Queue & Cache | Redis |
-| Blockchain | Stellar |
-| Smart Contracts | Soroban |
-| AI Integration | Provider adapters |
-| Infrastructure | Docker |
-| API Documentation | OpenAPI |
+| Web application | Next.js, React, TypeScript |
+| API/backend | Node.js, NestJS |
+| Primary database | PostgreSQL |
+| Cache and jobs | Redis |
+| Event streaming | Kafka-compatible platform when justified |
+| Object storage | S3-compatible storage |
+| AI integration | Model-agnostic provider adapters |
+| Blockchain | Stellar initially |
+| Smart contracts | Soroban where required |
+| Key protection | MPC/HSM or equivalent controls where appropriate |
+| Runtime | Docker; Kubernetes only when operationally justified |
+| Observability | OpenTelemetry |
+| API specification | OpenAPI |
 
-## Security & Governance
+## Development roadmap
 
-Security is a core architectural principle of AXIS.
+1. **Financial core:** organisations, authentication, agent identity, wallet abstraction, database and double-entry ledger.
+2. **Secure payments:** Stellar Testnet adapter, payment lifecycle, idempotency, signing boundary and independent verification.
+3. **Governance:** spending policies, approvals, emergency controls and audit evidence.
+4. **AI intelligence:** agent orchestration, risk checks, simulation and constrained tool execution.
+5. **Developer ecosystem:** API, SDK, webhooks, sandbox and integration documentation.
+6. **Enterprise expansion:** merchant workflows, treasury features and carefully validated additional networks.
 
-The proposed security model includes:
+## Repository documentation
 
-- Permission-based agent execution.
-- Human approval for sensitive actions.
-- Secure wallet and signer isolation.
-- Transaction validation.
-- API authentication and authorization.
-- Audit logging.
-- Secret management.
-- Execution limits and policy enforcement.
+- [Technical Engineering Blueprint v2.0](docs/AION-X-TECHNICAL-ENGINEERING-BLUEPRINT.md)
 
-Private keys and sensitive credentials must never be exposed to AI model prompts or ordinary application logs.
+## Project status and evidence discipline
 
-## Repository Structure
+**Status: Proposed engineering specification / architecture and implementation planning.**
 
-```text
-AXIS/
-├── apps/
-│   ├── web/
-│   ├── api/
-│   └── worker/
-├── packages/
-│   ├── agents/
-│   ├── orchestration/
-│   ├── policy/
-│   ├── payments/
-│   ├── stellar-adapter/
-│   ├── ai-providers/
-│   └── shared/
-├── contracts/
-│   └── soroban/
-├── database/
-├── infrastructure/
-├── docs/
-├── tests/
-├── .gitignore
-├── LICENSE
-└── README.md
-```
+This repository's architecture describes intended design. A capability must not be described as implemented, tested, secure, compliant or production-ready until the corresponding code, tests, operational evidence and independent reviews exist. No certification, regulatory approval, custody authorisation or security audit is claimed by this documentation.
 
-## Development Roadmap
+## Organisation
 
-### Phase 1 — Foundation
-- Repository and project structure.
-- Application architecture.
-- Database foundation.
-- Initial frontend and backend.
-
-### Phase 2 — AI Agent Infrastructure
-- Agent creation.
-- Agent runtime.
-- AI provider integration.
-- Tool and API connectivity.
-
-### Phase 3 — Stellar Integration
-- Stellar Testnet connectivity.
-- Payment workflow implementation.
-- Transaction verification.
-- Wallet security boundaries.
-
-### Phase 4 — Governance
-- Policy engine.
-- Approval workflows.
-- Audit logs.
-- Permission controls.
-
-### Phase 5 — Testing & Deployment
-- Unit and integration tests.
-- End-to-end testing.
-- Security testing.
-- Documentation and deployment.
-
-## Project Status
-
-**Development Stage:** Architecture and implementation planning.
-
-AXIS is an evolving project. Features described in this README represent the intended architecture and development direction. Individual components will be marked as implemented only after they have been built and tested.
-
-The initial blockchain target is Stellar Testnet.
-
-## Contributing
-
-Contributions, technical discussions, and suggestions are welcome.
-
-Before submitting changes:
-
-1. Review the project documentation.
-2. Follow the repository structure.
-3. Write clear and maintainable code.
-4. Add appropriate tests.
-5. Document significant changes.
-
-## License
-
-This project is intended to use the MIT License. See the `LICENSE` file for the applicable terms.
-
-## Organization
-
-**Axis Ledger Lab Ltd**
-
-**Project:** AXIS
-
-**Category:** AI Agents · Blockchain Infrastructure · FinTech
+**Axis Ledger Lab Ltd**  
+**Project:** AION X  
+**Category:** AI Agents · Financial Infrastructure · Blockchain Payments
 
 ---
 
-<p align="center">
-  <strong>AXIS</strong><br/>
-  Intelligence That Acts.<br/>
-  Payments That Verify.<br/>
-  Infrastructure That Scales.
-</p>
+<p align="center"><strong>AION X</strong><br/>Intelligence That Pays.<br/>Infrastructure That Trusts.<br/>Payments That Scale.</p>
