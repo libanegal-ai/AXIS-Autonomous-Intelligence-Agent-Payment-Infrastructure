@@ -26,13 +26,13 @@ export class TestnetPaymentReconciliationService {
     let operations: any;
     try {
       txRecord = await this.horizon.transactions().transaction(hash).call();
-      operations = await this.horizon.operations().forTransaction(hash).call();
+      operations = await this.horizon.operations().forTransaction(hash).limit(2).call();
     } catch {
       throw new ConflictException("Transaction could not be retrieved from Stellar Testnet Horizon.");
     }
     const records = Array.isArray(operations?.records) ? operations.records : [];
     if (txRecord?.hash !== hash || txRecord?.successful !== true || !Number.isInteger(txRecord?.ledger_attr) ||
-        txRecord?.source_account !== authorization.sourceAddress || records.length !== 1)
+        txRecord?.source_account !== authorization.sourceAddress || txRecord?.memo_type !== "none" || records.length !== 1)
       throw new ConflictException("Horizon transaction evidence does not match this authorization.");
     const payment = records[0];
     if (payment?.type !== "payment" || payment?.from !== authorization.sourceAddress ||
