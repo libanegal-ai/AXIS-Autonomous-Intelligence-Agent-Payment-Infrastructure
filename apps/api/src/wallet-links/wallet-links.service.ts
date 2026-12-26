@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
-import { createHash, createPublicKey, randomBytes, verify as verifySignature } from "node:crypto";
-import { StrKey } from "@stellar/stellar-sdk";
+import { createHash, randomBytes } from "node:crypto";
+import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../identity/audit.service";
 
@@ -87,10 +87,17 @@ export class WalletLinksService {
     if (key.length !== 32 || signature.length !== 64 || signature.toString("base64") !== input.signature) {
       throw new BadRequestException("Invalid Stellar signature.");
     }
-    const spkiPrefix = Buffer.from("302a300506032b6570032100", "hex");
-    const publicKey = createPublicKey({ key: Buffer.concat([spkiPrefix, key]), format: "der", type: "spki" });
-    if (!verifySignature(null, Buffer.from(input.message, "utf8"), publicKey, signature)) {
-      throw new UnauthorizedException("Wallet signature verification failed.");
+    // Varial signMessage follows SEP-53: prefix + SHA-256 + Ed25519.
+    // Accept the documented wallet hex representation and the API's base64 transport form.
+    let signatureBytes: Buffer;
+    if (/^[0-9a-f]{128}$/iu.test(input.signature)) {
+      signatureBytes = Buffer.from(input.signature, "hex");
+    } else {
+      signatureBytes = signature;
+    }
+    const publicKeypair = Keypair.fromPublicKey(publicAddress);
+    if (!publicKeypair.verifyMessage(input.message, signatureBytes)) {
+      throw new UnauthorizedException("Wallet SEP-53 message signature verification failed.");
     }
 
     const challengeHash = sha256(input.message);
