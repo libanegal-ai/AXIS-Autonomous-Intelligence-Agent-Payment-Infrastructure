@@ -109,10 +109,10 @@ export class FinancialPolicyService {
           const dailyUsed = daily._sum.amount ?? new Prisma.Decimal(0);
           const monthlyUsed = monthly._sum.amount ?? new Prisma.Decimal(0);
           const evaluation = evaluatePaymentPolicy({
-            amount: amount.toString(), perTransactionLimit: policy.perTransactionLimit.toString(),
-            dailyUsed: dailyUsed.toString(), dailyLimit: policy.dailyLimit.toString(),
-            monthlyUsed: monthlyUsed.toString(), monthlyLimit: policy.monthlyLimit.toString(),
-            approvalThreshold: policy.approvalThreshold.toString(), recipient: input.recipient,
+            amount: amount.toFixed(), perTransactionLimit: policy.perTransactionLimit.toFixed(),
+            dailyUsed: dailyUsed.toFixed(), dailyLimit: policy.dailyLimit.toFixed(),
+            monthlyUsed: monthlyUsed.toFixed(), monthlyLimit: policy.monthlyLimit.toFixed(),
+            approvalThreshold: policy.approvalThreshold.toFixed(), recipient: input.recipient,
             allowedRecipients: policy.allowedRecipients, network: input.network, allowedNetworks: policy.allowedNetworks,
           });
           if (!evaluation.allowed) throw new ForbiddenException(evaluation.reason);
@@ -143,7 +143,7 @@ export class FinancialPolicyService {
     await this.audit.record({ organizationId, actorUserId,
       action: created.status === "AUTHORIZED" ? "PAYMENT_AUTHORIZED" : "PAYMENT_APPROVAL_REQUIRED",
       resourceType: "PAYMENT_AUTHORIZATION", resourceId: created.id,
-      metadata: { agentId: created.agentId, amount: created.amount.toString(), assetCode: created.assetCode, network: created.network, status: created.status } });
+      metadata: { agentId: created.agentId, amount: created.amount.toFixed(), assetCode: created.assetCode, network: created.network, status: created.status } });
     return created;
   }
 
@@ -182,10 +182,10 @@ export class FinancialPolicyService {
           tx.paymentAuthorizationRequest.aggregate({ where: { ...usageWhere, createdAt: { gte: monthStart } }, _sum: { amount: true } }),
         ]);
         const evaluation = evaluatePaymentPolicy({
-          amount: request.amount.toString(), perTransactionLimit: policy.perTransactionLimit.toString(),
-          dailyUsed: (daily._sum.amount ?? new Prisma.Decimal(0)).toString(), dailyLimit: policy.dailyLimit.toString(),
-          monthlyUsed: (monthly._sum.amount ?? new Prisma.Decimal(0)).toString(), monthlyLimit: policy.monthlyLimit.toString(),
-          approvalThreshold: policy.approvalThreshold.toString(), recipient: request.recipient,
+          amount: request.amount.toFixed(), perTransactionLimit: policy.perTransactionLimit.toFixed(),
+          dailyUsed: (daily._sum.amount ?? new Prisma.Decimal(0)).toFixed(), dailyLimit: policy.dailyLimit.toFixed(),
+          monthlyUsed: (monthly._sum.amount ?? new Prisma.Decimal(0)).toFixed(), monthlyLimit: policy.monthlyLimit.toFixed(),
+          approvalThreshold: policy.approvalThreshold.toFixed(), recipient: request.recipient,
           allowedRecipients: policy.allowedRecipients, network: request.network, allowedNetworks: policy.allowedNetworks,
         });
         if (!evaluation.allowed) throw new ForbiddenException("Approval blocked by updated policy: " + evaluation.reason);
