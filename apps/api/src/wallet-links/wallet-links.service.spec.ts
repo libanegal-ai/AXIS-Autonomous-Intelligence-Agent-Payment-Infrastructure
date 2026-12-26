@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import { Keypair } from "@stellar/stellar-sdk";
 import { WalletLinksService } from "./wallet-links.service";
 
-function harness(options: { reactivateRevokedWallet?: boolean } = {}) {
+function harness(options: { reactivateRevokedWallet?: boolean; rateLimitCount?: number } = {}) {
   let challengeConsumed = false;
   let reactivationWhere: any;
   const prisma: any = {
+    $queryRawUnsafe: async () => [{ request_count: options.rateLimitCount ?? 1 }],
     walletLinkChallenge: { create: async () => ({}) },
     connectedWallet: {
       create: async ({ data }: any) => ({ id: "wallet-1", ...data }),
@@ -14,7 +15,7 @@ function harness(options: { reactivateRevokedWallet?: boolean } = {}) {
       updateMany: async () => ({ count: 1 }),
     },
     $transaction: async (callback: (tx: any) => unknown) => callback({
-      walletLinkChallenge: { updateMany: async () => {
+      walletLinkChallenge: { create: async () => ({}), updateMany: async () => {
         if (challengeConsumed) return { count: 0 };
         challengeConsumed = true;
         return { count: 1 };
@@ -32,7 +33,7 @@ function harness(options: { reactivateRevokedWallet?: boolean } = {}) {
       },
     }),
   };
-  const audit: any = { record: async () => undefined };
+  const audit: any = { record: async () => undefined, recordInTransaction: async () => undefined };
   return { service: new WalletLinksService(prisma, audit), prisma };
 }
 
@@ -126,4 +127,14 @@ test("reactivates a revoked wallet only for its original user and organization",
   });
   assert.equal(result.id, "wallet-1");
   assert.equal(result.status, "VERIFIED");
+});
+
+
+test("enforces the shared per-user challenge creation rate limit", async () => {
+  const { service } = harness({ rateLimitCount: 6 });
+  const pair = Keypair.random();
+  await assert.rejects(() => service.createChallenge({
+    userId: "user-1", organizationId: "org-1",
+    publicAddress: pair.publicKey(), network: "stellar-testnet",
+  }), /Wallet-link request limit exceeded/u);
 });
