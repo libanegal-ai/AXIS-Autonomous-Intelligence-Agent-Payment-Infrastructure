@@ -82,6 +82,7 @@ model Organization {
   accounts    LedgerAccount[]
   journals    LedgerJournal[]
   auditEvents AuditEvent[]
+  auditChainHead AuditChainHead?
 }
 
 model User {
@@ -215,12 +216,27 @@ model AuditEvent {
   resourceId     String?
   metadata       Json?
   occurredAt     DateTime     @default(now())
+  sequence       BigInt
+  previousHash   String
+  eventHash      String
+  ipAddress      String?
+  userAgent      String?
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   actorUser      User?        @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
   actorAgent     Agent?       @relation(fields: [actorAgentId], references: [id], onDelete: SetNull)
 
+  @@unique([organizationId, sequence])
+  @@unique([organizationId, eventHash])
   @@index([organizationId, occurredAt])
   @@index([resourceType, resourceId])
+}
+
+model AuditChainHead {
+  organizationId String       @id @db.Uuid
+  lastSequence   BigInt       @default(0)
+  lastHash       String?
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 }
 
 model AuthSession {
