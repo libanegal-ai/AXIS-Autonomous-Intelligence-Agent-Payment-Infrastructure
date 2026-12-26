@@ -207,7 +207,7 @@ apiConnectButton.addEventListener("click", async () => {
     for (const org of organizations) {
       const option = document.createElement("option");
       option.value = org.id;
-      option.textContent = `${org.name} · `NaN`;
+      option.textContent = org.name + " · " + org.role;
       organizationSelect.append(option);
     }
     organizationSelect.disabled = false;
