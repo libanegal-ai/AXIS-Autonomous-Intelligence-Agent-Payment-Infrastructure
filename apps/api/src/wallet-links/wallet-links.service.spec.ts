@@ -45,7 +45,7 @@ test("verifies a valid Stellar Ed25519 signature and consumes the challenge", as
     userId: "user-1", organizationId: "org-1",
     publicAddress: pair.publicKey(), network: "stellar-testnet",
   });
-  const signature = pair.sign(createHash("sha256").update("Stellar Signed Message:\\n").update(challenge.message).digest()).toString("base64");
+  const signature = (pair as any).sign(createHash("sha256").update("Stellar Signed Message:\\n").update(challenge.message).digest()).toString("base64");
   const result = await service.verifyChallenge({
     userId: "user-1", organizationId: "org-1",
     message: challenge.message, signature,
@@ -62,7 +62,7 @@ test("rejects a signature from a different Stellar wallet", async () => {
     userId: "user-1", organizationId: "org-1",
     publicAddress: owner.publicKey(), network: "stellar-testnet",
   });
-  const signature = attacker.sign(createHash("sha256").update("Stellar Signed Message:\\n").update(challenge.message).digest()).toString("base64");
+  const signature = (attacker as any).sign(createHash("sha256").update("Stellar Signed Message:\\n").update(challenge.message).digest()).toString("base64");
   await assert.rejects(() => service.verifyChallenge({
     userId: "user-1", organizationId: "org-1",
     message: challenge.message, signature,
@@ -76,7 +76,7 @@ test("rejects a challenge replay after atomic consumption", async () => {
     userId: "user-1", organizationId: "org-1",
     publicAddress: pair.publicKey(), network: "stellar-testnet",
   });
-  const signature = pair.sign(createHash("sha256").update("Stellar Signed Message:\\n").update(challenge.message).digest()).toString("base64");
+  const signature = (pair as any).sign(createHash("sha256").update("Stellar Signed Message:\\n").update(challenge.message).digest()).toString("base64");
   await service.verifyChallenge({ userId: "user-1", organizationId: "org-1", message: challenge.message, signature });
   await assert.rejects(() => service.verifyChallenge({
     userId: "user-1", organizationId: "org-1", message: challenge.message, signature,
@@ -90,7 +90,7 @@ test("rejects a challenge submitted by a different authenticated user", async ()
     userId: "user-1", organizationId: "org-1",
     publicAddress: pair.publicKey(), network: "stellar-testnet",
   });
-  const signature = pair.sign(createHash("sha256").update("Stellar Signed Message:\\n").update(challenge.message).digest()).toString("base64");
+  const signature = (pair as any).sign(createHash("sha256").update("Stellar Signed Message:\\n").update(challenge.message).digest()).toString("base64");
   await assert.rejects(() => service.verifyChallenge({
     userId: "user-2", organizationId: "org-1", message: challenge.message, signature,
   }));
