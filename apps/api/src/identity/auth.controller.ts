@@ -15,7 +15,7 @@ export class AuthController {
 
   @Post("login")
   login(
-    @Body() body: { email?: unknown; password?: unknown },
+    @Body() body: { email?: unknown; password?: unknown; totpCode?: unknown; recoveryCode?: unknown },
     @Headers("user-agent") userAgent?: string,
     @Ip() ipAddress?: string,
   ) {
@@ -24,11 +24,41 @@ export class AuthController {
       typeof body?.password !== "string" ||
       body.email.length > 254 ||
       body.password.length < 12 ||
-      body.password.length > 1024
+      body.password.length > 1024 ||
+      (body.totpCode !== undefined && typeof body.totpCode !== "string") ||
+      (body.recoveryCode !== undefined && typeof body.recoveryCode !== "string")
     ) {
       throw new UnauthorizedException("Invalid email or password.");
     }
-    return this.auth.login({ email: body.email, password: body.password, userAgent, ipAddress });
+    return this.auth.login({ email: body.email, password: body.password, totpCode: body.totpCode as string | undefined, recoveryCode: body.recoveryCode as string | undefined, userAgent, ipAddress });
+  }
+
+
+  @Post("mfa/setup")
+  async setupMfa(@Headers("authorization") authorization?: string) {
+    return this.auth.startMfa(this.extractBearer(authorization));
+  }
+
+  @Post("mfa/confirm")
+  async confirmMfa(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: { code?: unknown },
+  ) {
+    if (typeof body?.code !== "string" || !/^\d{6}$/u.test(body.code)) {
+      throw new UnauthorizedException("A six-digit MFA code is required.");
+    }
+    return this.auth.confirmMfa(this.extractBearer(authorization), body.code);
+  }
+
+  @Post("mfa/disable")
+  async disableMfa(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: { password?: unknown; code?: unknown },
+  ) {
+    if (typeof body?.password !== "string" || typeof body?.code !== "string") {
+      throw new UnauthorizedException("Password and MFA code are required.");
+    }
+    return this.auth.disableMfa(this.extractBearer(authorization), body.password, body.code);
   }
 
   @Get("me")
