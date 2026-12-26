@@ -51,7 +51,12 @@ CREATE TABLE "PaymentAuthorizationRequest" (
   CONSTRAINT "PaymentAuthorizationRequest_amount_check" CHECK ("amount" > 0),
   CONSTRAINT "PaymentAuthorizationRequest_decision_check" CHECK (
     ("status" = 'PENDING_APPROVAL' AND "decision" IS NULL AND "approvedByUserId" IS NULL AND "decidedAt" IS NULL)
-    OR ("status" <> 'PENDING_APPROVAL')
+    OR ("status" = 'AUTHORIZED' AND (
+      ("decision" IS NULL AND "approvedByUserId" IS NULL AND "decidedAt" IS NULL)
+      OR ("decision" = 'APPROVE' AND "approvedByUserId" IS NOT NULL AND "decidedAt" IS NOT NULL)
+    ))
+    OR ("status" = 'REJECTED' AND "decision" = 'REJECT' AND "approvedByUserId" IS NOT NULL AND "decidedAt" IS NOT NULL)
+    OR ("status" IN ('EXECUTED', 'CANCELLED', 'EXPIRED'))
   )
 );
 
