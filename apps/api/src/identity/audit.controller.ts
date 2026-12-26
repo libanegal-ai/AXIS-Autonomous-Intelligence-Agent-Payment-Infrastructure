@@ -33,7 +33,7 @@ export class AuditController {
     let beforeSequence: bigint | undefined;
     if (before !== undefined) {
       if (!/^[1-9]\d{0,18}$/u.test(before)) {
-        throw new UnauthorizedException("before must be a positive audit sequence.");
+        throw new BadRequestException("before must be a positive audit sequence.");
       }
       beforeSequence = BigInt(before);
     }
