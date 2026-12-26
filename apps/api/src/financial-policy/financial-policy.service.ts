@@ -96,7 +96,7 @@ export class FinancialPolicyService {
           const now = new Date();
           const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
           const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-          const usageWhere = { organizationId, agentId: input.agentId, assetCode: input.assetCode, status: { in: ACTIVE_RESERVATION_STATUSES } };
+          const usageWhere = { organizationId, agentId: input.agentId, assetCode: input.assetCode, OR: [\n            { status: "EXECUTED" as const },\n            { status: { in: ["PENDING_APPROVAL", "AUTHORIZED"] as PaymentAuthorizationStatus[] }, expiresAt: { gt: now } },\n          ] };
           const [daily, monthly] = await Promise.all([
             tx.paymentAuthorizationRequest.aggregate({ where: { ...usageWhere, createdAt: { gte: dayStart } }, _sum: { amount: true } }),
             tx.paymentAuthorizationRequest.aggregate({ where: { ...usageWhere, createdAt: { gte: monthStart } }, _sum: { amount: true } }),
@@ -149,15 +149,49 @@ export class FinancialPolicyService {
       if (request.status !== "PENDING_APPROVAL") throw new ConflictException("Request is no longer awaiting approval.");
       if (request.expiresAt <= new Date()) {
         await tx.paymentAuthorizationRequest.update({ where: { id: request.id }, data: { status: "EXPIRED" } });
-        throw new ConflictException("Payment authorization request has expired.");
+        return { expired: true as const };
       }
       if (request.requestedByUserId === actorUserId) throw new ForbiddenException("Requester cannot approve their own payment.");
+      const control = await tx.organizationPaymentControl.findUnique({ where: { organizationId } });
+      if (control?.frozen) throw new ForbiddenException("Emergency payment freeze is active; approval is blocked.");
+      const agent = await tx.agent.findFirst({ where: { id: request.agentId, organizationId, status: "ACTIVE" }, select: { id: true } });
+      if (!agent) throw new ForbiddenException("Agent is no longer active in this organization.");
+      const policy = await tx.agentSpendingPolicy.findFirst({
+        where: { id: request.policyId, organizationId, enabled: true },
+      });
+      if (!policy) throw new ForbiddenException("The spending policy is no longer active.");
+
+      const now = new Date();
+      const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+      const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+      const usageWhere = {
+        organizationId, agentId: request.agentId, assetCode: request.assetCode,
+        id: { not: request.id },
+        OR: [
+          { status: "EXECUTED" as const },
+          { status: { in: ["PENDING_APPROVAL", "AUTHORIZED"] as PaymentAuthorizationStatus[] }, expiresAt: { gt: now } },
+        ],
+      };
+      const [daily, monthly] = await Promise.all([
+        tx.paymentAuthorizationRequest.aggregate({ where: { ...usageWhere, createdAt: { gte: dayStart } }, _sum: { amount: true } }),
+        tx.paymentAuthorizationRequest.aggregate({ where: { ...usageWhere, createdAt: { gte: monthStart } }, _sum: { amount: true } }),
+      ]);
+      const evaluation = evaluatePaymentPolicy({
+        amount: request.amount.toString(), perTransactionLimit: policy.perTransactionLimit.toString(),
+        dailyUsed: (daily._sum.amount ?? new Prisma.Decimal(0)).toString(), dailyLimit: policy.dailyLimit.toString(),
+        monthlyUsed: (monthly._sum.amount ?? new Prisma.Decimal(0)).toString(), monthlyLimit: policy.monthlyLimit.toString(),
+        approvalThreshold: policy.approvalThreshold.toString(), recipient: request.recipient,
+        allowedRecipients: policy.allowedRecipients, network: request.network, allowedNetworks: policy.allowedNetworks,
+      });
+      if (!evaluation.allowed) throw new ForbiddenException("Approval blocked by updated policy: " + evaluation.reason);
+
       return tx.paymentAuthorizationRequest.update({
         where: { id: request.id },
         data: { status: decision === "APPROVE" ? "AUTHORIZED" : "REJECTED", decision,
           decisionReason: reason?.slice(0, 500), approvedByUserId: actorUserId, decidedAt: new Date() },
       });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    if ("expired" in result) throw new ConflictException("Payment authorization request has expired and was marked EXPIRED.");
     await this.audit.record({ organizationId, actorUserId,
       action: decision === "APPROVE" ? "PAYMENT_APPROVAL_GRANTED" : "PAYMENT_APPROVAL_REJECTED",
       resourceType: "PAYMENT_AUTHORIZATION", resourceId: result.id,
@@ -165,26 +199,3 @@ export class FinancialPolicyService {
     return result;
   }
 
-  async setEmergencyFreeze(organizationId: string, actorUserId: string, frozen: boolean, reason?: string) {
-    const control = await this.prisma.organizationPaymentControl.upsert({
-      where: { organizationId },
-      create: { organizationId, frozen, freezeReason: frozen ? reason?.slice(0, 500) ?? "Emergency freeze activated" : null, updatedById: actorUserId },
-      update: { frozen, freezeReason: frozen ? reason?.slice(0, 500) ?? "Emergency freeze activated" : null, updatedById: actorUserId },
-    });
-    await this.audit.record({ organizationId, actorUserId,
-      action: frozen ? "PAYMENTS_EMERGENCY_FROZEN" : "PAYMENTS_EMERGENCY_UNFROZEN",
-      resourceType: "ORGANIZATION_PAYMENT_CONTROL", resourceId: organizationId, metadata: { reason: control.freezeReason } });
-    return control;
-  }
-
-  async getEmergencyControl(organizationId: string) {
-    return await this.prisma.organizationPaymentControl.findUnique({ where: { organizationId } })
-      ?? { organizationId, frozen: false, freezeReason: null };
-  }
-
-  async getAuthorization(organizationId: string, requestId: string) {
-    const request = await this.prisma.paymentAuthorizationRequest.findFirst({ where: { id: requestId, organizationId } });
-    if (!request) throw new NotFoundException("Payment authorization request not found.");
-    return request;
-  }
-}
