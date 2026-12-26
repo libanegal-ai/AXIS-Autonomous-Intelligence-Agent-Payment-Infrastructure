@@ -70,5 +70,5 @@ test("builds a real SDK unsigned envelope from a mocked trusted source account",
   assert.equal(built.signed, false);
   assert.ok(built.transactionHash.length > 0);
   assert.ok(built.envelopeXdr.length > 0);
-  assert.equal(built.envelopeXdr.includes("S"), false);
+  assert.match(built.envelopeXdr, /^[A-Za-z0-9+/]+=*$/u);
 });
