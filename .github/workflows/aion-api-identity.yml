@@ -36,4 +36,4 @@ jobs:
       - name: Type-check API
         run: npm run typecheck
       - name: Run identity, financial policy, wallet and Stellar boundary tests
-        run: npm run test:identity && npm run test:policy && npm run test:wallet && npm run test:stellar
+        run: npm run test:identity && npm run test:policy && npm run test:wallet && npm run test:stellar-sdk
