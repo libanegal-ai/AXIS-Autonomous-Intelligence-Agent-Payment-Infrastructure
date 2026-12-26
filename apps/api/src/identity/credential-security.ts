@@ -99,3 +99,50 @@ export function verifyTotp(base32Secret: string, candidate: string, nowMs = Date
   }
   return false;
 }
+
+
+import { createCipheriv, createDecipheriv } from "node:crypto";
+
+function mfaEncryptionKey(): Buffer {
+  const encoded = process.env.MFA_ENCRYPTION_KEY;
+  if (!encoded) throw new Error("MFA_ENCRYPTION_KEY is required for MFA operations.");
+  const key = Buffer.from(encoded, "base64");
+  if (key.length !== 32) throw new Error("MFA_ENCRYPTION_KEY must be a base64-encoded 32-byte key.");
+  return key;
+}
+
+export function generateTotpSecret(): string {
+  const bytes = randomBytes(20);
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const byte of bytes) bits += byte.toString(2).padStart(8, "0");
+  let output = "";
+  for (let i = 0; i < bits.length; i += 5) {
+    output += alphabet[Number.parseInt(bits.slice(i, i + 5).padEnd(5, "0"), 2)];
+  }
+  return output;
+}
+
+export function encryptMfaSecret(secret: string): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", mfaEncryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(secret, "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return [iv, tag, encrypted].map((part) => part.toString("base64url")).join(".");
+}
+
+export function decryptMfaSecret(payload: string): string {
+  const [ivText, tagText, encryptedText] = payload.split(".");
+  if (!ivText || !tagText || !encryptedText) throw new Error("Invalid encrypted MFA secret.");
+  const decipher = createDecipheriv("aes-256-gcm", mfaEncryptionKey(), Buffer.from(ivText, "base64url"));
+  decipher.setAuthTag(Buffer.from(tagText, "base64url"));
+  return Buffer.concat([
+    decipher.update(Buffer.from(encryptedText, "base64url")),
+    decipher.final(),
+  ]).toString("utf8");
+}
+
+export function generateRecoveryCodes(count = 10): string[] {
+  if (!Number.isInteger(count) || count < 1 || count > 20) throw new Error("Invalid recovery-code count.");
+  return Array.from({ length: count }, () => randomBytes(16).toString("hex").toUpperCase());
+}
