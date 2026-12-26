@@ -140,10 +140,14 @@ test("returns an already reconciled matching transaction idempotently", async ()
 
 test("rejects a concurrent or previously consumed authorization without overwriting it", async () => {
   const { service, prisma } = fixture();
+  const originalFind = prisma.paymentAuthorizationRequest.findFirst;
+  let reads = 0;
+  prisma.paymentAuthorizationRequest.findFirst = async () => {
+    reads += 1;
+    if (reads === 1) return await originalFind();
+    return { id: "authorization-1", status: "EXECUTED", stellarTransactionHash: "b".repeat(64) } as never;
+  };
   prisma.paymentAuthorizationRequest.updateMany = async () => ({ count: 0 });
-  prisma.paymentAuthorizationRequest.findFirst = async () => ({
-    id: "authorization-1", status: "EXECUTED", stellarTransactionHash: "b".repeat(64),
-  }) as never;
   await assert.rejects(() => service.verify("org-1", "user-1", "authorization-1", HASH),
     /Authorization was reconciled or changed concurrently/);
 });
