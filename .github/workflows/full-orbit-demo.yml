@@ -32,3 +32,8 @@ jobs:
       - name: Type-check and build demo
         working-directory: apps/demo
         run: npm run build
+      - name: Summarize dependency audit findings
+        working-directory: apps/demo
+        run: |
+          npm audit --json > audit.json || true
+          node -e 'const audit = require("./audit.json"); for (const [name, finding] of Object.entries(audit.vulnerabilities ?? {})) console.log(name + ": " + finding.severity + "; fixAvailable=" + JSON.stringify(finding.fixAvailable));'
