@@ -61,3 +61,18 @@ npm run preview
 - Stellar SDK: `@stellar/stellar-sdk` 17.5.0
 
 The app only displays a transaction hash after Horizon submission and a subsequent transaction/operation read-back match. A successful local build, wallet prompt, or submission response alone is not represented as independent ledger verification.
+
+## iPhone / mobile wallet linking (WalletConnect v2)
+
+The demo supports a mobile-browser connection path through Stellar Wallets Kit and WalletConnect v2. Configure the public WalletConnect project ID before starting the Vite demo:
+
+```bash
+# apps/demo/.env.local
+VITE_WALLETCONNECT_PROJECT_ID=your_walletconnect_project_id
+```
+
+Create the project ID in the WalletConnect Dashboard and allow the exact demo origin in its project settings. The ID is a public client identifier, not a wallet secret. Do not place private keys, seed phrases, or wallet recovery codes in this file.
+
+On an iPhone, open the HTTPS demo URL in Safari (or open the URL in Varial's in-app browser), choose WalletConnect in the wallet selector, and approve the connection in Varial. The demo requests only the Stellar Testnet chain (`stellar:testnet`). For account linking, AION X issues a short-lived one-time challenge and asks the wallet to sign it using SEP-53; the API verifies the signature and signer address. For the Testnet payment demo, the same connected wallet also reviews and signs the unsigned XLM transaction through WalletConnect before AION X submits the signed envelope and independently verifies the ledger result. This account-link message signature alone does not authorize spending.
+
+The browser-extension path remains available on desktop. Mobile WalletConnect requires a configured project ID and a real Varial Mobile approval; a successful local build does not prove a live wallet session. See the [Varial mobile connection guide](https://help.varialwallet.com/article/y848tzczm2-how-do-i-connect-to-dapps) and [Stellar Wallets Kit WalletConnect docs](https://stellarwalletskit.dev/wallets/wallet-connect.html).
