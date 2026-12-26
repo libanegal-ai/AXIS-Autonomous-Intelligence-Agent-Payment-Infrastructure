@@ -1,12 +1,15 @@
-import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, TooManyRequestsException, UnauthorizedException } from "@nestjs/common";
 import { createHash, randomBytes } from "node:crypto";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
+import { Prisma as PrismaClientTypes } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../identity/audit.service";
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const NETWORK = "stellar-testnet";
 const DOMAIN = "aionx.app";
+const CHALLENGE_RATE_LIMIT = 5;
+const VERIFY_RATE_LIMIT = 10;
 
 function sha256(value: string): string {
   return createHash("sha256").update(value, "utf8").digest("hex");
@@ -16,10 +19,32 @@ function sha256(value: string): string {
 export class WalletLinksService {
   constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
 
+  private async enforceRateLimit(userId: string, organizationId: string, action: string, limit: number): Promise<void> {
+    const keyHash = sha256([userId, organizationId, action].join(":"));
+    const windowStart = new Date(Math.floor(Date.now() / 60_000) * 60_000);
+    const rows = await this.prisma.$queryRawUnsafe<Array<{ request_count: number }>>(
+      \`WITH cleanup AS (
+        DELETE FROM "wallet_link_rate_limits"
+        WHERE "window_start" < CURRENT_TIMESTAMP - INTERVAL '24 hours'
+      )
+      INSERT INTO "wallet_link_rate_limits" ("key_hash", "window_start", "request_count")
+      VALUES ($1, $2, 1)
+      ON CONFLICT ("key_hash", "window_start")
+      DO UPDATE SET "request_count" = "wallet_link_rate_limits"."request_count" + 1
+      RETURNING "request_count"\`,
+      keyHash,
+      windowStart,
+    );
+    if (!rows[0] || Number(rows[0].request_count) > limit) {
+      throw new TooManyRequestsException("Wallet-link request limit exceeded. Please wait before trying again.");
+    }
+  }
+
   async createChallenge(input: {
     userId: string; organizationId: string; publicAddress: string; network: string;
     ipAddress?: string; userAgent?: string;
   }) {
+    await this.enforceRateLimit(input.userId, input.organizationId, "challenge", CHALLENGE_RATE_LIMIT);
     if (input.network !== NETWORK) throw new BadRequestException("Only Stellar Testnet is enabled for this demo.");
     let rawPublicKey: Buffer;
     try { rawPublicKey = Buffer.from(StrKey.decodeEd25519PublicKey(input.publicAddress)); }
@@ -31,33 +56,32 @@ export class WalletLinksService {
     const expiresAt = new Date(issuedAt.getTime() + CHALLENGE_TTL_MS);
     const message = [
       "AION X WALLET LINK PROOF",
-      `Domain: ${DOMAIN}`,
-      `User: ${input.userId}`,
-      `Organization: ${input.organizationId}`,
-      `Network: ${NETWORK}`,
-      `Address: ${input.publicAddress}`,
-      `Nonce: ${nonce}`,
-      `Issued At: ${issuedAt.toISOString()}`,
-      `Expiration Time: ${expiresAt.toISOString()}`,
+      \`Domain: \${DOMAIN}\`,
+      \`User: \${input.userId}\`,
+      \`Organization: \${input.organizationId}\`,
+      \`Network: \${NETWORK}\`,
+      \`Address: \${input.publicAddress}\`,
+      \`Nonce: \${nonce}\`,
+      \`Issued At: \${issuedAt.toISOString()}\`,
+      \`Expiration Time: \${expiresAt.toISOString()}\`,
       "Purpose: Prove control of this wallet address. This is not a payment authorization."
     ].join("\n");
 
-    await this.prisma.walletLinkChallenge.create({
-      data: {
-        organizationId: input.organizationId,
-        userId: input.userId,
-        network: NETWORK,
-        publicAddress: input.publicAddress,
-        challengeHash: sha256(message),
-        expiresAt,
-      },
-    });
-    await this.audit.record({
-      organizationId: input.organizationId, actorUserId: input.userId,
-      action: "WALLET_LINK_CHALLENGE_CREATED", resourceType: "WALLET_LINK_CHALLENGE",
-      metadata: { network: NETWORK, publicAddress: input.publicAddress, expiresAt: expiresAt.toISOString() },
-      ipAddress: input.ipAddress, userAgent: input.userAgent,
-    });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.walletLinkChallenge.create({
+        data: {
+          organizationId: input.organizationId, userId: input.userId, network: NETWORK,
+          publicAddress: input.publicAddress, challengeHash: sha256(message), expiresAt,
+        },
+      });
+      await this.audit.recordInTransaction(tx, {
+        organizationId: input.organizationId, actorUserId: input.userId,
+        action: "WALLET_LINK_CHALLENGE_CREATED", resourceType: "WALLET_LINK_CHALLENGE",
+        metadata: { network: NETWORK, publicAddress: input.publicAddress, expiresAt: expiresAt.toISOString() },
+        ipAddress: input.ipAddress, userAgent: input.userAgent,
+      });
+    }, { isolationLevel: PrismaClientTypes.TransactionIsolationLevel.Serializable });
+
     return { message, network: NETWORK, publicAddress: input.publicAddress, expiresAt: expiresAt.toISOString() };
   }
 
@@ -66,6 +90,7 @@ export class WalletLinksService {
     ipAddress?: string; userAgent?: string;
   }) {
     if (input.message.length > 2048 || input.signature.length > 256) throw new BadRequestException("Invalid wallet proof payload.");
+    await this.enforceRateLimit(input.userId, input.organizationId, "verify", VERIFY_RATE_LIMIT);
     const lines = input.message.split("\n");
     const field = (prefix: string) => lines.find((line) => line.startsWith(prefix))?.slice(prefix.length);
     const publicAddress = field("Address: ");
@@ -82,17 +107,13 @@ export class WalletLinksService {
     let signatureBytes: Buffer;
     try {
       key = Buffer.from(StrKey.decodeEd25519PublicKey(publicAddress));
-      if (/^[0-9a-f]{128}$/iu.test(input.signature)) {
-        signatureBytes = Buffer.from(input.signature, "hex");
-      } else {
+      if (/^[0-9a-f]{128}$/iu.test(input.signature)) signatureBytes = Buffer.from(input.signature, "hex");
+      else {
         signatureBytes = Buffer.from(input.signature, "base64");
         if (signatureBytes.toString("base64") !== input.signature) throw new Error("Non-canonical base64");
       }
     } catch { throw new BadRequestException("Invalid Stellar address or signature encoding."); }
-    if (key.length !== 32 || signatureBytes.length !== 64) {
-      throw new BadRequestException("Invalid Stellar signature.");
-    }
-    // Varial signMessage follows SEP-53: prefix + SHA-256 + Ed25519.
+    if (key.length !== 32 || signatureBytes.length !== 64) throw new BadRequestException("Invalid Stellar signature.");
     const publicKeypair = Keypair.fromPublicKey(publicAddress);
     if (!publicKeypair.verifyMessage(input.message, signatureBytes)) {
       throw new UnauthorizedException("Wallet SEP-53 message signature verification failed.");
@@ -101,7 +122,7 @@ export class WalletLinksService {
     const challengeHash = sha256(input.message);
     const now = new Date();
     try {
-      const linked = await this.prisma.$transaction(async (tx) => {
+      return await this.prisma.$transaction(async (tx) => {
         const consumed = await tx.walletLinkChallenge.updateMany({
           where: {
             challengeHash, userId: input.userId, organizationId: input.organizationId,
@@ -110,8 +131,6 @@ export class WalletLinksService {
           data: { consumedAt: now },
         });
         if (consumed.count !== 1) throw new UnauthorizedException("Challenge expired, already used, or not found.");
-        // A revoked wallet may be reactivated only by the same account owner.
-        // The global unique key keeps one durable ownership record per network/address.
         const reactivated = await tx.connectedWallet.updateMany({
           where: {
             network: NETWORK, publicAddress, organizationId: input.organizationId,
@@ -119,31 +138,28 @@ export class WalletLinksService {
           },
           data: { status: "VERIFIED", verifiedAt: now, revokedAt: null },
         });
-        if (reactivated.count === 1) {
-          const existing = await tx.connectedWallet.findUnique({
-            where: { network_publicAddress: { network: NETWORK, publicAddress } },
-            select: { id: true, network: true, publicAddress: true, status: true, verifiedAt: true },
-          });
-          if (!existing) throw new ConflictException("Revoked wallet record could not be reactivated.");
-          return existing;
-        }
-        return tx.connectedWallet.create({
-          data: {
-            organizationId: input.organizationId, userId: input.userId,
-            network: NETWORK, publicAddress, status: "VERIFIED", verifiedAt: now,
-          },
-          select: { id: true, network: true, publicAddress: true, status: true, verifiedAt: true },
+        const linked = reactivated.count === 1
+          ? await tx.connectedWallet.findUnique({
+              where: { network_publicAddress: { network: NETWORK, publicAddress } },
+              select: { id: true, network: true, publicAddress: true, status: true, verifiedAt: true },
+            })
+          : await tx.connectedWallet.create({
+              data: {
+                organizationId: input.organizationId, userId: input.userId,
+                network: NETWORK, publicAddress, status: "VERIFIED", verifiedAt: now,
+              },
+              select: { id: true, network: true, publicAddress: true, status: true, verifiedAt: true },
+            });
+        if (!linked) throw new ConflictException("Revoked wallet record could not be reactivated.");
+        await this.audit.recordInTransaction(tx, {
+          organizationId: input.organizationId, actorUserId: input.userId,
+          action: "WALLET_LINK_VERIFIED", resourceType: "CONNECTED_WALLET", resourceId: linked.id,
+          metadata: { network: NETWORK, publicAddress }, ipAddress: input.ipAddress, userAgent: input.userAgent,
         });
-      }, { isolationLevel: "Serializable" });
-      await this.audit.record({
-        organizationId: input.organizationId, actorUserId: input.userId,
-        action: "WALLET_LINK_VERIFIED", resourceType: "CONNECTED_WALLET", resourceId: linked.id,
-        metadata: { network: NETWORK, publicAddress },
-        ipAddress: input.ipAddress, userAgent: input.userAgent,
-      });
-      return linked;
+        return linked;
+      }, { isolationLevel: PrismaClientTypes.TransactionIsolationLevel.Serializable });
     } catch (error) {
-      if (error instanceof UnauthorizedException) throw error;
+      if (error instanceof UnauthorizedException || error instanceof TooManyRequestsException) throw error;
       if ((error as { code?: string }).code === "P2002") throw new ConflictException("This wallet address is already linked.");
       throw error;
     }
@@ -158,15 +174,17 @@ export class WalletLinksService {
   }
 
   async revoke(userId: string, organizationId: string, id: string) {
-    const result = await this.prisma.connectedWallet.updateMany({
-      where: { id, userId, organizationId, status: "VERIFIED" },
-      data: { status: "REVOKED", revokedAt: new Date() },
-    });
-    if (result.count !== 1) throw new UnauthorizedException("Verified wallet link not found.");
-    await this.audit.record({
-      organizationId, actorUserId: userId, action: "WALLET_LINK_REVOKED",
-      resourceType: "CONNECTED_WALLET", resourceId: id,
-    });
-    return { revoked: true };
+    return this.prisma.$transaction(async (tx) => {
+      const result = await tx.connectedWallet.updateMany({
+        where: { id, userId, organizationId, status: "VERIFIED" },
+        data: { status: "REVOKED", revokedAt: new Date() },
+      });
+      if (result.count !== 1) throw new UnauthorizedException("Verified wallet link not found.");
+      await this.audit.recordInTransaction(tx, {
+        organizationId, actorUserId: userId, action: "WALLET_LINK_REVOKED",
+        resourceType: "CONNECTED_WALLET", resourceId: id,
+      });
+      return { revoked: true };
+    }, { isolationLevel: PrismaClientTypes.TransactionIsolationLevel.Serializable });
   }
 }
