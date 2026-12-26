@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, Headers, Ip, Param, Post, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, Headers, Inject, Ip, Param, Post, Req, UseGuards } from "@nestjs/common";
 import { OrganizationAccessGuard } from "../identity/organization-access.guard";
 import { WalletLinksService } from "./wallet-links.service";
 
@@ -9,7 +9,7 @@ type OrgRequest = {
 @Controller("wallet-links")
 @UseGuards(OrganizationAccessGuard)
 export class WalletLinksController {
-  constructor(private readonly walletLinks: WalletLinksService) {}
+  constructor(@Inject(WalletLinksService) private readonly walletLinks: WalletLinksService) {}
 
   @Post("challenges")
   createChallenge(
