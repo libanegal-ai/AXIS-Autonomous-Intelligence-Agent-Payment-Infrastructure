@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, TooManyRequestsException, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, UnauthorizedException } from "@nestjs/common";
 import { createHash, randomBytes } from "node:crypto";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { Prisma as PrismaClientTypes } from "@prisma/client";
@@ -36,7 +36,7 @@ export class WalletLinksService {
       windowStart,
     );
     if (!rows[0] || Number(rows[0].request_count) > limit) {
-      throw new TooManyRequestsException("Wallet-link request limit exceeded. Please wait before trying again.");
+      throw new HttpException("Wallet-link request limit exceeded. Please wait before trying again.", HttpStatus.TOO_MANY_REQUESTS);
     }
   }
 
@@ -159,7 +159,7 @@ export class WalletLinksService {
         return linked;
       }, { isolationLevel: PrismaClientTypes.TransactionIsolationLevel.Serializable });
     } catch (error) {
-      if (error instanceof UnauthorizedException || error instanceof TooManyRequestsException) throw error;
+      if (error instanceof UnauthorizedException || error instanceof HttpException) throw error;
       if ((error as { code?: string }).code === "P2002") throw new ConflictException("This wallet address is already linked.");
       throw error;
     }
