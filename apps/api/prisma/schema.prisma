@@ -149,6 +149,7 @@ model Agent {
   paymentAuthorizations PaymentAuthorizationRequest[]
 
   @@index([organizationId, status])
+  @@unique([organizationId, id])
 }
 
 model AgentPermission {
@@ -249,6 +250,7 @@ model AgentSpendingPolicy {
   authorizations        PaymentAuthorizationRequest[]
 
   @@unique([organizationId, scopeKey, assetCode])
+  @@unique([organizationId, id])
   @@index([organizationId, agentId, enabled])
 }
 
