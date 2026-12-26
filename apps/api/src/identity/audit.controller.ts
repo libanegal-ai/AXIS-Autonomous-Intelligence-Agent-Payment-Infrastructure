@@ -4,12 +4,11 @@ import {
   Query,
   Req,
   UseGuards,
-  UnauthorizedException,
+  BadRequestException,
 } from "@nestjs/common";
 import { AuditService } from "./audit.service";
 import { OrganizationAccessGuard } from "./organization-access.guard";
 import { MinimumOrganizationRole } from "./organization-role.decorator";
-import { MembershipRole } from "./role-policy";
 
 type AuditRequest = {
   organizationContext: { organizationId: string };
@@ -29,7 +28,7 @@ export class AuditController {
   ) {
     const parsedLimit = limit === undefined ? 50 : Number(limit);
     if (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 100) {
-      throw new UnauthorizedException("limit must be an integer from 1 to 100.");
+      throw new BadRequestException("limit must be an integer from 1 to 100.");
     }
     let beforeSequence: bigint | undefined;
     if (before !== undefined) {
