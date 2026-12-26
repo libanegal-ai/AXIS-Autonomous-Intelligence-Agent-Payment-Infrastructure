@@ -5,9 +5,9 @@ A browser-based demonstration of a policy-gated Stellar Testnet payment using th
 ## What this demo proves
 
 - A wallet public address is connected and checked against Stellar Testnet.
-- A constrained payment intent is validated in the browser (maximum 1 XLM, native XLM only, valid destination, fee ceiling).
+- The local fallback validates a constrained payment intent in the browser (maximum 1 XLM, native XLM only, valid destination and fee ceiling).
 - The exact unsigned transaction is handed to Varial for explicit human review and signature.
-- The signed transaction is submitted to Stellar Testnet through Horizon.
+- The signed XDR is checked again against source, destination, amount, native asset, network, fee ceiling and unchanged transaction hash before it is submitted to Stellar Testnet through Horizon.
 - The app independently queries the transaction and its payment operation and compares source, destination, amount, asset type, success and ledger inclusion.
 
 ## Optional AION X backend policy integration
@@ -27,7 +27,7 @@ The API login token is kept in page memory only; the password and MFA code field
 
 ## Important security boundary
 
-This is a hackathon demonstration, not a production authorization service. The policy checks in this standalone browser app are client-side and can be modified by a user. They are not a substitute for the server-side AION X policy engine, trusted authorization records, or isolated signer-side verification. The connected wallet retains its private keys; AION X never requests or receives a secret key. Use Testnet funds only.
+This is a hackathon prototype, not a production payment service. If the optional API is connected, the backend enforces its configured organization policy and binds the authorization to the connected source address, destination, amount and Testnet network. If the API is not connected, only local demo rules are used and can be modified by the user. The browser demo does not yet call the backend isolated signing coordinator or reconcile a confirmed Testnet payment into the API authorization record. The connected wallet retains its private keys; AION X never requests or receives a secret key. Use Testnet funds only.
 
 ## Requirements
 
