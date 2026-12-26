@@ -15,19 +15,19 @@ type AuditInput = {
   userAgent?: string;
 };
 
-function digest(value: string): string {
+export function calculateAuditHash(value: string): string {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }
 
-function canonicalJson(value: unknown): string {
+export function canonicalizeAuditPayload(value: unknown): string {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
-  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
+  if (Array.isArray(value)) return "[" + value.map(canonicalizeAuditPayload).join(",") + "]";
   const record = value as Record<string, unknown>;
-  return "{" + Object.keys(record).sort().map((key) => JSON.stringify(key) + ":" + canonicalJson(record[key])).join(",") + "}";
+  return "{" + Object.keys(record).sort().map((key) => JSON.stringify(key) + ":" + canonicalizeAuditPayload(record[key])).join(",") + "}";
 }
 
 function eventPayload(input: AuditInput, sequence: bigint, occurredAt: Date) {
-  return canonicalJson({
+  return canonicalizeAuditPayload({
     organizationId: input.organizationId,
     sequence: sequence.toString(),
     actorUserId: input.actorUserId ?? null,
@@ -58,7 +58,7 @@ export class AuditService {
           const sequence = head.lastSequence + 1n;
           const occurredAt = new Date();
           const previousHash = head.lastHash ?? "GENESIS";
-          const eventHash = digest(previousHash + "\n" + eventPayload(input, sequence, occurredAt));
+          const eventHash = calculateAuditHash(previousHash + "\n" + eventPayload(input, sequence, occurredAt));
 
           await tx.auditEvent.create({
             data: {
@@ -170,7 +170,7 @@ export class AuditService {
         ipAddress: event.ipAddress ?? undefined,
         userAgent: event.userAgent ?? undefined,
       };
-      const expectedHash = digest(previousHash + "\n" + eventPayload(input, event.sequence, event.occurredAt));
+      const expectedHash = calculateAuditHash(previousHash + "\n" + eventPayload(input, event.sequence, event.occurredAt));
       if (expectedHash !== event.eventHash) {
         return { verified: false, complete: true, checked: Number(expectedSequence), reason: "EVENT_HASH_MISMATCH" };
       }
