@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TooManyRequestsException, UnauthorizedException } from "@nestjs/common";
+import { HttpException, UnauthorizedException } from "@nestjs/common";
 import { AuthService } from "./auth.service";
 import { hashPassword } from "./credential-security";
 
