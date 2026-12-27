@@ -57,6 +57,14 @@ test("agent credentials are scoped, rate-limited, revocable and cannot approve p
       organizationId: organization.id, userId: sponsor.id, agentId: managed.id, status: "ACTIVE",
     }));
 
+    await agents.grantPermission({
+      organizationId: organization.id, userId: sponsor.id, agentId: agent.id,
+      resource: "payments", action: "intents:create",
+    });
+    assert.equal((await agents.listPermissions(organization.id, agent.id)).some(
+      (permission) => permission.resource === "payments" && permission.action === "intents:create",
+    ), true);
+
     await payments.upsertPolicy({
       organizationId: organization.id, userId: sponsor.id, assetCode: "XLM",
       maxPerTransaction: "2", maxDailyTotal: "5", approvalCount: 1, enabled: true,
