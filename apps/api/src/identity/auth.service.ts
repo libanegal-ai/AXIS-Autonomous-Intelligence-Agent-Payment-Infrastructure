@@ -187,7 +187,7 @@ export class AuthService {
 
     const normalizedRecoveryCode = recoveryCode?.trim().toUpperCase();
     const totpValid = code
-      ? /^\\d{6}$/u.test(code) && verifyTotp(decryptMfaSecret(credential.encryptedSecret), code)
+      ? /^\d{6}$/u.test(code) && verifyTotp(decryptMfaSecret(credential.encryptedSecret), code)
       : false;
     if (code && !totpValid) throw new UnauthorizedException("Reauthentication failed.");
     if (recoveryCode && !/^[A-F0-9]{32}$/u.test(normalizedRecoveryCode ?? "")) {
