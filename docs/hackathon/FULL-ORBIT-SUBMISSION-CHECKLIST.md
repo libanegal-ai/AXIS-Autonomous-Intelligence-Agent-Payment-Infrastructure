@@ -27,7 +27,8 @@ Items below are tracked against the latest verified engineering state. Completed
 - [x] Confirm challenge persistence, SEP-53 proof verification, replay/concurrency handling, expiry, organization boundary checks, rate limiting, audit rollback and audit-chain integrity in the PostgreSQL integration suite.
 - [ ] Complete live desktop Varial wallet signing test, with reproducible evidence.
 - [ ] Complete live iPhone/Varial Mobile WalletConnect connect, sign-message, transaction-sign and return-to-app test.
-- [ ] Rebase/refresh PR #24 against the latest `feat/aion-x-wallet-linking-api` head (`9aa6729e5aad003cfd2def53b5dd0ff6163bf4fc`) and rerun its build/tests. The PR currently targets an older base commit; no mobile compatibility result is claimed.
+- [x] Created refreshed mobile PR #25 on the latest API branch, porting WalletConnect v2, XSS-safe rendering, environment example and mobile documentation; the old PR #25 remains the original stale-base branch and is not the merge candidate.
+- [ ] Complete the new demo build workflow `52116654627` on PR #25 before accepting the refreshed mobile code. No live mobile compatibility result is claimed.
 - [x] Verify that a public Testnet demo deployment is live: https://aion-x-demo.onrender.com, Render deployment `dep-dcognsmc6qcc7385ouu0`, commit `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` (Render status `live`, 27 December 2026).
 - [ ] Deploy the final reviewed PR #23 + refreshed PR #24 combined code state. The current live commit predates the latest API integration-test fixes and does not prove end-to-end compatibility with the updated API.
 - [ ] Perform independent security review before any production use. Keep production database untouched and do not apply migrations to it as part of hackathon testing.
