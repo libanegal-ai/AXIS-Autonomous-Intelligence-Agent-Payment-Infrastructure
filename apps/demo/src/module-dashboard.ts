@@ -24,10 +24,10 @@ const modules: ProductModule[] = [
     remaining: ["Additional assets and networks after validation", "Production-grade payment operations and release controls"],
   },
   {
-    id: "agents", name: "AION Agents", subtitle: "Agent identity & runtime", status: "IMPLEMENTED",
-    summary: "The API supports organisation-scoped agent lifecycle and least-privilege credentials. Agent credentials can create payment intents only; they cannot approve or sign.",
-    available: ["Create paused agents", "Activate, pause and revoke agents", "Issue, list and revoke scoped credentials", "Agent-originated payment-intent API"],
-    remaining: ["Complete operator-facing agent management workflow in the demo", "Agent orchestration and monitored runtime"],
+    id: "agents", name: "AION Agents", subtitle: "Agent identity & runtime", status: "PARTIAL",
+    summary: "The API and browser demo support organisation-scoped agent lifecycle, explicit payment permission grants, least-privilege credentials and agent-originated payment intents. Agents cannot approve, sign or broadcast.",
+    available: ["Create paused agents", "Activate, pause and revoke agents", "Explicitly grant/revoke payments:intents:create", "Issue, list and revoke scoped credentials", "Agent-originated payment-intent API and browser flow"],
+    remaining: ["Agent orchestration and monitored runtime", "Production-grade agent observability and operational controls"],
   },
   {
     id: "connect", name: "AION Connect", subtitle: "Developer APIs & integrations", status: "PARTIAL",
