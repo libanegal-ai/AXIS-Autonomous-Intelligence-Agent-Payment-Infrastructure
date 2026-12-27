@@ -7,7 +7,7 @@ on:
       - ".github/workflows/aion-demo-build.yml"
   push:
     branches:
-      - "feat/aion-x-walletconnect-mobile-refresh-v4"
+      - "feat/aion-x-walletconnect-mobile-refresh-v5"
     paths:
       - "apps/demo/**"
       - ".github/workflows/aion-demo-build.yml"
