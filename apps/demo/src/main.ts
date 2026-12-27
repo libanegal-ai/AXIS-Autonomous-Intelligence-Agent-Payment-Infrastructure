@@ -4,7 +4,6 @@ import "./style.css";
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const NETWORK_PASSPHRASE = Networks.TESTNET;
-const MAX_DEMO_AMOUNT = 1;
 const MAX_FEE_STROOPS = 10_000;
 const runtimeEnv = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env;
 const walletConnectProjectId = runtimeEnv.VITE_WALLETCONNECT_PROJECT_ID?.trim() ?? "";
@@ -45,7 +44,8 @@ async function connectMobileWallet(): Promise<string> {
 
 type WalletState = { address: string } | null;
 type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string };
-type ApiOrganization = { id: string; name: string; slug: string; role: string };\ntype ApiPaymentIntent = { id: string; status: string; amount: string; assetCode: string; destination: string; memo?: string | null; expiresAt: string; requestedByUserId: string; approvals?: Array<{ approverUserId: string; decision: string }>; execution?: { transactionHash?: string; status?: string } | null };
+type ApiOrganization = { id: string; name: string; slug: string; role: string };
+type ApiPaymentIntent = { id: string; status: string; amount: string; assetCode: string; destination: string; memo?: string | null; expiresAt: string; requestedByUserId: string };\ntype ApiPaymentIntent = { id: string; status: string; amount: string; assetCode: string; destination: string; memo?: string | null; expiresAt: string; requestedByUserId: string; approvals?: Array<{ approverUserId: string; decision: string }>; execution?: { transactionHash?: string; status?: string } | null };
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("App root not found");
@@ -125,6 +125,8 @@ const server = new Horizon.Server(HORIZON_URL);
 let wallet: WalletState = null;
 let apiToken: string | null = null;
 let apiOrganizations: ApiOrganization[] = [];
+let walletLinked = false;
+let currentUserId: string | null = null;
 let busy = false;
 
 const el = <T extends HTMLElement>(id: string) => {
@@ -145,7 +147,11 @@ const apiStatus = el<HTMLDivElement>("apiStatus");
 const organizationSelect = el<HTMLSelectElement>("organization");
 const apiConnectButton = el<HTMLButtonElement>("connectApi");
 const linkWalletButton = el<HTMLButtonElement>("linkWallet");
-const linkStatus = el<HTMLDivElement>("linkStatus");\nconst policyStatus = el<HTMLDivElement>("policyStatus");\nconst paymentIntentsBox = el<HTMLDivElement>("paymentIntents");\nconst savePolicyButton = el<HTMLButtonElement>("savePolicy");\nconst refreshIntentsButton = el<HTMLButtonElement>("refreshIntents");
+const linkStatus = el<HTMLDivElement>("linkStatus");
+const policyStatus = el<HTMLDivElement>("policyStatus");
+const paymentIntentsBox = el<HTMLDivElement>("paymentIntents");
+const savePolicyButton = el<HTMLButtonElement>("savePolicy");
+const refreshIntentsButton = el<HTMLButtonElement>("refreshIntents");\nconst policyStatus = el<HTMLDivElement>("policyStatus");\nconst paymentIntentsBox = el<HTMLDivElement>("paymentIntents");\nconst savePolicyButton = el<HTMLButtonElement>("savePolicy");\nconst refreshIntentsButton = el<HTMLButtonElement>("refreshIntents");
 
 function setStep(index: number, state: "done" | "active" | "error", detail: string) {
   const names = ["Wallet identity", "Policy authorization", "Human signature", "Ledger verification"];
@@ -244,6 +250,10 @@ apiConnectButton.addEventListener("click", async () => {
     }
     apiToken = login.accessToken;
     apiOrganizations = organizations;
+    walletLinked = false;
+    currentUserId = null;
+    const meResponse = await fetch(base + "/auth/me", { headers: { Authorization: "Bearer " + login.accessToken } });
+    if (meResponse.ok) currentUserId = ((await meResponse.json()) as { id?: string }).id ?? null;
     organizationSelect.replaceChildren();
     for (const org of organizations) {
       const option = document.createElement("option");
@@ -255,12 +265,22 @@ apiConnectButton.addEventListener("click", async () => {
     apiStatus.textContent = "Authenticated · " + organizations.length + " organization(s) available";
     apiStatus.classList.add("connected");
     linkWalletButton.disabled = !wallet;
-    linkStatus.textContent = wallet ? "Ready to verify wallet ownership." : "Now connect your Varial wallet to continue.";
+    savePolicyButton.disabled = !organizations.some((org) => org.id === organizationSelect.value && ["OWNER", "ADMIN"].includes(org.role));
+    refreshIntentsButton.disabled = false;
+    executeButton.disabled = true;
+    linkStatus.textContent = wallet ? "Ready to verify wallet ownership." : "Now connect your wallet to continue.";
+    await loadPolicy();
+    await refreshIntents();
     el<HTMLInputElement>("apiPassword").value = "";
     el<HTMLInputElement>("apiMfa").value = "";
   } catch (error) {
     apiToken = null;
     apiOrganizations = [];
+    walletLinked = false;
+    currentUserId = null;
+    savePolicyButton.disabled = true;
+    refreshIntentsButton.disabled = true;
+    executeButton.disabled = true;
     organizationSelect.disabled = true;
     const placeholder = document.createElement("option");
     placeholder.value = "";
@@ -347,10 +367,14 @@ linkWalletButton.addEventListener("click", async () => {
     if (!verifyResponse.ok || linked.status !== "VERIFIED" || linked.publicAddress !== wallet.address) {
       throw new Error(linked.message ?? "AION X did not verify the wallet link.");
     }
+    walletLinked = true;
     linkStatus.textContent = "Verified and linked to the selected AION X account · " + wallet.address.slice(0, 8) + "…" + wallet.address.slice(-6);
     linkStatus.classList.add("connected");
+    executeButton.disabled = false;
   } catch (error) {
     linkStatus.textContent = error instanceof Error ? error.message : "Wallet linking failed.";
+    walletLinked = false;
+    executeButton.disabled = true;
     linkStatus.classList.remove("connected");
   } finally {
     linkWalletButton.disabled = !apiToken || !wallet;
@@ -378,7 +402,7 @@ connectButton.addEventListener("click", async () => {
     linkStatus.textContent = apiToken ? "Ready to verify wallet ownership." : "Authenticate the AION X API to link this wallet to your account.";
     walletLabel.textContent = `Connected · ${address.slice(0, 8)}…${address.slice(-6)} · Testnet · ${walletProvider === "wallet-kit" ? "Stellar Wallets Kit" : "Varial"}`;
     walletLabel.classList.add("connected");
-    executeButton.disabled = false;
+    executeButton.disabled = !apiToken || !walletLinked;
     setStep(0, "done", "Wallet address confirmed against Stellar Testnet");
   } catch (error) {
     showError(error instanceof Error ? error.message : "Wallet connection failed.");
@@ -386,6 +410,7 @@ connectButton.addEventListener("click", async () => {
     connectButton.disabled = false;
   }
 });
+
 
 async function apiCall(path: string, method = "GET", body?: unknown): Promise<any> {
   if (!apiToken) throw new Error("Authenticate with the AION X API first.");
@@ -426,13 +451,12 @@ async function loadPolicy(): Promise<void> {
 async function refreshIntents(): Promise<void> {
   const rows = await apiCall("/payments/intents");
   if (!Array.isArray(rows)) throw new Error("Unexpected payment intent response.");
-  paymentIntents = rows as ApiPaymentIntent[];
   paymentIntentsBox.replaceChildren();
-  if (paymentIntents.length === 0) {
+  if (rows.length === 0) {
     paymentIntentsBox.textContent = "No payment requests yet.";
     return;
   }
-  for (const intent of paymentIntents) {
+  for (const intent of rows as ApiPaymentIntent[]) {
     const card = document.createElement("section");
     card.className = "agent-card";
     card.style.display = "block";
@@ -464,13 +488,17 @@ async function refreshIntents(): Promise<void> {
   }
 }
 
-let currentUserId: string | null = null;
+function stellarAmount(value: string): string {
+  const match = /^(0|[1-9][0-9]*)(?:\.([0-9]{1,7}))?$/u.exec(value);
+  if (!match) throw new Error("XLM amounts must use no more than 7 decimal places.");
+  return match[1] + "." + (match[2] ?? "").padEnd(7, "0");
+}
 
 async function signAndSubmitIntent(intent: ApiPaymentIntent): Promise<void> {
   if (!wallet || !walletLinked) throw new Error("Connect and verify the signing wallet first.");
-  if (!intent || intent.status !== "APPROVED") throw new Error("Only an approved payment can be signed.");
+  if (intent.status !== "APPROVED") throw new Error("Only an approved payment can be signed.");
   const destination = intent.destination;
-  const amount = intent.amount;
+  const amount = stellarAmount(intent.amount);
   if (!StrKey.isValidEd25519PublicKey(destination) || destination === wallet.address) throw new Error("Payment destination is invalid for this connected wallet.");
   setStep(1, "active", "AION X API approved this intent under organization policy.");
   const fee = await server.fetchBaseFee();
@@ -549,7 +577,7 @@ executeButton.addEventListener("click", async () => {
     const { amount } = validateIntent(destination, amountText);
     const idempotencyKey = "aionx-demo-" + crypto.randomUUID();
     const intent = await apiCall("/payments/intents", "POST", {
-      assetCode: "XLM", amount, destination, idempotencyKey, agentId: undefined,
+      assetCode: "XLM", amount, destination, idempotencyKey,
     }) as ApiPaymentIntent;
     setStep(1, "done", "Payment intent accepted by AION X organization policy; awaiting distinct human approvals.");
     paymentIntentsBox.textContent = "Payment request created: " + intent.id + " · " + intent.status + ". A different authorized member must approve it.";
