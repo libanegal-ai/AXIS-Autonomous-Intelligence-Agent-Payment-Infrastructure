@@ -21,8 +21,8 @@ type HorizonOperation = {
 };
 
 export function parseAmount(value: string): Prisma.Decimal {
-  if (typeof value !== "string" || !/^(0|[1-9][0-9]{0,17})(\.[0-9]{1,18})?$/u.test(value)) {
-    throw new BadRequestException("Amount must be a positive decimal string with at most 18 fractional digits.");
+  if (typeof value !== "string" || !/^(0|[1-9][0-9]{0,17})(\.[0-9]{1,7})?$/u.test(value)) {
+    throw new BadRequestException("Amount must be a positive decimal string with at most 7 fractional digits.");
   }
   const amount = new Prisma.Decimal(value);
   if (!amount.isFinite() || amount.lte(0)) throw new BadRequestException("Amount must be greater than zero.");
