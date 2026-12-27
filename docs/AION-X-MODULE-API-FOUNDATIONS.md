@@ -26,14 +26,24 @@ The event limit is bounded to 1–100. `beforeSequence`, when supplied, must be 
 
 **Important boundary:** these endpoints expose existing audit evidence. They do not constitute a security operations centre, anomaly-detection engine, threat-intelligence feed or independent security certification.
 
+## AION Intelligence — payment overview
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/v1/intelligence/payment-overview` | Organisation-scoped 30-day payment-intent totals, status breakdown and configured policy summary |
+
+The response is based on persisted payment-intent and policy records for the authenticated organisation. Amounts are returned as decimal strings to avoid floating-point rounding. The response includes its UTC reporting window and an evidence note.
+
+**Important boundary:** this is an operational summary of recorded requests and configured policies. It is not an accounting statement, on-chain balance, forecast, risk score, investment analysis or autonomous decision engine.
+
 ## Product status discipline
 
 - Wallet, Pay and Agents: existing implementation, limited to the capabilities described in the demo module directory.
 - Connect: partial; versioned REST API exists, but a full developer portal, published SDKs and webhook management are not yet evidenced.
 - Sentinel: partial; policy controls and audit evidence exist, while risk intelligence and monitoring remain future work.
 - Treasury: partial; read-only account/balance/journal views are now exposed, while validated posting, reversals and full treasury operations remain future work.
-- Commerce and Intelligence: planned; not represented as implemented.
+- Intelligence: partial; the 30-day payment overview API exists, while forecasting, simulation and a full dashboard remain future work. Commerce remains planned.
 
 ## Validation status
 
-The Treasury and Sentinel services include unit tests for balance arithmetic, organisation-scoped posted-entry filtering, pagination validation and audit-chain delegation. Run `npm run test:treasury` and `npm run test:sentinel` from inside `apps/api`. CI execution and PostgreSQL integration validation remain pending until confirmed by GitHub Actions.
+The Treasury, Sentinel and Intelligence services include unit tests for balance arithmetic, organisation-scoped filtering, pagination validation, audit-chain delegation and payment aggregation. Run `npm run test:treasury`, `npm run test:sentinel` and `npm run test:intelligence` from inside `apps/api`. CI execution and PostgreSQL integration validation remain pending until confirmed by GitHub Actions.
