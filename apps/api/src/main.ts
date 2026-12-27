@@ -10,7 +10,7 @@ async function bootstrap(): Promise<void> {
     process.env.NODE_ENV,
   );
   app.enableCors({
-    origin: (origin, callback) => {
+    origin: (origin: string | undefined, callback: (error: Error | null, allow?: boolean) => void) => {
       if (isCorsOriginAllowed(origin, allowedOrigins)) callback(null, true);
       else callback(null, false);
     },
