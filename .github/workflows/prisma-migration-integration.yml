@@ -10,14 +10,14 @@ on:
       - "apps/api/src/wallet-links/**"
       - "apps/api/src/identity/**"
       - "apps/api/package.json"
-      - "apps/api/src/wallet-links/**"
-      - "apps/api/src/identity/**"
       - ".github/workflows/prisma-migration-integration.yml"
   pull_request:
     branches:
       - main
     paths:
       - "apps/api/prisma/**"
+      - "apps/api/src/wallet-links/**"
+      - "apps/api/src/identity/**"
       - "apps/api/package.json"
       - ".github/workflows/prisma-migration-integration.yml"
 
