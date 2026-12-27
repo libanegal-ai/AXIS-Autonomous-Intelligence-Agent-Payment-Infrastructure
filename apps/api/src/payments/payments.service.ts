@@ -122,8 +122,10 @@ export class PaymentsService {
         where: {
           organizationId: input.organizationId, network: NETWORK, assetCode: "XLM",
           createdAt: { gte: dayStart },
-          status: { in: ["PENDING_APPROVAL", "APPROVED", "SUBMITTED", "CONFIRMED"] },
-          expiresAt: { gt: new Date() },
+          OR: [
+            { status: { in: ["SUBMITTED", "CONFIRMED"] } },
+            { status: { in: ["PENDING_APPROVAL", "APPROVED"] }, expiresAt: { gt: new Date() } },
+          ],
         },
         _sum: { amount: true },
       });
