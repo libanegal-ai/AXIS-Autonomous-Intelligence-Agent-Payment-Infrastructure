@@ -168,3 +168,16 @@ test("rejects oversized wallet proof payloads before database verification", asy
     message: "valid-sized-placeholder", signature: "A".repeat(257),
   }), /Invalid wallet proof payload/u);
 });
+
+test("rejects non-canonical signature encoding", async () => {
+  const { service } = harness();
+  const pair = Keypair.random();
+  const challenge = await service.createChallenge({
+    userId: "user-1", organizationId: "org-1",
+    publicAddress: pair.publicKey(), network: "stellar-testnet",
+  });
+  await assert.rejects(() => service.verifyChallenge({
+    userId: "user-1", organizationId: "org-1",
+    message: challenge.message, signature: "%%%not-base64%%%",
+  }), /Invalid Stellar address or signature encoding/u);
+});
