@@ -6,7 +6,7 @@ A browser-based, API-backed demonstration of constrained agent-originated paymen
 
 1. Authenticate an existing AION X user and load organisation memberships.
 2. Select an organisation and manage its agents as OWNER/ADMIN.
-3. Create an agent in PAUSED state, activate/pause/revoke it, and issue a short-lived credential.
+3. Create an agent in PAUSED state, activate/pause/revoke it, explicitly grant `payments:intents:create`, then issue a short-lived credential.
 4. Display a credential token once; keep it in page memory for the browser demo. Credential listing returns metadata only.
 5. Authenticate an agent-originated runtime request with its least-privilege credential and submit a payment intent bound to that organisation and agent.
 6. Enforce credential expiry/revocation, agent status, organisation/agent binding, rate limits, sponsor attribution, payment policy and idempotency.
@@ -94,7 +94,7 @@ npm run preview
 1. Start the API and demo using a disposable PostgreSQL database and the same reviewed candidate commit.
 2. Sign in as an OWNER/ADMIN and select the organisation.
 3. Create an agent; verify its initial PAUSED state.
-4. Activate the agent and issue a short-lived credential. Keep the one-time token private.
+4. Activate the agent, grant `payments:intents:create`, then issue a short-lived credential. Keep the one-time token private.
 5. Verify credential listing returns metadata only and does not return the secret.
 6. Use the agent runtime flow to submit a payment intent with the agent credential.
 7. Demonstrate rejected cases: wrong organisation/agent, paused or revoked agent, expired credential, rate limit and over-policy-limit request.
