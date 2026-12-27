@@ -32,6 +32,14 @@ export class AgentCredentialsService {
     if (!agent) throw new NotFoundException("Agent not found in this organization.");
     if (agent.status !== "ACTIVE") throw new ForbiddenException("Credentials can only be issued to an active agent.");
 
+    const paymentPermission = await this.prisma.agentPermission.findUnique({
+      where: { agentId_resource_action: { agentId: input.agentId, resource: "payments", action: "intents:create" } },
+      select: { id: true },
+    });
+    if (!paymentPermission) {
+      throw new ForbiddenException("Grant payments:intents:create to this agent before issuing a payment credential.");
+    }
+
     const token = TOKEN_PREFIX + createOpaqueSecret(32);
     const tokenPrefix = token.slice(0, 20);
     const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
@@ -89,7 +97,15 @@ export class AgentCredentialsService {
       select: {
         id: true, organizationId: true, agentId: true, createdByUserId: true,
         scopes: true, expiresAt: true, revokedAt: true,
-        agent: { select: { status: true, organizationId: true } },
+        agent: {
+          select: {
+            status: true, organizationId: true,
+            permissions: {
+              where: { resource: "payments", action: "intents:create" },
+              select: { id: true },
+            },
+          },
+        },
         createdBy: {
           select: {
             status: true,
@@ -103,7 +119,7 @@ export class AgentCredentialsService {
       credential.createdBy.memberships.some((membership) => membership.role === "OWNER" || membership.role === "ADMIN");
     if (!credential || credential.organizationId !== organizationId ||
         credential.revokedAt || credential.expiresAt <= now ||
-        credential.agent.organizationId !== organizationId || credential.agent.status !== "ACTIVE" ||
+        credential.agent.organizationId !== organizationId || credential.agent.status !== "ACTIVE" ||\n        credential.agent.permissions.length === 0 ||
         !sponsorStillAuthorized || !credential.scopes.includes("payments:intents:create")) {
       throw new UnauthorizedException("Agent credential is invalid, expired, revoked, or inactive.");
     }
