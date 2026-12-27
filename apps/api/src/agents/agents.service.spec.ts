@@ -5,7 +5,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../identity/audit.service";
 import { AgentsService } from "./agents.service";
 
-function serviceWith(prisma: Record<string, unknown>, audit = { recordInTransaction: async () => undefined }) {
+function serviceWith(prisma: Record<string, unknown>, audit: { recordInTransaction: (_tx: unknown, event: { action: string }) => Promise<unknown> } = { recordInTransaction: async () => undefined }) {
   return new AgentsService(prisma as unknown as PrismaService, audit as unknown as AuditService);
 }
 
