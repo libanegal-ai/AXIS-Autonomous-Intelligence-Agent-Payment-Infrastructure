@@ -10,7 +10,7 @@
 AION X provides a constrained agent-to-payment request workflow:
 
 1. An OWNER/ADMIN creates an organisation-scoped agent; new agents start PAUSED.
-2. An OWNER/ADMIN activates the agent and issues a short-lived credential with the fixed `payments:intents:create` scope.
+2. An OWNER/ADMIN explicitly grants `payments:intents:create` to the agent, activates it, and issues a short-lived credential with that fixed scope.
 3. The credential is shown once; only its hash is persisted. Credential listing returns metadata only.
 4. The agent credential authenticates an agent-originated payment-intent request bound to the correct organisation and agent.
 5. The API checks credential status/expiry, agent status, sponsor membership, organisation binding, rate limits, idempotency and payment policy.
@@ -42,7 +42,7 @@ Before the walkthrough:
 |---|---|---|
 | 1 | Sign in as OWNER/ADMIN and select the organisation | Organisation context and policy load |
 | 2 | Create an agent | API creates it in PAUSED state |
-| 3 | Activate the agent | Status change is persisted and audited |
+| 3 | Grant `payments:intents:create`, then activate the agent | Permission grant and status change are persisted and audited |
 | 4 | Issue an agent credential | Secret is shown once; token is short-lived and scoped |
 | 5 | List credentials | Metadata appears; secret token is never returned |
 | 6 | Submit an agent-originated payment intent | Intent is attributed to the agent and sponsoring user |
