@@ -54,10 +54,10 @@ const modules: ProductModule[] = [
     remaining: ["Merchant and service identity", "Checkout, invoice and order APIs", "Merchant settlement and dispute workflows"],
   },
   {
-    id: "intelligence", name: "AION Intelligence", subtitle: "Analytics & decision support", status: "PLANNED",
-    summary: "Analytics, simulation and financial decision support are planned capabilities. No production analytics engine or intelligence dashboard is claimed here.",
-    available: ["Capability scope defined"],
-    remaining: ["Event and metrics data contracts", "Financial analytics and simulation", "Decision-support UI with explainable evidence"],
+    id: "intelligence", name: "AION Intelligence", subtitle: "Analytics & decision support", status: "PARTIAL",
+    summary: "A read-only, organisation-scoped 30-day payment overview is now available through the API. Forecasting, simulation and a full intelligence dashboard are not yet implemented.",
+    available: ["GET /v1/intelligence/payment-overview", "30-day payment-intent totals and status breakdown", "Configured payment-policy summary"],
+    remaining: ["Event and metrics data contracts", "Financial analytics, forecasting and simulation", "Decision-support UI with explainable evidence"],
   },
 ];
 
