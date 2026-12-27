@@ -46,6 +46,23 @@ The response is based on persisted payment-intent and policy records for the aut
 
 **Important boundary:** this is an operational summary of recorded requests and configured policies. It is not an accounting statement, on-chain balance, forecast, risk score, investment analysis or autonomous decision engine.
 
+
+## AION Commerce — merchant and invoice foundation
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/v1/commerce/merchant` | Read the authenticated organisation's merchant profile |
+| POST | `/v1/commerce/merchant` | Create a draft merchant profile (ADMIN) |
+| PATCH | `/v1/commerce/merchant/status` | Activate or suspend a merchant profile (ADMIN) |
+| POST | `/v1/commerce/invoices` | Create an idempotent draft invoice (OPERATOR) |
+| GET | `/v1/commerce/invoices?limit=50` | List organisation invoices |
+| POST | `/v1/commerce/invoices/{invoiceId}/issue` | Issue a draft invoice (OPERATOR) |
+| POST | `/v1/commerce/invoices/{invoiceId}/void` | Void an invoice (ADMIN) |
+
+Merchant and invoice records are tenant-scoped. A merchant starts in `DRAFT`; invoices cannot be created until the merchant is `ACTIVE`. Invoice totals are calculated server-side from validated line items using decimal arithmetic, not accepted from a client-supplied total. Creation is idempotent per organisation, invoice status changes are audited, and invoice reads/status changes are scoped to the authenticated organisation.
+
+**Important boundary:** this is not yet a checkout, order-management, payment-settlement, refund, tax, dispute or machine-to-machine commerce system. An `ISSUED` invoice is not proof of payment. No invoice status is automatically marked paid and no funds are moved by these endpoints.
+
 ## Product status discipline
 
 - Wallet, Pay and Agents: existing implementation, limited to the capabilities described in the demo module directory.
