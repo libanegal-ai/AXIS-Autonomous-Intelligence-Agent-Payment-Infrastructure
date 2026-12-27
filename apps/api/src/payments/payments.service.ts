@@ -212,6 +212,13 @@ export class PaymentsService {
     return this.withSerializableRetry(async (tx) => {
       const intent = await tx.paymentIntent.findFirst({ where: { id: input.intentId, organizationId: input.organizationId } });
       if (!intent) throw new NotFoundException("Payment intent not found.");
+      // Resolve an existing reservation before checking the intent's new status:
+      // an identical retry must remain idempotent after the first call moved it to SUBMITTED.
+      const prior = await tx.paymentExecution.findUnique({ where: { intentId: intent.id } });
+      if (prior) {
+        if (prior.transactionHash === input.transactionHash && prior.sourceAddress === input.sourceAddress) return prior;
+        throw new ConflictException("A submission is already recorded for this payment.");
+      }
       if (intent.status === "APPROVED" && intent.expiresAt <= new Date()) {
         await tx.paymentIntent.update({ where: { id: intent.id }, data: { status: "EXPIRED" } });
         await this.audit.recordInTransaction(tx, {
@@ -226,11 +233,6 @@ export class PaymentsService {
       });
       if (!policy?.enabled || intent.amount.gt(policy.maxPerTransaction)) {
         throw new ForbiddenException("Payment policy is disabled or the approved amount is no longer permitted.");
-      }
-      const prior = await tx.paymentExecution.findUnique({ where: { intentId: intent.id } });
-      if (prior) {
-        if (prior.transactionHash === input.transactionHash && prior.sourceAddress === input.sourceAddress) return prior;
-        throw new ConflictException("A submission is already recorded for this payment.");
       }
       const execution = await tx.paymentExecution.create({
         data: { intentId: intent.id, transactionHash: input.transactionHash, sourceAddress: input.sourceAddress, network: NETWORK, status: "RECORDED", submittedAt: new Date() },

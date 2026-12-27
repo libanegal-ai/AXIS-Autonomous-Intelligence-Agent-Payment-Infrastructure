@@ -12,8 +12,9 @@
 5. A different authorized organization member reviews the request and records a human approval through `POST /payments/intents/:id/approvals`. The requester cannot approve their own intent.
 6. Once the required distinct approvals are recorded, an authorized member with a wallet linked to their own account explicitly chooses **Sign & submit with wallet**.
 7. The browser builds the exact approved native-XLM Testnet transaction. The wallet displays and signs it locally. The demo verifies the signed envelope matches the approved source, destination, amount, asset, network and fee ceiling.
-8. The browser submits the signed envelope to Stellar Testnet, then records the transaction hash and source address through `POST /payments/intents/:id/submission`.
-9. The API independently queries Stellar Testnet Horizon and confirms the transaction and payment operation match the approved intent. The UI displays the transaction hash and final ledger receipt.
+8. Before broadcast, the browser derives the hash from the locally signed envelope and records that exact hash plus source address through `POST /payments/intents/:id/submission`. The API locks the intent to this single hash; replaying the same hash is idempotent and attempting a different hash is rejected.
+9. Only after the API confirms durable recording does the browser broadcast that same signed envelope to Stellar Testnet. If the broadcast response is lost or ambiguous, the intent remains locked to the pre-recorded hash; the operator must reconcile that hash rather than create or sign a different payment.
+10. The API independently queries Stellar Testnet Horizon and confirms the transaction and payment operation match the approved intent. The UI displays the transaction hash and final ledger receipt.
 
 ## Security boundaries
 
@@ -35,6 +36,8 @@
 ## Known limitations
 
 - The demo currently uses one authenticated API session at a time. Distinct approvers must sign in as their own accounts; the signing wallet must be linked to the account that records the submission.
+- A pre-broadcast submission reservation intentionally favors duplicate-payment prevention over automatic retry. If broadcast is definitively rejected before reaching Stellar, the reserved intent may require an operator recovery procedure; do not create a second intent or submit a newly signed transaction until the original hash has been checked on Horizon.
+- A successful CI run validates the reservation/idempotency logic but does not prove live Stellar Testnet broadcast, timeout recovery or ledger reconciliation.
 - The API must already be deployed in a separate isolated Testnet environment with the required schema. Do not point this demo at production or another project’s database.
 - This implementation candidate does not change deployment settings, databases, existing Render services or production infrastructure.
 - CI passing does not constitute a real-device test or independent security review.
