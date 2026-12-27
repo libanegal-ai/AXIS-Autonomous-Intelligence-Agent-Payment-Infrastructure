@@ -80,6 +80,8 @@ test("payment policy, idempotency, human approvals and Horizon reconciliation", 
       organizationId: organization.id, userId: users[1]!.id, intentId: first.id,
       transactionHash, sourceAddress: sourceWallet,
     });
+    assert.ok("id" in replayedSubmission);
+    if (!("id" in replayedSubmission)) throw new Error("Expected the idempotent submission replay to return the stored execution.");
     assert.equal(replayedSubmission.id, submission.id);
     await assert.rejects(
       payments.recordSubmission({
