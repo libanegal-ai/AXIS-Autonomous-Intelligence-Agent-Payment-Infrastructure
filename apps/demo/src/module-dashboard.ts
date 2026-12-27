@@ -12,10 +12,10 @@ type ProductModule = {
 
 const modules: ProductModule[] = [
   {
-    id: "wallet", name: "AION Wallet", subtitle: "Wallet identity & connectivity", status: "IMPLEMENTED",
-    summary: "The current demo supports connecting a Stellar Testnet wallet and verifying/linking its public identity to an organisation. Signing remains in the wallet.",
-    available: ["Connect supported browser wallet", "Stellar Testnet wallet identity challenge", "Organisation wallet-link workflow"],
-    remaining: ["Broader wallet-provider compatibility validation", "Wallet portfolio and lifecycle console", "Production custody model decision and review"],
+    id: "wallet", name: "AION Wallet", subtitle: "Wallet identity & connectivity", status: "PARTIAL",
+    summary: "Wallet connection adapters and account-bound SEP-53 ownership proof are present in the candidate code, but the public demo is not yet end-to-end operational: the deployed API branch and mobile WalletConnect configuration must be aligned and live-tested.",
+    available: ["Desktop Varial extension adapter", "Mobile WalletConnect adapter (requires a project ID)", "Stellar Testnet wallet identity challenge and signature verification code"],
+    remaining: ["Deploy and verify the wallet-link API against its dedicated database", "Configure the public demo API origin and exact CORS allowlist", "Configure WalletConnect project ID and test on iPhone", "End-to-end desktop and mobile wallet ownership-link tests", "Wallet portfolio and lifecycle console", "Production custody model decision and review"],
   },
   {
     id: "pay", name: "AION Pay", subtitle: "Governed payment orchestration", status: "IMPLEMENTED",
