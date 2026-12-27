@@ -333,3 +333,24 @@ The refreshed branch compared to current API base: ahead 5, behind 0, no diverge
 - PR #28 remains Draft, open, unmerged and currently mergeable according to GitHub metadata.
 - This is a compile/build result only. No live desktop/mobile wallet session, message signing, transaction signing or WalletConnect return-to-app test is claimed.
 - Demo lockfile remains absent; `npm ci` reproducibility remains open.
+
+
+### WP19 — Prisma transitive dependency advisory remediation experiment (27 December 2026)
+
+Draft PR #29: https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/pull/29
+
+A separate experiment branch `chore/aion-x-prisma-transitive-audit-fix` was created from API PR #23's current head. It adds npm overrides:
+- `deepmerge-ts: 8.0.0` — patched release for GHSA-ggr8-5vv4-36mx.
+- `effect: 3.22.1` — patched release for GHSA-7589-6fvf-x4pw.
+- Retains `axios: ^1.22.0`, resolving to `axios@1.23.0`.
+
+Prisma and @prisma/client remain at `6.19.3`; Stellar SDK remains `17.5.0`. No Prisma major upgrade, forced update or production change was made.
+
+Validation on exact experiment head `2d4ccf111d1dda8c4be6890ccbd332d004a439ca`:
+- Identity workflow `52124165769`: SUCCESS. npm install/audit reported 0 vulnerabilities; dependency tree confirmed `deepmerge-ts@8.0.0` and `effect@3.22.1`; Prisma Client generation, API type-check and all identity security tests passed.
+- PostgreSQL workflow `52124165757`: SUCCESS. Prisma schema validation, all migrations on isolated PostgreSQL, rate-limit upsert, Prisma Client generation, API build, all identity/unit tests and all wallet-link HTTP integration tests passed.
+
+Compatibility qualification:
+- The overrides include a major-version change for transitive `deepmerge-ts`. The successful CI suite demonstrates compatibility for the current tested Prisma CLI/configuration, schema, migration, generation, API build and covered integration flows. It is not a guarantee of upstream Prisma support or proof for untested code paths.
+- Keep PR #29 Draft and unmerged pending independent security/code review, lockfile generation, clean `npm ci` validation and review of the dependency override policy.
+- The tested dependency installation still uses `npm install` without a committed package lockfile. Reproducible dependency pinning remains open.
