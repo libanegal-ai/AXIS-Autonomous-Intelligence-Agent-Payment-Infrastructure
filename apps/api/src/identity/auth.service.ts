@@ -185,28 +185,33 @@ export class AuthService {
       throw new UnauthorizedException("Reauthentication failed.");
     }
 
-    let factorValid = false;
-    if (code) {
-      factorValid = /^\\d{6}$/u.test(code) && verifyTotp(decryptMfaSecret(credential.encryptedSecret), code);
-    } else if (recoveryCode) {
-      const normalized = recoveryCode.trim().toUpperCase();
-      if (/^[A-F0-9]{32}$/u.test(normalized)) {
-        const consumed = await this.prisma.mfaRecoveryCode.updateMany({
-          where: { credentialId: credential.id, codeHash: hashOpaqueSecret(normalized), usedAt: null },
+    const normalizedRecoveryCode = recoveryCode?.trim().toUpperCase();
+    const totpValid = code
+      ? /^\\d{6}$/u.test(code) && verifyTotp(decryptMfaSecret(credential.encryptedSecret), code)
+      : false;
+    if (code && !totpValid) throw new UnauthorizedException("Reauthentication failed.");
+    if (recoveryCode && !/^[A-F0-9]{32}$/u.test(normalizedRecoveryCode ?? "")) {
+      throw new UnauthorizedException("Reauthentication failed.");
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      if (normalizedRecoveryCode) {
+        const consumed = await tx.mfaRecoveryCode.updateMany({
+          where: {
+            credentialId: credential.id,
+            codeHash: hashOpaqueSecret(normalizedRecoveryCode),
+            usedAt: null,
+          },
           data: { usedAt: new Date() },
         });
-        factorValid = consumed.count === 1;
+        if (consumed.count !== 1) throw new UnauthorizedException("Reauthentication failed.");
       }
-    }
-    if (!factorValid) throw new UnauthorizedException("Reauthentication failed.");
-
-    await this.prisma.$transaction([
-      this.prisma.mfaCredential.delete({ where: { id: credential.id } }),
-      this.prisma.authSession.updateMany({
+      await tx.mfaCredential.delete({ where: { id: credential.id } });
+      await tx.authSession.updateMany({
         where: { userId: user.id, revokedAt: null },
         data: { revokedAt: new Date() },
-      }),
-    ]);
+      });
+    });
     await this.audit.recordForUserOrganizations(user.id, { action: "MFA_DISABLED", resourceType: "MFA_CREDENTIAL" });
     return { disabled: true };
   }
