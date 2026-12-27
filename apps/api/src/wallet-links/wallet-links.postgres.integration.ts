@@ -64,7 +64,7 @@ function signature(pair: Keypair, message: string): string {
 
 before(async () => {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required; use a disposable PostgreSQL database.");
-  app = await NestFactory.create(AppModule, { logger: false });
+  app = await NestFactory.create(AppModule, { logger: ["error", "warn"] });
   app.setGlobalPrefix("v1");
   await app.init();
   prisma = app.get(PrismaService);
