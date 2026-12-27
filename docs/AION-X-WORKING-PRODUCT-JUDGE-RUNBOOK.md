@@ -1,7 +1,7 @@
 # AION X — Working Product Judge Runbook
 
 **Purpose:** Reproducible walkthrough for judges evaluating the implemented AION X governed-payment demo.
-**Implementation baseline:** PR #41 head `7451b81527177ed59785ba8da16ef5f3e55c11cf`.
+**Implementation candidate baseline:** PR #43 head `388600b4670ecc0bb5cba11508a6d266b81cd3a3`, stacked on PRs #38 and #41. PR #43 remains open and Draft; this is not a merged or production release.
 **Network:** Stellar Testnet only.
 **Evidence discipline:** This runbook describes the implemented candidate and the checks a judge can repeat. It does not claim a production release, autonomous AI signing, security certification or independent audit.
 
@@ -70,7 +70,7 @@ Do not create a second payment or sign a different transaction to recover an amb
 
 ## 3. Automated evidence available on the implementation baseline
 
-The following GitHub Actions workflows completed successfully on commit `7451b81527177ed59785ba8da16ef5f3e55c11cf`:
+The following GitHub Actions workflows completed successfully on PR #43 head commit `388600b4670ecc0bb5cba11508a6d266b81cd3a3`:
 
 - API validation: Prisma validation/generation, isolated PostgreSQL migrations, schema diff, API build and typecheck, identity/wallet-link tests, payment unit and PostgreSQL integration tests.
 - Demo TypeScript/Vite production build.
