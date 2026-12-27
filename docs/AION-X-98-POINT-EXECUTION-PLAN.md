@@ -1,4 +1,4 @@
-# AION X — 98/100 Judge Execution Plan
+# AION X — 100/100 Judge Execution Plan
 
 **Purpose:** raise the quality and judge-verifiability of AION X against the official Stellar Hacks: Full Orbit rubric.  
 **Status:** execution target only — not a current score, guarantee, or claim that outstanding work is complete.  
@@ -10,11 +10,11 @@
 
 | Official criterion | Maximum | Stretch target | What must be demonstrated |
 |---|---:|---:|---|
-| Working Product | 30 | 29 | Clean-clone setup and a witnessed agent-originated Testnet payment through policy, separate human approval, wallet-owner signing, submission and independent Horizon reconciliation; negative-path tests; supported desktop and mobile wallet evidence |
-| Innovation | 25 | 24 | Show why agent identity, narrow credentials, sponsor attribution, payment-policy enforcement, separate approval and verifiable settlement are materially different from a basic wallet/API integration |
+| Working Product | 30 | 30 | Clean-clone setup and a witnessed agent-originated Testnet payment through policy, separate human approval, wallet-owner signing, submission and independent Horizon reconciliation; negative-path tests; supported desktop and mobile wallet evidence |
+| Innovation | 25 | 25 | Show why agent identity, narrow credentials, sponsor attribution, payment-policy enforcement, separate approval and verifiable settlement are materially different from a basic wallet/API integration |
 | Market Fit | 25 | 25 | Genuine target-user discovery, at least one observed usability session or pilot, measured outcomes, real objections and evidence of repeat-use or willingness to pay |
 | Code Quality | 20 | 20 | Exact-head green CI, clean-clone reproducibility, reviewed final combined diff, independent security review, and remediation/retest of release-blocking findings |
-| **Total target** | **100** | **98** | **All claims supported by reviewable evidence** |
+| **Total target** | **100** | **100** | **All claims supported by reviewable evidence** |
 
 The target is intentionally not represented as the current score. Judges may award fewer points, and only work completed within the official hackathon period is eligible.
 
