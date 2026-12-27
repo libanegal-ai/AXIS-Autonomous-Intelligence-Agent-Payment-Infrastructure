@@ -177,3 +177,12 @@ This WP10 is a scope correction, not an assertion that payment authorization is 
 - Both workflows ran against commit `7017e0a60b8888c42c62a0dee5b2521740a63319`.
 - GitHub currently reports PR #27 as open, Draft, unmerged, and mergeable (`mergeable_state: clean`). This status is not approval to merge: the release gates below remain mandatory.
 - The current `apps/demo` directory listing still has no `package-lock.json` or `npm-shrinkwrap.json`; dependency reproducibility remains open. No live desktop/mobile wallet compatibility test or independent security review has been evidenced. Payment authorization remains browser-local demo logic; the API does not provide server-side payment policy authorization or a signing coordinator.
+
+
+### Follow-up documentation and release-state check — 27 December 2026
+
+- PR #27 head is now `3101a8346b0d1046dc4dfb6b8e7c528e216e1478`. The demo README was revised to remove misleading descriptions of backend authorization/reconciliation and now clearly says payment checks are browser-local, with explicit human wallet signing. The PR description was also refreshed to distinguish implemented identity APIs from unimplemented payment capabilities.
+- GitHub Actions returned no workflow run associated with the README-only commit at the time of this check. Do not describe this exact head as freshly CI-verified. Previously verified demo and identity workflow results remain as recorded above.
+- `apps/demo/package.json` pins the Stellar SDK and Varial SDK versions but uses semver ranges for Stellar Wallets Kit, TypeScript and Vite. The current demo workflow uses Node 22 and `npm install`; there is still no committed `package-lock.json`. Reproducible dependency installation remains an open release item.
+- The user currently has no access to their laptop, so a genuine lockfile cannot safely be generated with the intended local Node/npm toolchain during this work session. Do not hand-author or fabricate one. When the development environment is available, run `npm install --package-lock-only`, inspect the generated lockfile, switch CI to `npm ci`, and rerun a clean production build.
+- PR #27 remains open, Draft and unmerged. This documentation update does not satisfy the live iPhone/desktop wallet tests, independent security review, or the mandatory release gates. Keep production data untouched.
