@@ -49,7 +49,96 @@ async function issueChallenge(f: Fixture, pair = Keypair.random()) {
   const response = await api(f).post("/v1/wallet-links/challenges")
     .send({ publicAddress: pair.publicKey(), network: NETWORK });
   assert.equal(response.status, 201, JSON.stringify(response.body));
-  return { pair, mess...[truncated]  const f = await fixture();
+  return { pair, message: response.body.message as string };
+}
+
+function signature(pair: Keypair, message: string): string {
+  return Buffer.from((pair as any).signMessage(message)).toString("base64");
+}
+
+before(async () => {
+  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required; use a disposable PostgreSQL database.");
+  app = await NestFactory.create(AppModule, { logger: false });
+  app.setGlobalPrefix("v1");
+  await app.init();
+  prisma = app.get(PrismaService);
+  audit = app.get(AuditService);
+  await prisma.$queryRaw`SELECT 1`;
+});
+
+after(async () => {
+  if (app) await app.close();
+});
+
+test("real HTTP route persists challenge and verifies a SEP-53 wallet proof", async () => {
+  const f = await fixture();
+  const { pair, message } = await issueChallenge(f);
+  const persisted = await prisma.walletLinkChallenge.findUnique({ where: { challengeHash: (await import("node:crypto")).createHash("sha256").update(message, "utf8").digest("hex") } });
+  assert.ok(persisted);
+  assert.equal(persisted.userId, f.userId);
+  assert.equal(persisted.organizationId, f.organizationId);
+  assert.equal(persisted.publicAddress, pair.publicKey());
+  assert.equal(persisted.network, NETWORK);
+
+  const verified = await api(f).post("/v1/wallet-links/verify")
+    .send({ message, signature: signature(pair, message) });
+  assert.equal(verified.status, 201, JSON.stringify(verified.body));
+  assert.equal(verified.body.status, "VERIFIED");
+  assert.equal(verified.body.publicAddress, pair.publicKey());
+  assert.equal(await prisma.connectedWallet.count({ where: { organizationId: f.organizationId, userId: f.userId } }), 1);
+  assert.equal((await prisma.walletLinkChallenge.findUnique({ where: { id: persisted.id } }))?.consumedAt === null, false);
+});
+
+test("wrong wallet signature is rejected and creates no linked wallet", async () => {
+  const f = await fixture();
+  const { pair, message } = await issueChallenge(f);
+  const attacker = Keypair.random();
+  const response = await api(f).post("/v1/wallet-links/verify")
+    .send({ message, signature: signature(attacker, message) });
+  assert.equal(response.status, 401);
+  assert.equal(await prisma.connectedWallet.count({ where: { organizationId: f.organizationId } }), 0);
+  assert.equal((await prisma.walletLinkChallenge.findFirst({ where: { organizationId: f.organizationId } }))?.consumedAt, null);
+  assert.notEqual(pair.publicKey(), attacker.publicKey());
+});
+
+test("challenge replay is rejected and concurrent verification consumes it once", async () => {
+  const f = await fixture();
+  const { pair, message } = await issueChallenge(f);
+  const proof = { message, signature: signature(pair, message) };
+  const results = await Promise.all([
+    api(f).post("/v1/wallet-links/verify").send(proof),
+    api(f).post("/v1/wallet-links/verify").send(proof),
+  ]);
+  assert.equal(results.filter((result) => result.status === 201).length, 1, JSON.stringify(results.map((r) => r.body)));
+  assert.equal(await prisma.connectedWallet.count({ where: { organizationId: f.organizationId, publicAddress: pair.publicKey() } }), 1);
+  const replay = await api(f).post("/v1/wallet-links/verify").send(proof);
+  assert.ok([401, 500].includes(replay.status), JSON.stringify(replay.body));
+  const chain = await audit.verify(f.organizationId);
+  assert.equal(chain.verified, true, JSON.stringify(chain));
+});
+
+test("expired challenge is rejected by the real database-backed endpoint", async () => {
+  const f = await fixture();
+  const { pair, message } = await issueChallenge(f);
+  const hash = (await import("node:crypto")).createHash("sha256").update(message, "utf8").digest("hex");
+  await prisma.walletLinkChallenge.update({ where: { challengeHash: hash }, data: { expiresAt: new Date(Date.now() - 1000) } });
+  const response = await api(f).post("/v1/wallet-links/verify")
+    .send({ message, signature: signature(pair, message) });
+  assert.equal(response.status, 401);
+  assert.equal(await prisma.connectedWallet.count({ where: { organizationId: f.organizationId } }), 0);
+});
+
+test("cross-organization access is rejected by the real authentication guard", async () => {
+  const f = await fixture();
+  const response = await request(app!.getHttpServer())
+    .get("/v1/wallet-links")
+    .set("Authorization", "Bearer " + f.token)
+    .set("X-Organization-Id", randomUUID());
+  assert.equal(response.status, 403);
+});
+
+test("PostgreSQL rate limit is enforced across HTTP challenge requests", async () => {
+  const f = await fixture();
   const pair = Keypair.random();
   const statuses: number[] = [];
   for (let i = 0; i < 6; i += 1) {
@@ -95,4 +184,74 @@ test("wallet verification and challenge consumption roll back together when audi
     const hash = (await import("node:crypto")).createHash("sha256").update(message, "utf8").digest("hex");
     const challenge = await prisma.walletLinkChallenge.findUnique({ where: { challengeHash: hash } });
     assert.equal(challenge?.consumedAt, null);
-    assert.equal(await prisma.connectedWallet.count({ where: { organizationId: f.organ...[truncated]
+    assert.equal(await prisma.connectedWallet.count({ where: { organizationId: f.organizationId } }), 0);
+    assert.equal(await prisma.auditEvent.count({ where: { organizationId: f.organizationId, action: "WALLET_LINK_VERIFIED" } }), 0);
+  } finally {
+    await removeAuditFailure();
+  }
+});
+
+test("wallet revocation and audit event roll back together when audit persistence fails", async () => {
+  const f = await fixture();
+  const { pair, message } = await issueChallenge(f);
+  const verified = await api(f).post("/v1/wallet-links/verify")
+    .send({ message, signature: signature(pair, message) });
+  assert.equal(verified.status, 201, JSON.stringify(verified.body));
+  const walletId = verified.body.id as string;
+  await installAuditFailure("WALLET_LINK_REVOKED");
+  try {
+    const response = await api(f).delete("/v1/wallet-links/" + walletId);
+    assert.equal(response.status, 500);
+    const wallet = await prisma.connectedWallet.findUnique({ where: { id: walletId } });
+    assert.equal(wallet?.status, "VERIFIED");
+    assert.equal(wallet?.revokedAt, null);
+    assert.equal(await prisma.auditEvent.count({ where: { organizationId: f.organizationId, action: "WALLET_LINK_REVOKED" } }), 0);
+  } finally {
+    await removeAuditFailure();
+  }
+});
+
+test("concurrent wallet-link audit writes leave a verifiable hash chain", async () => {
+  const f = await fixture();
+  const pair = Keypair.random();
+  const attempts = await Promise.all(Array.from({ length: 5 }, () =>
+    api(f).post("/v1/wallet-links/challenges").send({ publicAddress: pair.publicKey(), network: NETWORK }),
+  ));
+  const successful = attempts.filter((response) => response.status === 201).length;
+  assert.ok(successful >= 1, JSON.stringify(attempts.map((response) => response.status)));
+  const chain = await audit.verify(f.organizationId);
+  assert.equal(chain.verified, true, JSON.stringify({ chain, statuses: attempts.map((response) => response.status) }));
+  assert.equal(await prisma.auditEvent.count({ where: { organizationId: f.organizationId } }), successful);
+});
+
+test("challenge and audit event roll back together when audit persistence fails", async () => {
+  const f = await fixture();
+  await prisma.$executeRawUnsafe(`
+    CREATE OR REPLACE FUNCTION aion_test_fail_wallet_link_audit() RETURNS trigger AS $$
+    BEGIN
+      IF NEW."action" = 'WALLET_LINK_CHALLENGE_CREATED' THEN
+        RAISE EXCEPTION 'intentional integration-test audit failure';
+      END IF;
+      RETURN NEW;
+    END;
+    $$ LANGUAGE plpgsql
+  `);
+  await prisma.$executeRawUnsafe(`
+    CREATE TRIGGER aion_test_fail_wallet_link_audit
+    BEFORE INSERT ON "AuditEvent"
+    FOR EACH ROW EXECUTE FUNCTION aion_test_fail_wallet_link_audit()
+  `);
+  try {
+    const pair = Keypair.random();
+    const response = await api(f).post("/v1/wallet-links/challenges")
+      .send({ publicAddress: pair.publicKey(), network: NETWORK });
+    assert.equal(response.status, 500);
+    assert.equal(await prisma.walletLinkChallenge.count({ where: { organizationId: f.organizationId } }), 0);
+    assert.equal(await prisma.auditEvent.count({ where: { organizationId: f.organizationId } }), 0);
+    const head = await prisma.auditChainHead.findUnique({ where: { organizationId: f.organizationId } });
+    assert.equal(head, null);
+  } finally {
+    await prisma.$executeRawUnsafe('DROP TRIGGER IF EXISTS aion_test_fail_wallet_link_audit ON "AuditEvent"');
+    await prisma.$executeRawUnsafe("DROP FUNCTION IF EXISTS aion_test_fail_wallet_link_audit()");
+  }
+});
