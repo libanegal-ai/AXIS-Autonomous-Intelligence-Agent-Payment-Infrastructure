@@ -1,0 +1,39 @@
+# AION X module API foundations
+
+This document describes the API surfaces added on the `feat/aion-x-module-dashboard-shell` candidate branch. All endpoints are authenticated and organisation-scoped through `OrganizationAccessGuard`; callers must send a valid bearer token and the `X-Organization-Id` header for an organisation in which they are a member.
+
+## AION Treasury — read-only
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/v1/treasury/summary` | Account counts, journal counts and posted-ledger balances |
+| GET | `/v1/treasury/accounts` | Organisation ledger accounts |
+| GET | `/v1/treasury/balances` | Per-account debit, credit and normal-side balance totals |
+| GET | `/v1/treasury/journals?limit=50` | Recent journals and their entries; limit is 1–100 |
+
+Balance calculation uses entries whose journal status is `POSTED`. Debit-normal accounts calculate debit less credit; credit-normal accounts calculate credit less debit. The query is constrained by the organisation on both account and journal relations.
+
+**Important boundary:** this release does not expose journal creation, posting, reversal, available/reserved wallet balances or a double-entry posting workflow. The summary explicitly reports `ledgerPostingEnabled: false`. These endpoints are a read-only foundation, not a complete treasury product or a claim of reconciled customer funds.
+
+## AION Sentinel — audit evidence
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/v1/sentinel/audit/events?limit=50&beforeSequence=100` | Read organisation audit events, newest first |
+| GET | `/v1/sentinel/audit/verify` | Verify the organisation's hash-linked audit chain |
+
+The event limit is bounded to 1–100. `beforeSequence`, when supplied, must be a positive integer. Verification is limited by the existing AuditService to 10,000 events and reports whether the full chain and stored chain head match.
+
+**Important boundary:** these endpoints expose existing audit evidence. They do not constitute a security operations centre, anomaly-detection engine, threat-intelligence feed or independent security certification.
+
+## Product status discipline
+
+- Wallet, Pay and Agents: existing implementation, limited to the capabilities described in the demo module directory.
+- Connect: partial; versioned REST API exists, but a full developer portal, published SDKs and webhook management are not yet evidenced.
+- Sentinel: partial; policy controls and audit evidence exist, while risk intelligence and monitoring remain future work.
+- Treasury: partial; read-only account/balance/journal views are now exposed, while validated posting, reversals and full treasury operations remain future work.
+- Commerce and Intelligence: planned; not represented as implemented.
+
+## Validation status
+
+The Treasury service includes unit tests for normal-balance arithmetic, organisation-scoped posted-entry filtering and invalid limits. The test script is `npm run test:treasury --workspace apps/api` from the repository root (or `npm run test:treasury` inside `apps/api`). CI execution and PostgreSQL integration validation remain pending until confirmed by GitHub Actions.
