@@ -46,3 +46,5 @@ CREATE INDEX "CommerceInvoice_organizationId_status_createdAt_idx"
   ON "CommerceInvoice"("organizationId", "status", "createdAt");
 ALTER TABLE "CommerceInvoice" ADD CONSTRAINT "CommerceInvoice_organizationId_fkey"
   FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "CommerceInvoice" ADD CONSTRAINT "CommerceInvoice_createdByUserId_fkey"
+  FOREIGN KEY ("createdByUserId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
