@@ -153,7 +153,7 @@ const linkStatus = el<HTMLDivElement>("linkStatus");
 const policyStatus = el<HTMLDivElement>("policyStatus");
 const paymentIntentsBox = el<HTMLDivElement>("paymentIntents");
 const savePolicyButton = el<HTMLButtonElement>("savePolicy");
-const refreshIntentsButton = el<HTMLButtonElement>("refreshIntents");\nconst policyStatus = el<HTMLDivElement>("policyStatus");\nconst paymentIntentsBox = el<HTMLDivElement>("paymentIntents");\nconst savePolicyButton = el<HTMLButtonElement>("savePolicy");\nconst refreshIntentsButton = el<HTMLButtonElement>("refreshIntents");
+const refreshIntentsButton = el<HTMLButtonElement>("refreshIntents");
 
 function setStep(index: number, state: "done" | "active" | "error", detail: string) {
   const names = ["Wallet identity", "Policy authorization", "Human signature", "Ledger verification"];
