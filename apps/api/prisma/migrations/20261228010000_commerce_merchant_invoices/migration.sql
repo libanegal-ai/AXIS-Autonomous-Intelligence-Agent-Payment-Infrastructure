@@ -34,8 +34,7 @@ CREATE TABLE "CommerceInvoice" (
   "createdByUserId" UUID NOT NULL,
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMP(3) NOT NULL,
-  CONSTRAINT "CommerceInvoice_pkey" PRIMARY KEY ("id"),
-  CONSTRAINT "CommerceInvoice_totalAmount_positive" CHECK ("totalAmount" > 0)
+  CONSTRAINT "CommerceInvoice_pkey" PRIMARY KEY ("id")
 );
 
 CREATE UNIQUE INDEX "CommerceInvoice_organizationId_invoiceNumber_key"
