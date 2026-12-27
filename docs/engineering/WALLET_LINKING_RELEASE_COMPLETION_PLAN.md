@@ -7,13 +7,15 @@
 
 ## Current verified baseline
 
+- Documentation refreshed on 27 December 2026. Latest observed PR #27 head after the refresh is `bdf844cc6c7bbbca0f056351e6f8a9c93fcca22d`; the latest comparison is 19 commits ahead and 0 behind the API base. The most recent successful demo build remains workflow `52119588953` on source-code head `4a90a2ee07138e6545078623e7464d770c86ccdd`; intervening changes were documentation-only. GitHub currently reports PR #27 as open, Draft and mergeable, but this is not release approval.
+
 - PR #23 is open and Draft. Its wallet-link service uses Stellar SDK SEP-53 `verifyMessage`, five-minute challenges, one-time challenge consumption, organization/user binding, transactional audit writes, and PostgreSQL-backed rate limiting.
-- PR #27 is the refreshed mobile candidate. Earlier mobile PRs #24 and #25 were superseded and closed; PR #26 remains open as a comparison candidate, while PR #27 is the preferred candidate. PR #27 adds WalletConnect v2, XSS-safe rendering, environment configuration and a demo-build workflow. The latest observed head `4a90a2ee07138e6545078623e7464d770c86ccdd` passed demo build workflow `52119588953` (27 December 2026); live desktop/mobile compatibility remains unverified.
-- PR #27 is based directly on API head `a19fea7039c33fe4edf8b2a41101ef96b674cbb0`; the latest GitHub comparison reports 16 commits ahead and 0 behind, with no divergence. Demo build workflow `52119588953` passed on current PR head `4a90a2ee07138e6545078623e7464d770c86ccdd`. This proves dependency installation and TypeScript/Vite production build only, not live wallet compatibility.
+- PR #27 is the refreshed mobile candidate. Earlier mobile PRs #24 and #25 were superseded and closed; PR #26 remains open as a comparison candidate, while PR #27 is the preferred candidate. PR #27 adds WalletConnect v2, XSS-safe rendering, environment configuration and a demo-build workflow. The latest source-code head `4a90a2ee07138e6545078623e7464d770c86ccdd` passed demo build workflow `52119588953`; subsequent commits updated documentation only (27 December 2026); live desktop/mobile compatibility remains unverified.
+- PR #27 is based directly on API head `a19fea7039c33fe4edf8b2a41101ef96b674cbb0`; the latest GitHub comparison reports 19 commits ahead and 0 behind, with no divergence. Demo build workflow `52119588953` passed on current PR head `4a90a2ee07138e6545078623e7464d770c86ccdd`. This proves dependency installation and TypeScript/Vite production build only, not live wallet compatibility.
 - **Real endpoint-to-PostgreSQL integration is verified on code commits:** workflow `52116205381` passed on `9aa6729e5aad003cfd2def53b5dd0ff6163bf4fc`; workflow `52117957662` passed on `3c2d91c7d7856b05c1ebb1d58d923d696b80d54c`; and workflow `52118054662` passed on `5485171903a656ae9420813e6d17e0a7dbeb233f`. Each successful run completed Prisma validation, isolated PostgreSQL migrations, rate-limit SQL verification, Prisma generation, API build, unit tests and the HTTP integration suite.
 - The latest PR #23 head observed during this review is `a19fea7039c33fe4edf8b2a41101ef96b674cbb0`. Its first workflow attempt `52118238306` was cancelled during container initialization before checkout; the job was rerun and completed successfully in the same run. All steps passed, including the PostgreSQL HTTP integration suite. This validates the latest observed PR #23 head.
 - The integration suite covers persisted challenge creation, real SEP-53 proof verification, wrong-key rejection, replay/concurrent verification, expiry, cross-organization access, PostgreSQL rate limiting, audit rollback on challenge creation/verification/revocation, and audit-chain integrity under concurrent events. Some negative-input and full concurrency edge cases in WP1/WP2 remain to be added; do not overstate the suite as covering every listed acceptance case.
-- The latest PR #27 demo build workflow `52119588953` passed on source head `4a90a2ee07138e6545078623e7464d770c86ccdd` (27 December 2026), after the WalletConnect optional `signerAddress` transaction-signing adjustment. Live wallet sessions remain unverified.
+- The latest PR #27 demo build workflow `52119588953` passed on source head `4a90a2ee07138e6545078623e7464d770c86ccdd`; later changes in this branch are documentation-only (27 December 2026), after the WalletConnect optional `signerAddress` transaction-signing adjustment. Live wallet sessions remain unverified.
 - Render reports the existing demo deployment for commit `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` as `live` at https://aion-x-demo.onrender.com. This deployment predates the latest API/mobile work and is not proof of current end-to-end compatibility.
 - No production database migration is authorized by this plan.
 
@@ -108,8 +110,8 @@ All findings must be triaged; critical/high findings must be fixed and retested 
 - [ ] Wrong-network and cancelled-session test record
 - [ ] Independent security review and remediation record
 - [ ] PR #23 merge commit and post-merge CI
-- [x] PR #27 demo TypeScript/Vite build on current head `4a90a2ee07138e6545078623e7464d770c86ccdd` — workflow `52119588953` passed
-- [x] PR #27 clean base comparison — ahead 16, behind 0, no divergence
+- [x] PR #27 demo TypeScript/Vite build on source head `4a90a2ee07138e6545078623e7464d770c86ccdd` — workflow `52119588953` passed; later branch commits changed documentation only
+- [x] PR #27 clean base comparison — ahead 19, behind 0, no divergence
 - [ ] PR #27 live device matrix and merge commit
 - [x] Render deployment commit SHA verified: `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` is reported live
 - [ ] Render deployment reviewed against the final approved PR #23 + refreshed PR #27 code state
