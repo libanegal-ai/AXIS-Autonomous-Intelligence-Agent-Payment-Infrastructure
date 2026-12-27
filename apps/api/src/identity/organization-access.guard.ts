@@ -2,6 +2,7 @@ import {
   CanActivate,
   ExecutionContext,
   ForbiddenException,
+  Inject,
   Injectable,
   UnauthorizedException,
 } from "@nestjs/common";
@@ -25,9 +26,9 @@ type RequestWithOrganization = {
 @Injectable()
 export class OrganizationAccessGuard implements CanActivate {
   constructor(
-    private readonly auth: AuthService,
-    private readonly prisma: PrismaService,
-    private readonly reflector: Reflector,
+    @Inject(AuthService) private readonly auth: AuthService,
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(Reflector) private readonly reflector: Reflector,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {

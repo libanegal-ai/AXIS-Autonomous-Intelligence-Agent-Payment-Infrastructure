@@ -103,10 +103,12 @@ model Membership {
   id             String         @id @default(uuid()) @db.Uuid
   organizationId String         @db.Uuid
   userId         String         @db.Uuid
-  role           MembershipRole @default(VIEWER)
-  createdAt      DateTime       @default(now())
-  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role                 MembershipRole @default(VIEWER)
+  createdAt            DateTime       @default(now())
+  organization         Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user                 User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  connectedWallets     ConnectedWallet[]
+  walletLinkChallenges WalletLinkChallenge[]
 
   @@unique([organizationId, userId])
   @@index([userId])
@@ -275,4 +277,65 @@ model MfaRecoveryCode {
   credential   MfaCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
 
   @@index([credentialId, usedAt])
+}
+
+enum ConnectedWalletStatus {
+  PENDING
+  VERIFIED
+  REVOKED
+}
+
+model ConnectedWallet {
+  id             String                @id @default(uuid()) @db.Uuid
+  organizationId String                @db.Uuid
+  userId         String                @db.Uuid
+  network        String
+  publicAddress  String
+  provider       String?
+  status         ConnectedWalletStatus @default(PENDING)
+  verifiedAt     DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  membership     Membership            @relation(fields: [organizationId, userId], references: [organizationId, userId], onDelete: Cascade)
+
+  @@unique([network, publicAddress])
+  @@index([organizationId, userId, status])
+}
+
+model WalletLinkChallenge {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  userId         String       @db.Uuid
+  network        String
+  publicAddress  String
+  challengeHash  String       @unique
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  membership     Membership   @relation(fields: [organizationId, userId], references: [organizationId, userId], onDelete: Cascade)
+
+  @@index([userId, organizationId, expiresAt])
+  @@index([network, publicAddress, expiresAt])
+}
+
+
+model WalletLinkRateLimit {
+  keyHash      String   @map("key_hash") @db.VarChar(64)
+  windowStart  DateTime @map("window_start") @db.Timestamptz(6)
+  requestCount Int      @default(0) @map("request_count")
+
+  @@id([keyHash, windowStart])
+  @@index([windowStart])
+  @@map("wallet_link_rate_limits")
+}
+
+model AuthLoginRateLimit {
+  bucketHash   String   @map("bucket_hash") @db.VarChar(64)
+  windowStart  DateTime @map("window_start") @db.Timestamptz(6)
+  attemptCount Int      @default(0) @map("attempt_count")
+
+  @@id([bucketHash, windowStart])
+  @@index([windowStart])
+  @@map("auth_login_rate_limits")
 }

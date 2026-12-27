@@ -1,4 +1,5 @@
-import { Injectable, UnauthorizedException } from "@nestjs/common";
+import { HttpException, HttpStatus, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
+import { createHash } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "./audit.service";
 import {
@@ -13,10 +14,81 @@ import {
 } from "./credential-security";
 
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const LOGIN_WINDOW_MS = 60_000;
+const LOGIN_IP_LIMIT = 120;
+const LOGIN_ACCOUNT_FAILURE_LIMIT = 10;
 
 @Injectable()
 export class AuthService {
-  constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(AuditService) private readonly audit: AuditService,
+  ) {}
+
+  private loginBucketHash(scope: "ip" | "account", value: string): string {
+    return createHash("sha256").update(`aion-x-login:${scope}:${value}`, "utf8").digest("hex");
+  }
+
+  private loginWindowStart(now = Date.now()): Date {
+    return new Date(Math.floor(now / LOGIN_WINDOW_MS) * LOGIN_WINDOW_MS);
+  }
+
+  private async readLoginBucket(keyHash: string, windowStart: Date): Promise<number> {
+    const rows = await this.prisma.$queryRawUnsafe<Array<{ attempt_count: number }>>(
+      `SELECT "attempt_count" FROM "auth_login_rate_limits"
+       WHERE "bucket_hash" = $1 AND "window_start" = $2`,
+      keyHash,
+      windowStart,
+    );
+    return Number(rows[0]?.attempt_count ?? 0);
+  }
+
+  private async incrementLoginBucket(keyHash: string, windowStart: Date): Promise<number> {
+    const rows = await this.prisma.$queryRawUnsafe<Array<{ attempt_count: number }>>(
+      `WITH cleanup AS (
+         DELETE FROM "auth_login_rate_limits"
+         WHERE "window_start" < CURRENT_TIMESTAMP - INTERVAL '24 hours'
+       )
+       INSERT INTO "auth_login_rate_limits" ("bucket_hash", "window_start", "attempt_count")
+       VALUES ($1, $2, 1)
+       ON CONFLICT ("bucket_hash", "window_start")
+       DO UPDATE SET "attempt_count" = "auth_login_rate_limits"."attempt_count" + 1
+       RETURNING "attempt_count"`,
+      keyHash,
+      windowStart,
+    );
+    return Number(rows[0]?.attempt_count ?? 0);
+  }
+
+  private async enforceLoginRateLimit(email: string, ipAddress: string | undefined): Promise<Date> {
+    const windowStart = this.loginWindowStart();
+    if (ipAddress && ipAddress.length <= 64) {
+      const ipCount = await this.incrementLoginBucket(this.loginBucketHash("ip", ipAddress), windowStart);
+      if (ipCount > LOGIN_IP_LIMIT) {
+        throw new HttpException("Too many login attempts. Please wait before trying again.", HttpStatus.TOO_MANY_REQUESTS);
+      }
+    }
+    const accountCount = await this.readLoginBucket(this.loginBucketHash("account", email), windowStart);
+    if (accountCount >= LOGIN_ACCOUNT_FAILURE_LIMIT) {
+      throw new HttpException("Too many login attempts for this account. Please wait before trying again.", HttpStatus.TOO_MANY_REQUESTS);
+    }
+    return windowStart;
+  }
+
+  private async recordFailedLogin(email: string, windowStart: Date): Promise<void> {
+    const count = await this.incrementLoginBucket(this.loginBucketHash("account", email), windowStart);
+    if (count > LOGIN_ACCOUNT_FAILURE_LIMIT) {
+      throw new HttpException("Too many login attempts for this account. Please wait before trying again.", HttpStatus.TOO_MANY_REQUESTS);
+    }
+  }
+
+  private async clearFailedLoginCount(email: string, windowStart: Date): Promise<void> {
+    await this.prisma.$executeRawUnsafe(
+      `DELETE FROM "auth_login_rate_limits" WHERE "bucket_hash" = $1 AND "window_start" = $2`,
+      this.loginBucketHash("account", email),
+      windowStart,
+    );
+  }
 
   async login(input: {
     email: string;
@@ -30,6 +102,7 @@ export class AuthService {
     if (!email || email.length > 254 || input.password.length > 1024) {
       throw new UnauthorizedException("Invalid email or password.");
     }
+    const loginWindow = await this.enforceLoginRateLimit(email, input.ipAddress);
 
     const user = await this.prisma.user.findUnique({
       where: { email },
@@ -41,6 +114,7 @@ export class AuthService {
       : false;
 
     if (!user || !passwordValid || user.status !== "ACTIVE") {
+      await this.recordFailedLogin(email, loginWindow);
       throw new UnauthorizedException("Invalid email or password.");
     }
 
@@ -60,9 +134,13 @@ export class AuthService {
           mfaValid = consumed.count === 1;
         }
       }
-      if (!mfaValid) throw new UnauthorizedException("Invalid email, password or MFA code.");
+      if (!mfaValid) {
+        await this.recordFailedLogin(email, loginWindow);
+        throw new UnauthorizedException("Invalid email, password or MFA code.");
+      }
     }
 
+    await this.clearFailedLoginCount(email, loginWindow);
     const accessToken = createOpaqueSecret(32);
     const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
     await this.prisma.authSession.create({
@@ -171,23 +249,44 @@ export class AuthService {
     return { enabled: true, recoveryCodes };
   }
 
-  async disableMfa(accessToken: string, password: string, code: string): Promise<{ disabled: true }> {
+  async disableMfa(accessToken: string, password: string, code?: string, recoveryCode?: string): Promise<{ disabled: true }> {
     const user = await this.authenticate(accessToken);
     const record = await this.prisma.user.findUnique({
       where: { id: user.id }, select: { passwordHash: true },
     });
     const credential = await this.prisma.mfaCredential.findUnique({ where: { userId: user.id } });
-    if (!record || !(await verifyPassword(password, record.passwordHash)) ||
-        !credential?.enabledAt || !verifyTotp(decryptMfaSecret(credential.encryptedSecret), code)) {
+    if (!record || !(await verifyPassword(password, record.passwordHash)) || !credential?.enabledAt ||
+        (Boolean(code) === Boolean(recoveryCode))) {
       throw new UnauthorizedException("Reauthentication failed.");
     }
-    await this.prisma.$transaction([
-      this.prisma.mfaCredential.delete({ where: { id: credential.id } }),
-      this.prisma.authSession.updateMany({
+
+    const normalizedRecoveryCode = recoveryCode?.trim().toUpperCase();
+    const totpValid = code
+      ? /^\d{6}$/u.test(code) && verifyTotp(decryptMfaSecret(credential.encryptedSecret), code)
+      : false;
+    if (code && !totpValid) throw new UnauthorizedException("Reauthentication failed.");
+    if (recoveryCode && !/^[A-F0-9]{32}$/u.test(normalizedRecoveryCode ?? "")) {
+      throw new UnauthorizedException("Reauthentication failed.");
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      if (normalizedRecoveryCode) {
+        const consumed = await tx.mfaRecoveryCode.updateMany({
+          where: {
+            credentialId: credential.id,
+            codeHash: hashOpaqueSecret(normalizedRecoveryCode),
+            usedAt: null,
+          },
+          data: { usedAt: new Date() },
+        });
+        if (consumed.count !== 1) throw new UnauthorizedException("Reauthentication failed.");
+      }
+      await tx.mfaCredential.delete({ where: { id: credential.id } });
+      await tx.authSession.updateMany({
         where: { userId: user.id, revokedAt: null },
         data: { revokedAt: new Date() },
-      }),
-    ]);
+      });
+    });
     await this.audit.recordForUserOrganizations(user.id, { action: "MFA_DISABLED", resourceType: "MFA_CREDENTIAL" });
     return { disabled: true };
   }
