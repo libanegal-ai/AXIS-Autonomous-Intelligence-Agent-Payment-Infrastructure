@@ -16,6 +16,13 @@
 9. Only after the API confirms durable recording does the browser broadcast that same signed envelope to Stellar Testnet. If the broadcast response is lost or ambiguous, the intent remains locked to the pre-recorded hash; the operator must reconcile that hash rather than create or sign a different payment.
 10. The API independently queries Stellar Testnet Horizon and confirms the transaction and payment operation match the approved intent. The UI displays the transaction hash and final ledger receipt.
 
+## 10 XLM Testnet demo preset
+
+- The demo form starts with a 10 XLM payment amount, a 10 XLM per-transaction cap and a 10 XLM daily cap. This is a Testnet demonstration preset, not a production recommendation.
+- If an organization already has a saved policy below either 10 XLM cap, the UI preserves the server-stored values. An organization OWNER or ADMIN must explicitly change both caps to at least 10 XLM and save the policy before a 10 XLM intent can be created.
+- The daily cap includes existing submitted, confirmed and still-active reserved intents. A 10 XLM request can therefore be blocked if other payments have already consumed part of the daily allowance.
+- The existing two-distinct-human-approval requirement remains unchanged. The wallet owner must review and sign the approved Testnet transaction explicitly.
+
 ## Security boundaries
 
 - AI agents and the AION X API never receive wallet private keys or seed phrases.
