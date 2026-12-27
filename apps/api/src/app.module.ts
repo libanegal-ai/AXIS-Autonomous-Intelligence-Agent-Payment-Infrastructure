@@ -7,9 +7,10 @@ import { PaymentsModule } from "./payments/payments.module";
 import { AgentsModule } from "./agents/agents.module";
 import { TreasuryModule } from "./treasury/treasury.module";
 import { SentinelModule } from "./sentinel/sentinel.module";
+import { IntelligenceModule } from "./intelligence/intelligence.module";
 
 @Module({
-  imports: [PrismaModule, AuthModule, WalletLinksModule, PaymentsModule, AgentsModule, TreasuryModule, SentinelModule],
+  imports: [PrismaModule, AuthModule, WalletLinksModule, PaymentsModule, AgentsModule, TreasuryModule, SentinelModule, IntelligenceModule],
   controllers: [HealthController],
 })
 export class AppModule {}
