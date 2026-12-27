@@ -1,16 +1,51 @@
 import { Asset, Horizon, Networks, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
-import { isConnected, requestAccess, signMessage, signTransaction } from "@stellar/varial-sdk";
+import { isConnected, requestAccess, signMessage as varialSignMessage, signTransaction } from "@stellar/varial-sdk";
 import "./style.css";
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const NETWORK_PASSPHRASE = Networks.TESTNET;
 const MAX_DEMO_AMOUNT = 1;
 const MAX_FEE_STROOPS = 10_000;
+const runtimeEnv = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env;
+const walletConnectProjectId = runtimeEnv.VITE_WALLETCONNECT_PROJECT_ID?.trim() ?? "";
+const isIPadOS = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+const isMobileBrowser = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || isIPadOS;
+let walletProvider: "varial-extension" | "wallet-kit" | null = null;
+let walletConnectKitInitialized = false;
+
+async function connectMobileWallet(): Promise<string> {
+  if (!walletConnectProjectId) {
+    throw new Error("Mobile wallet connection is not configured yet. Set VITE_WALLETCONNECT_PROJECT_ID for the demo, then reload.");
+  }
+  const [{ StellarWalletsKit }, { defaultModules }, { WalletConnectModule, WalletConnectTargetChain }] = await Promise.all([
+    import("@creit.tech/stellar-wallets-kit/sdk"),
+    import("@creit.tech/stellar-wallets-kit/modules/utils"),
+    import("@creit.tech/stellar-wallets-kit/modules/wallet-connect"),
+  ]);
+  if (!walletConnectKitInitialized) {
+    StellarWalletsKit.init({
+      modules: [...defaultModules(), new WalletConnectModule({
+        projectId: walletConnectProjectId,
+        metadata: {
+          name: "AION X",
+          description: "AION X wallet identity verification and user-approved Stellar Testnet payment demo.",
+          url: window.location.origin,
+          icons: [],
+        },
+        allowedChains: [WalletConnectTargetChain.TESTNET],
+      })],
+    });
+    StellarWalletsKit.setNetwork(Networks.TESTNET);
+    walletConnectKitInitialized = true;
+  }
+  const connected = await StellarWalletsKit.authModal();
+  walletProvider = "wallet-kit";
+  return connected.address;
+}
 
 type WalletState = { address: string } | null;
-type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string; apiReconciled?: boolean; apiReconciliationError?: string };
+type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string };
 type ApiOrganization = { id: string; name: string; slug: string; role: string };
-type ApiAuthorization = { id: string; status: string; expiresAt: string };
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("App root not found");
@@ -32,7 +67,7 @@ app.innerHTML = `
         <div class="panel-head"><div><div class="eyebrow">PAYMENT INTENT</div><h2>Agent request</h2></div><span class="step">01</span></div>
         <div class="agent-card"><div class="agent-icon">✳</div><div><b>Procurement Agent</b><small>Agent ID · AION-DEMO-001</small></div><span class="live-dot">DEMO</span></div>
         <div class="backend-box">
-          <div class="policy-title"><span>AION X POLICY API</span><span class="policy-state">OPTIONAL LIVE BACKEND</span></div>
+          <div class="policy-title"><span>AION X ACCOUNT & WALLET LINK</span><span class="policy-state">WALLET IDENTITY API</span></div>
           <label for="apiBase">API base URL</label>
           <input id="apiBase" value="http://localhost:3000/v1" spellcheck="false" />
           <div class="credentials-grid">
@@ -44,9 +79,7 @@ app.innerHTML = `
           <button id="connectApi" class="btn secondary">Authenticate with AION X API</button>
           <label for="organization">Organization</label>
           <select id="organization" disabled><option value="">Connect API first</option></select>
-          <label for="agentId">Active agent UUID</label>
-          <input id="agentId" spellcheck="false" placeholder="UUID of an ACTIVE agent" />
-          <div id="apiStatus" class="wallet-state">Not connected — local demo rules only</div>
+          <div id="apiStatus" class="wallet-state">Optional account API — not connected</div>
         </div>
         <label for="destination">Recipient Stellar address</label>
         <input id="destination" autocomplete="off" spellcheck="false" placeholder="G... destination public key" />
@@ -145,8 +178,6 @@ function showSuccess(payment: VerifiedPayment) {
   addRow("Amount", payment.amount + " XLM");
   addRow("Ledger", String(payment.ledger));
   addRow("Transaction hash", payment.hash, "code");
-  if (payment.apiReconciled) addRow("AION X backend", "EXECUTED · independently reconciled");
-  else if (payment.apiReconciliationError) addRow("AION X backend", "Ledger verified; API reconciliation pending");
 
   if (/^[0-9a-f]{64}$/iu.test(payment.hash)) {
     const explorer = document.createElement("a");
@@ -232,6 +263,42 @@ apiConnectButton.addEventListener("click", async () => {
   }
 });
 
+async function signWalletTransaction(xdr: string, address: string): Promise<{ signedTxXdr?: string; signerAddress?: string }> {
+  if (walletProvider === "wallet-kit") {
+    const { StellarWalletsKit } = await import("@creit.tech/stellar-wallets-kit/sdk");
+    const result = await StellarWalletsKit.signTransaction(xdr, {
+      address,
+      networkPassphrase: NETWORK_PASSPHRASE,
+    });
+    return { signedTxXdr: result.signedTxXdr, signerAddress: result.signerAddress };
+  }
+  const result = await signTransaction(xdr, { networkPassphrase: NETWORK_PASSPHRASE, address });
+  if (result.error) throw new Error(result.error.message);
+  return { signedTxXdr: result.signedTxXdr ?? undefined, signerAddress: result.signerAddress };
+}
+
+function signatureToBase64(signature: string | Uint8Array | null): string | undefined {
+  if (!signature) return undefined;
+  if (typeof signature === "string") return signature;
+  let binary = "";
+  for (const byte of signature) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+async function signWalletLinkMessage(message: string, address: string): Promise<{ signedMessage?: string; signerAddress?: string }> {
+  if (walletProvider === "wallet-kit") {
+    const { StellarWalletsKit } = await import("@creit.tech/stellar-wallets-kit/sdk");
+    const result = await StellarWalletsKit.signMessage(message, {
+      address,
+      networkPassphrase: NETWORK_PASSPHRASE,
+    });
+    return { signedMessage: result.signedMessage, signerAddress: result.signerAddress };
+  }
+  const result = await varialSignMessage(message, { address });
+  if (result.error) throw new Error(result.error.message);
+  return { signedMessage: signatureToBase64(result.signedMessage), signerAddress: result.signerAddress };
+}
+
 linkWalletButton.addEventListener("click", async () => {
   if (!apiToken || !wallet || linkWalletButton.disabled) return;
   linkWalletButton.disabled = true;
@@ -256,10 +323,9 @@ linkWalletButton.addEventListener("click", async () => {
     if (!challengeResponse.ok || !challenge.message) {
       throw new Error(challenge.messageError ?? "AION X could not create the wallet-link challenge.");
     }
-    linkStatus.textContent = "Review the account-link message and approve its signature in Varial. This does not move funds.";
-    const signed = await signMessage(challenge.message, { address: wallet.address });
-    if (signed.error) throw new Error(signed.error.message);
-    if (!signed.signedMessage || signed.signerAddress !== wallet.address) {
+    linkStatus.textContent = "Review the account-link message and approve its signature in your wallet. This does not move funds.";
+    const signed = await signWalletLinkMessage(challenge.message, wallet.address);
+    if (!signed.signedMessage || (signed.signerAddress && signed.signerAddress !== wallet.address)) {
       throw new Error("Wallet message signature identity mismatch.");
     }
     const verifyResponse = await fetch(base + "/wallet-links/verify", {
@@ -284,17 +350,23 @@ linkWalletButton.addEventListener("click", async () => {
 connectButton.addEventListener("click", async () => {
   connectButton.disabled = true;
   try {
-    const connected = await isConnected();
-    if (!connected.isConnected) throw new Error("Varial wallet not detected. Install the Stellar Varial wallet extension.");
-    const access = await requestAccess();
-    if (access.error) throw new Error(access.error.message);
-    if (!access.address || !StrKey.isValidEd25519PublicKey(access.address)) throw new Error("Wallet returned an invalid public address.");
-    const network = await server.loadAccount(access.address);
-    void network;
-    wallet = { address: access.address };
+    let address: string;
+    if (isMobileBrowser) {
+      address = await connectMobileWallet();
+    } else {
+      const connected = await isConnected();
+      if (!connected.isConnected) throw new Error("Varial wallet not detected. Install the Stellar Varial browser extension or connect from a mobile browser with WalletConnect enabled.");
+      const access = await requestAccess();
+      if (access.error) throw new Error(access.error.message);
+      address = access.address;
+      walletProvider = "varial-extension";
+    }
+    if (!address || !StrKey.isValidEd25519PublicKey(address)) throw new Error("Wallet returned an invalid public address.");
+    await server.loadAccount(address);
+    wallet = { address };
     linkWalletButton.disabled = !apiToken;
     linkStatus.textContent = apiToken ? "Ready to verify wallet ownership." : "Authenticate the AION X API to link this wallet to your account.";
-    walletLabel.textContent = `Connected · ${access.address.slice(0, 8)}…${access.address.slice(-6)} · Testnet`;
+    walletLabel.textContent = `Connected · ${address.slice(0, 8)}…${address.slice(-6)} · Testnet · ${walletProvider === "wallet-kit" ? "Stellar Wallets Kit" : "Varial"}`;
     walletLabel.classList.add("connected");
     executeButton.disabled = false;
     setStep(0, "done", "Wallet address confirmed against Stellar Testnet");
@@ -311,36 +383,12 @@ executeButton.addEventListener("click", async () => {
   executeButton.disabled = true;
   resultBox.classList.add("hidden");
   let currentStep = 1;
-  let apiAuthorizationId: string | null = null;
   try {
     const destination = el<HTMLInputElement>("destination").value.trim();
     const amountText = el<HTMLInputElement>("amount").value.trim();
     const { amount } = validateIntent(destination, amountText);
-    setStep(1, "active", apiToken ? "Requesting server-side policy authorization" : "Checking local demo policy constraints");
-    if (apiToken) {
-      const organizationId = organizationSelect.value;
-      const agentId = el<HTMLInputElement>("agentId").value.trim();
-      if (!organizationId || !apiOrganizations.some((org) => org.id === organizationId)) throw new Error("Select a valid organization.");
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(agentId)) throw new Error("Enter the UUID of an ACTIVE AION X agent.");
-      const base = apiBaseUrl();
-      const policyResponse = await fetch(base + "/organizations/current/payment-authorizations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationId },
-        body: JSON.stringify({
-          agentId, idempotencyKey: "aion-demo-" + crypto.randomUUID(),
-          amount, assetCode: "XLM", network: "stellar-testnet", recipient: destination, sourceAddress: wallet.address,
-        }),
-      });
-      const authorization = await policyResponse.json() as ApiAuthorization & { message?: string };
-      if (!policyResponse.ok) throw new Error(authorization.message ?? "AION X policy engine rejected the request.");
-      apiAuthorizationId = authorization.id;
-      if (authorization.status !== "AUTHORIZED") {
-        throw new Error("AION X authorization status: " + authorization.status + ". Obtain separate approval in the AION X API before retrying.");
-      }
-      setStep(1, "done", "AION X API authorized source wallet, recipient, amount and Testnet policy");
-    } else {
-      setStep(1, "done", "Local demo rules passed; no backend authorization was requested");
-    }
+    setStep(1, "active", "Checking local demo policy constraints");
+    setStep(1, "done", "Local browser-only Testnet demo rules passed; API authentication does not authorize payments");
 
     const fee = await server.fetchBaseFee();
     if (!Number.isFinite(fee) || fee > MAX_FEE_STROOPS) throw new Error("Network fee exceeds the demo policy ceiling.");
@@ -353,12 +401,10 @@ executeButton.addEventListener("click", async () => {
       .setTimeout(180)
       .build();
     const unsignedXdr = transaction.toXDR();
-    if (!apiToken) setStep(1, "done", "Amount, destination, fee and Testnet constraints passed locally");
     currentStep = 2;
     setStep(2, "active", "Waiting for explicit wallet approval");
-    const signed = await signTransaction(unsignedXdr, { networkPassphrase: NETWORK_PASSPHRASE, address: wallet.address });
-    if (signed.error) throw new Error(signed.error.message);
-    if (!signed.signedTxXdr || signed.signerAddress !== wallet.address) throw new Error("Wallet signature identity mismatch.");
+    const signed = await signWalletTransaction(unsignedXdr, wallet.address);
+    if (!signed.signedTxXdr || (signed.signerAddress && signed.signerAddress !== wallet.address)) throw new Error("Wallet signature identity mismatch.");
     setStep(2, "done", "Signed by the connected wallet; no secret key exposed");
     const signedTransaction = TransactionBuilder.fromXDR(signed.signedTxXdr, NETWORK_PASSPHRASE);
     if ("innerTransaction" in signedTransaction) throw new Error("Fee-bump envelopes are not permitted by the demo policy.");
@@ -398,23 +444,8 @@ executeButton.addEventListener("click", async () => {
       payment.asset_type !== "native"
     ) throw new Error("Independent ledger verification did not match the requested payment intent.");
     setStep(3, "done", "Horizon transaction and payment operation match the intent");
-    let apiReconciled = false;
-    let apiReconciliationError: string | undefined;
-    if (apiToken && apiAuthorizationId) {
-      try {
-        const reconciliationResponse = await fetch(apiBaseUrl() + "/organizations/current/payment-authorizations/" + encodeURIComponent(apiAuthorizationId) + "/verify-testnet", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationSelect.value },
-          body: JSON.stringify({ transactionHash: record.hash }),
-        });
-        const reconciliation = await reconciliationResponse.json() as { status?: string; message?: string };
-        if (!reconciliationResponse.ok || reconciliation.status !== "EXECUTED") throw new Error(reconciliation.message ?? "Backend did not confirm EXECUTED status.");
-        apiReconciled = true;
-      } catch (error) {
-        apiReconciliationError = error instanceof Error ? error.message : "Backend reconciliation failed.";
-      }
-    }
-    showSuccess({ hash: record.hash, ledger: record.ledger_attr, amount, destination, source: wallet.address, apiReconciled, apiReconciliationError });
+
+    showSuccess({ hash: record.hash, ledger: record.ledger_attr, amount, destination, source: wallet.address });
   } catch (error) {
     setStep(currentStep, "error", error instanceof Error ? error.message : "Execution stopped");
     showError(error instanceof Error ? error.message : "Payment flow failed. No success is claimed.");

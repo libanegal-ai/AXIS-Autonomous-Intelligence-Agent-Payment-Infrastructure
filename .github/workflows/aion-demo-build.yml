@@ -1,0 +1,33 @@
+name: AION X demo build
+
+on:
+  pull_request:
+    paths:
+      - "apps/demo/**"
+      - ".github/workflows/aion-demo-build.yml"
+  push:
+    branches:
+      - "feat/aion-x-walletconnect-mobile-refresh-v5"
+    paths:
+      - "apps/demo/**"
+      - ".github/workflows/aion-demo-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install demo dependencies
+        working-directory: apps/demo
+        run: npm install
+      - name: Build demo
+        working-directory: apps/demo
+        run: npm run build
