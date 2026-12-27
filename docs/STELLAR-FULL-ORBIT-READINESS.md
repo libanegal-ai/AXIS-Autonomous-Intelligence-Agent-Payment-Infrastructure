@@ -158,3 +158,23 @@ The following findings are based on the current contents and recorded CI evidenc
 4. Only after these gates pass, prepare a coordinated release and separately approve Render deployment. Do not touch the production database during these steps.
 
 **Deployment reality:** the currently deployed demo/API were previously observed on different branches/versions. These candidate branches are not automatically live. Do not claim the public demo exercises the latest wallet-link API until the deployed services are deliberately aligned and re-tested.
+
+
+## Revalidation of candidate PR heads — 27 December 2026
+
+A fresh GitHub metadata and workflow lookup was performed after the prior review.
+
+| PR | Current head | Base | Current-head workflow evidence | Current state |
+|---|---|---|---|---|
+| #23 wallet-link API | `49aa009c19b87d35abf5540529b6b88c8f41a47a` | `main` | No workflow runs returned for this exact head | Draft; GitHub reports not mergeable |
+| #29 Prisma audit candidate | `2d4ccf111d1dda8c4be6890ccbd332d004a439ca` | wallet-link API head `14012b6b85eeb7299c1bee4c410f5241a4962d29` | Identity and PostgreSQL integration workflows both SUCCESS on exact head | Draft; mergeable |
+| #30 WalletConnect demo | `872d053e03886c663f06a3d6b5b6dd4c5248a060` | wallet-link API commit `af23e6816c13517644103040691273175f65716e` | Demo build SUCCESS on exact head | Draft; mergeable |
+
+Important interpretation:
+
+- PR #23's description records earlier successful PostgreSQL integration and identity workflows on specific earlier code commits, but no workflow run was returned for its current head. Treat the current head as requiring fresh CI, not as currently green.
+- PR #29's exact-head CI success validates its dependency experiment on its own base. It does not independently validate the entire API branch current head unless the base relationship is confirmed and the relevant code is unchanged.
+- PR #30's exact-head success proves the demo production build only. Its base is an earlier API branch commit than the current API base identified in PR #29; rebase/port and rerun the build after the API base is accepted.
+- PR #23 currently reports `mergeable: false`; inspect and resolve the conflict before any merge attempt.
+
+The prior integration sequence is therefore updated: first resolve and freshly validate PR #23; then rebase/revalidate PR #29 on the accepted API commit; then rebase/revalidate PR #30 on that same accepted API base and complete live wallet tests. No merge, deployment or production database action is authorized by this readiness document.
