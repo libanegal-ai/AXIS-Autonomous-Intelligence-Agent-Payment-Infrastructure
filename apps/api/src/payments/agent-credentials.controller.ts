@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Controller, Delete, Get, Inject, Param, Post, Req, SetMetadata, UseGuards,
+  BadRequestException, Body, Controller, Delete, Get, Inject, Param, Post, Req, SetMetadata, UseGuards,
 } from "@nestjs/common";
 import { OrganizationAccessGuard, MINIMUM_ROLE_KEY } from "../identity/organization-access.guard";
 import { AgentCredentialsService } from "./agent-credentials.service";
@@ -13,7 +13,7 @@ export class AgentCredentialsController {
   constructor(@Inject(AgentCredentialsService) private readonly credentials: AgentCredentialsService) {}
 
   @Post()
-  issue(@Req() req: OrgRequest, @Param("agentId") agentId: string, body: Record<string, unknown>) {
+  issue(@Req() req: OrgRequest, @Param("agentId") agentId: string, @Body() body: Record<string, unknown>) {
     if (typeof body?.label !== "string" ||
         (body.expiresInDays !== undefined && typeof body.expiresInDays !== "number")) {
       throw new BadRequestException("A label and optional numeric expiresInDays are required.");
