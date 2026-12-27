@@ -6,6 +6,8 @@ on:
       - integration/aion-x-walletconnect-mobile
     paths:
       - ".github/workflows/aion-lockfile-reproducibility.yml"
+      - "apps/api/**"
+      - "apps/demo/**"
 
 permissions:
   contents: write
