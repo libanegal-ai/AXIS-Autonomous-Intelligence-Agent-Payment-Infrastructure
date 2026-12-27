@@ -1,272 +1,148 @@
-# AION X — Full Orbit Judging Readiness & Evidence Register
+# AION X — Full Orbit Judge Readiness
 
-**Prepared:** 2026-12-27  
-**Current candidate commit:** `f573ba70d70a9cf941452f96a3ea95cefa0cc874`  
+**Updated:** 2026-12-28  
+**Verified candidate:** `017dcb0b708821111e1c8c36fc916f5e8ca82994`  
 **Repository:** `libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure`  
 **Owner:** Axis Ledger Lab Ltd  
-**Purpose:** Map the current, verifiable implementation to the four published judging criteria. This is an evidence register and execution plan, not a claim of a perfect score or completed external validation.
+**Status:** Implemented candidate; live demonstration and external validation gates remain open.
 
-## 1. Executive status
+## 1. Executive assessment
 
-**Current status: strong implementation candidate; not a 100/100 verified submission yet.**
+AION X provides a constrained agent-to-payment workflow on Stellar Testnet. Agent identity and short-lived, least-privilege credentials are organization-scoped. Agents can create payment intents only. Existing payment policy, distinct human approval, wallet-owner signing, Stellar submission and independent Horizon reconciliation remain separate controls.
 
-The current candidate includes organization-scoped agent creation, listing, activation, pause and irreversible revocation; one-time credential issuance, metadata listing and revocation; and an agent-authenticated payment-intent action in the browser demo. Agent requests enter the existing human approval queue. The end-to-end wallet flow remains human-approved and wallet-owner-signed. Exact-head CI for the current candidate is running; earlier full validation passed on the immediately preceding candidate `b0d925d4500a671c4183b258e4c067b859622774`.
+The current GitHub candidate has three successful exact-head GitHub Actions workflows:
 
-The following must not be represented as completed until evidence is attached:
+| Workflow | Run ID | Result |
+|---|---:|---|
+| AION X API identity checks | 52171925225 | SUCCESS |
+| AION X demo build | 52171925149 | SUCCESS |
+| AION X Validation | 52171925187 | SUCCESS |
 
-- Live desktop and mobile wallet compatibility testing.
-- A completed customer discovery programme or customer-backed pilot.
-- An independent security review and retest.
-- A merged, clean release candidate with a repeatable judge walkthrough.
+The validation workflow includes Prisma validation/client generation, isolated CI migrations, schema-diff verification, API build/typecheck, identity and wallet-link unit tests, payment unit and PostgreSQL integration tests, wallet-link PostgreSQL integration tests, and an isolated staging Docker image build.
 
-No Mainnet, real-money, custody, autonomous signing, security certification or regulatory approval is claimed.
+These are CI results on the exact SHA above. They do not prove live device compatibility, an independently witnessed end-to-end payment, customer demand, or an independent security review.
 
-## 2. Judging scorecard — evidence, not promises
+## 2. Current implementation evidence
 
-The published rubric totals 100 points: Working Product 30, Innovation 25, Market Fit 25, Code Quality 20. Any score estimate is provisional; only the judges assign the official score.
+### Agent identity and credentials
 
-| Criterion | Maximum | Evidence currently available | Evidence still required |
-|---|---:|---|---|
-| Working Product | 30 | API-backed payment governance; agent-scoped credentials; agent-originated intent endpoint; CI and PostgreSQL integration tests; Testnet wallet-signing and Horizon reconciliation flow documented | Demonstrate one clean-clone, end-to-end agent-originated request through policy, separate human approval, wallet signature, Stellar Testnet submission and independent verification; live desktop/mobile wallet matrix |
-| Innovation | 25 | Agent identity bound to organization and agent; one-time secret display; hashed credential storage; fixed least-privilege scope; revocation, expiry and rate limiting; agent cannot approve or sign | A judge-observable walkthrough showing the differentiated control boundary and a clear comparison with ordinary wallet/API integrations |
-| Market Fit | 25 | Target users, problem hypothesis, proposed pilot scopes, discovery questions and unvalidated pricing hypotheses documented in the market-fit plan | Real interviews with permissioned notes; at least one real pilot or usability trial; measured outcomes; evidence of repeat use or willingness to pay |
-| Code Quality | 20 | TypeScript/NestJS/Prisma implementation; migrations; isolated PostgreSQL integration coverage; API build/typecheck and Docker validation in CI | Independent security report with exact SHA; resolve and retest release-blocking findings; clean PR dependency/release history; reproducible clean-clone test |
+- Organization-scoped agent creation and listing.
+- New agents start PAUSED.
+- OWNER/ADMIN can activate, pause or permanently revoke agents.
+- One-time credential issuance; metadata-only listing and credential revocation.
+- Fixed least-privilege scope: `payments:intents:create`.
+- Credential token is hashed at rest and displayed once.
+- Credentials are bound to one organization and agent, expire, are rate-limited, and are rejected for paused/revoked agents.
+- Agent lifecycle and credential events are written to the organization audit hash chain.
+- Browser UI keeps the newly issued token in page memory only.
 
-### Current CI evidence
+### Payment governance
+
+- Agent credential can submit a payment intent only.
+- The sponsor/requester is attributed to the intent and cannot approve their own request.
+- A separate authorized human must approve.
+- The wallet owner explicitly signs in the wallet; AION X does not receive the private key.
+- Submission and Horizon reconciliation remain separate from agent authentication.
+- Test environment is Stellar Testnet with native XLM.
 
-For prior candidate SHA `b0d925d4500a671c4183b258e4c067b859622774`:
+### Verified Testnet evidence boundary
 
-- GitHub Actions run `52170166343` — **AION X Validation: success**.
-- GitHub Actions run `52170166658` — **AION X API identity checks: success**.
+The repository records successful human-wallet-signed Testnet payments and transaction hashes. Those transactions must not be described as autonomous agent-executed payments unless the exact transaction is linked to the AION X agent intent, policy decision, distinct approval, wallet signature, hash reservation and reconciliation evidence. The six-transaction evidence register includes five known amounts totalling 32 XLM and one amount not supplied; the reported seventh transfer and 73 XLM balance difference remain unreconciled in the reviewed record.
 
-The recorded checks include Prisma schema validation/client generation, isolated PostgreSQL migrations and schema diff, API build/typecheck, identity and wallet-link tests, payment tests including agent-credential PostgreSQL integration coverage, wallet-link PostgreSQL integration tests, and an isolated staging API Docker image build. These checks passed on `b0d925d...`; they do not yet include the later agent lifecycle test expansion and documentation updates in the current SHA.
+## 3. Current PR and release status
 
-These results apply only to the exact commit above and the checks actually executed. They are not a live device test, external penetration test, independent security review, or production deployment.
+- PR #44: open, ready for review; consolidated Testnet evidence.
+- PR #45: open, draft; judge guide and market-fit validation plan.
+- PR #46: open, ready for review; agent identity, credentials and runtime. It is stacked on PR #45.
+- Review/dependency order remains #44 → #45 → #46. Do not merge the child before its base is resolved and the final combined diff is reviewed.
+- No merge, production deployment, Mainnet use or custody change is included in this readiness update.
 
-## 3. Working Product — required judge walkthrough
+## 4. Rubric-aligned score target
 
-### Intended demonstrable lifecycle
+The official rubric has four criteria: Working Product (30), Innovation (25), Market Fit (25), and Code Quality (20). The target below is a stretch acceptance target, not a current score or guaranteed judge result.
 
-1. An organization OWNER/ADMIN creates or selects an active agent.
-2. OWNER/ADMIN issues a credential for that agent. The token is shown once; only its hash is persisted.
-3. The agent authenticates with its bearer credential and organization context.
-4. The agent submits a payment intent for its bound agent identity.
-5. The API checks credential status, expiry, organization/agent binding, rate limit, agent status, sponsor status/membership, payment policy, amount limits and idempotency.
-6. A different authorized human reviews and approves the request. The sponsoring requester cannot approve their own request.
-7. The linked wallet owner reviews the exact Stellar Testnet transaction and signs locally.
-8. The application reserves the exact signed transaction hash before broadcast.
-9. The signed transaction is submitted to Stellar Testnet.
-10. The API independently checks the transaction and matching payment operation through Horizon before marking it confirmed.
-11. The audit record and transaction hash are shown to the judge.
+| Criterion | Target | Evidence required to justify target |
+|---|---:|---|
+| Working Product | 29/30 | Clean-clone run; one witnessed agent-originated Testnet payment from intent through policy, distinct approval, wallet signing, submission and Horizon reconciliation; negative-path tests; desktop and mobile wallet evidence |
+| Innovation | 24/25 | Judge-visible demonstration of agent identity, narrowly scoped credentials, sponsor attribution, approval separation, revocation and independent settlement verification; clear comparison with ordinary wallet/API integrations |
+| Market Fit | 25/25 | Genuine target-user interviews, observed usability/pilot session, documented objections and measurable outcomes, and evidence of repeat-use or willingness to enter a paid evaluation |
+| Code Quality | 20/20 | Exact-head CI green; reproducible clean-clone run; final PR review; independent security review; no unresolved Critical/High findings; remediation and retest evidence |
+| **Stretch target** | **98/100** | **All evidence above independently reviewable by judges** |
 
-### Important implementation boundary
+A score of 98 cannot be claimed from source code or CI alone. Market-fit points require actual user evidence; external-security points require an actual independent review; Working Product points require a witnessed live flow. Never fabricate interview notes, pilot outcomes, reviewer findings, wallet test results or endorsements.
 
-The browser demo now exposes agent provisioning, activation/pause/revocation, one-time credential issuance, credential metadata/revocation, and an agent-originated runtime request. The API response returns the secret once alongside credential metadata; the UI holds it in page memory only. A live clean-clone walkthrough is still required before this UI flow can be marked demonstrated.
+## 5. Mandatory judge walkthrough
 
-### Working Product acceptance evidence
+Record the exact commit SHA, UTC timestamp and sanitized evidence for each step:
 
-Attach all of the following before marking this criterion fully complete:
+1. Clone the public repository and follow README setup instructions from a clean environment.
+2. Start the API and demo against a dedicated disposable PostgreSQL database.
+3. Sign in as OWNER/ADMIN and create an agent; confirm its initial PAUSED state.
+4. Activate the agent and issue a credential; capture the one-time display without exposing it publicly.
+5. Confirm credential metadata listing never returns the secret.
+6. Submit an agent-originated payment intent using the credential.
+7. Demonstrate wrong-organization, wrong-agent, paused-agent, revoked-token, expired-token and rate-limit rejection.
+8. Demonstrate a policy-blocked or over-limit request.
+9. Confirm the sponsor/requester cannot approve the same intent.
+10. Approve using a different authorized human.
+11. Have the wallet owner inspect and sign the exact approved transaction locally.
+12. Submit to Stellar Testnet and independently verify the matching transaction and payment operation through Horizon.
+13. Confirm the internal record is reconciled only after authoritative network verification.
+14. Demonstrate credential revocation and verify subsequent requests are rejected.
 
-- [ ] Clean clone instructions pass on a new machine/environment.
-- [ ] Dedicated disposable PostgreSQL database is used; no unrelated project database is reused.
-- [ ] API and demo build from the same exact commit SHA.
-- [ ] Live judge walkthrough: OWNER/ADMIN issues an agent credential; token appears once and is not returned by list endpoint.
-- [ ] Agent credential can create an intent only for its bound organization and agent.
-- [ ] Expired, revoked, paused-agent, wrong-organization and rate-limited credentials are rejected.
-- [ ] Payment policy blocks an over-limit request.
-- [ ] Sponsor/requester cannot approve; a separate eligible human can approve.
-- [ ] Wallet owner signs the exact approved transaction; no secret key reaches AION X.
-- [ ] Desktop wallet test passes with sanitized evidence.
-- [ ] Mobile wallet test passes, including deep-link return-to-app and resume.
-- [ ] Horizon independently confirms the exact transaction and payment operation.
-- [ ] A rejected signature, mismatch, failed transaction or duplicate callback never appears as confirmed.
+A successful Testnet transaction alone is not proof that the entire governed AION X path worked. Link the agent ID, intent ID, approval records, transaction hash and reconciliation record.
 
-## 4. Innovation — judge-facing explanation
+## 6. Market validation required
 
-AION X is not claiming that agent payments or Stellar wallets are individually new. Its proposed distinction is a governed authorization chain around agent-originated payment requests:
+Target segments:
+- Developers building tool-using or commerce AI agents.
+- Fintech/payment orchestration teams.
+- Treasury and operations teams managing approvals, limits and reconciliation.
+- Wallet and developer-platform teams integrating Stellar.
 
-**Agent identity → narrow credential → policy decision → distinct human approval → wallet-owner signature → Stellar settlement → independent verification.**
+Minimum evidence pack:
+- Five or more real discovery interviews, with consent and permissioned notes.
+- At least one observed prototype usability session or pilot.
+- Actual workflow pain, current workaround, objections and security requirements.
+- Measured outcomes: setup time, successful governed-payment rate, policy-block accuracy, approval time, reconciliation match rate, duplicate prevention and repeat usage.
+- Evidence of willingness to test further or pay; interest is not revenue.
+- A documented decision based on positive and negative findings.
 
-The agent credential is not a wallet key. It cannot approve, sign, broadcast, reconcile or access human-session routes. The sponsoring human is attributable, and a separate authorized human must approve. The wallet owner remains the signing authority.
+No customer logos, quotes, pilot claims, commitments or revenue may be invented.
 
-For the live demo, show the positive path and at least three negative paths: wrong organization/agent, revoked credential, and requester self-approval. Explain precisely which actions the agent cannot perform.
+## 7. Independent security review
 
-## 5. Market Fit — real-world validation protocol
+The four external reviewers identified by the project owner must review the same exact candidate SHA or explicitly record the SHA they reviewed. The report should cover authentication/MFA, authorization and tenant isolation, credential lifecycle, replay/rate limits, payment policy, approval separation, wallet domain/challenge binding, transaction integrity, Stellar/Horizon failure modes, audit integrity, secrets, dependencies and deployment configuration.
 
-Market-fit documents and pricing hypotheses are not evidence of customer demand. Do not create fictional interview notes, customer logos, pilot results, endorsements, commitments or revenue.
+Required outputs:
+- Reviewer identity/independence and review date.
+- Exact commit SHA and scope/exclusions.
+- Findings with severity, impact and reproduction steps.
+- Remediation commit references.
+- Retest evidence and final PASS / CONDITIONAL PASS / FAIL recommendation.
 
-### Priority interview segments
+No unresolved Critical or High finding may pass the release gate. Do not describe the project as audited or certified before the report exists.
 
-- AI agent infrastructure developers building tool-using or commerce agents.
-- Fintech/payment orchestration teams exploring machine-to-machine payments.
-- Treasury/operations teams responsible for approvals, limits and reconciliation.
-- Wallet or developer-platform teams supporting Stellar integrations.
+## 8. Final acceptance checklist
 
-### Minimum discovery record
+- [ ] PR stack reviewed and merged in dependency order by authorized maintainers.
+- [ ] Final combined diff independently reviewed.
+- [x] Exact candidate SHA has green demo, identity and full validation workflows.
+- [ ] Clean-clone run completed by someone other than the implementer.
+- [ ] Live agent-originated payment completed and independently witnessed end-to-end.
+- [ ] Desktop wallet compatibility evidence recorded.
+- [ ] Mobile wallet compatibility and return-to-app evidence recorded.
+- [ ] Five genuine user interviews documented.
+- [ ] At least one real usability session or pilot measured.
+- [ ] Independent security review completed on a named SHA.
+- [ ] Critical/High findings remediated and retested.
+- [ ] Final judge submission points to the exact repository SHA, run instructions and verifiable Testnet evidence.
 
-For every actual interview, record:
-
-- Interview ID and date/time (UTC).
-- Organization and participant role, only with permission.
-- Consent to take notes and separate consent to quote or publish.
-- Current workflow and actual pain point in the participant's own words.
-- Frequency and consequence of the problem.
-- Existing solution/workaround and its cost.
-- AION X workflow shown and features actually tested.
-- Objections, security requirements and missing integrations.
-- Whether a follow-up or pilot was agreed.
-- Evidence reference and reviewer.
-
-Do not store personal or confidential information that is not needed. Redact identifying details unless the participant explicitly consents to attribution.
-
-### Interview questions
-
-1. Do your AI agents currently need to initiate payments or financial actions? Give a recent real example.
-2. How are agent identity, spending limits and payment approvals controlled today?
-3. Which failure would be most costly: unauthorized spend, duplicate payment, wrong recipient, lost audit trail or failed reconciliation?
-4. Who must approve a payment, and must that approver be different from the agent sponsor?
-5. Which wallet/network and API standards are already used?
-6. What evidence must be retained for audit or compliance?
-7. What would prevent adoption of an external policy and verification layer?
-8. Would you test a Testnet prototype? What exact workflow should it demonstrate?
-9. What measurable result would justify a paid pilot?
-10. Who owns the budget and procurement decision?
-
-### Pilot protocol
-
-A pilot is not complete merely because a participant agrees to try the product. Record the actual test, dates, environment, participants, test cases, failures and measured outcomes.
-
-Suggested first pilot: one developer or operations team, one organization, two distinct human approvers, one disposable Stellar Testnet wallet, one native-XLM payment, and explicit policy limits.
-
-Suggested measures:
-
-- Time to first successful governed payment.
-- Correct policy block rate for intentionally invalid/over-limit requests.
-- Approval completion rate and median approval time.
-- Percentage of submitted transactions reconciled to the exact approved intent.
-- Duplicate submission count.
-- Setup/integration time.
-- Repeat usage after the first session.
-- Whether the participant requests a follow-up or paid evaluation.
-
-### Market-fit evidence checklist
-
-- [ ] Five or more genuine discovery interviews completed and documented (target, not yet claimed).
-- [ ] At least one real prototype usability session or pilot completed.
-- [ ] Findings include objections and negative feedback, not only positive comments.
-- [ ] Participant permission for any quote, logo or attribution is recorded.
-- [ ] Pilot metrics are calculated from actual observed sessions.
-- [ ] Pricing willingness is recorded as a participant response, not treated as revenue.
-- [ ] A clear decision is documented: continue, change segment, change product or stop.
-
-## 6. Code Quality — independent review and release hygiene
-
-### Current code-quality evidence
-
-The candidate contains organization/agent-bound credentials, hashed token persistence, one-time token display, expiry, revocation, a fixed `payments:intents:create` scope, PostgreSQL-backed rate limiting, sponsor revalidation, agent status checks, audit events and integration coverage.
-
-### Independent security review
-
-The reviewer must be independent of the implementation. The review must identify the exact commit SHA and include:
-
-- Authentication, session and MFA boundaries.
-- Authorization, tenant isolation and IDOR.
-- Credential issuance, storage, expiry, revocation and replay.
-- Payment policy, concurrent requests, idempotency and approval separation.
-- Wallet challenge/domain binding, transaction integrity and key handling.
-- Stellar/Horizon failure modes and reconciliation.
-- Audit integrity, logs, secrets, dependencies and deployment configuration.
-
-Required deliverables: signed report, findings register with severity and reproduction details, remediation evidence, retest results, exclusions and a final PASS / CONDITIONAL PASS / FAIL recommendation.
-
-**No unresolved Critical or High finding may pass the release gate.** Do not call the product audited or independently assured until the report exists and supports that claim.
-
-### Pull request and release hygiene
-
-- PR #45 (`docs: prepare AION X Full Orbit judge guide`) is still Draft and unmerged.
-- PR #46 (`feat: add governed agent identity and payment credentials`) is open and unmerged; it is stacked on PR #45.
-- Do not merge a child PR before its base/dependency is resolved and the final diff is reviewed.
-- Review stale/superseded open PRs individually; do not mass-close or merge them without checking their unique changes.
-- Re-run CI on the final release candidate SHA.
-- Run a clean-clone build and judge walkthrough.
-- Tag the exact candidate only after all mandatory gates pass.
-
-### Release checklist
-
-- [ ] PR dependencies reviewed and resolved.
-- [ ] Final PR diff reviewed by a maintainer other than the author where possible.
-- [ ] All required CI checks green on the exact final SHA.
-- [ ] Clean-clone setup/build/demo completed.
-- [ ] Real-device wallet matrix completed.
-- [ ] Independent security review completed and release-blocking findings retested.
-- [ ] Staging isolation and rollback evidence recorded.
-- [ ] Final release decision names approver, SHA, environment and scope.
-- [ ] No production/Mainnet action occurs without separate explicit authorization.
-
-## 7. External evidence templates
-
-### Device test record
-
-```text
-Test ID:
-Date/time UTC:
-Tester:
-Witness:
-Commit SHA:
-Device / OS:
-Browser:
-Wallet and version:
-App/API environment:
-Test case:
-Expected result:
-Actual result:
-PASS / FAIL / BLOCKED / NOT SUPPORTED:
-Sanitized screenshot/video reference:
-Defect ID:
-Retest result/date:
-```
-
-Never record seed phrases, private keys, recovery codes, pairing secrets, bearer tokens or unredacted authorization headers.
-
-### Customer interview record
-
-```text
-Interview ID:
-Date/time UTC:
-Organization/segment:
-Participant role (permissioned):
-Consent to notes: YES / NO
-Consent to quote/attribute: YES / NO
-Problem described:
-Current workaround:
-Observed cost/frequency:
-AION X workflow shown:
-Participant reaction:
-Objections / missing requirements:
-Pilot or follow-up agreed:
-Evidence reference:
-```
-
-### Security finding record
-
-```text
-Finding ID:
-Reviewer:
-Review date:
-Exact commit SHA:
-Affected component:
-Severity:
-Description and impact:
-Reproduction steps:
-Recommended remediation:
-Owner:
-Fix commit:
-Retest evidence:
-Status:
-```
-
-## 8. Submission integrity
-
-The hackathon rubric explicitly states that only work completed during the hackathon is scored and that unconfirmable claims count as not done. Keep commit history, exact-SHA CI results, demo evidence and external validation records. Do not backdate work, fabricate users, interviews, pilots, security reviews, usage, revenue or endorsements, or claim a capability that cannot be demonstrated.
-
-**Final status:** This document prepares the evidence process. It does not itself complete the external tests, customer validation, security review, merge or release gates. A 100/100 score cannot be guaranteed; the goal is to make every claimed capability directly reproducible and independently confirmable.
+## 9. Security and scope boundary
+
+AION X remains a Testnet demonstration. Agent credentials cannot approve, sign, broadcast, reconcile, link wallets or access private keys. No Mainnet, real-money custody, autonomous signing, production readiness, regulatory approval or security certification is claimed. Any such expansion requires a separate explicit decision and appropriate engineering, legal and security validation.
+
+
+## Execution pack
+
+See [FULL-ORBIT-98-EXECUTION-PACK.md](FULL-ORBIT-98-EXECUTION-PACK.md) for the operational evidence checklist and evidence ledger.
