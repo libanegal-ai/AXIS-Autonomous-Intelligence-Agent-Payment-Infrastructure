@@ -85,6 +85,7 @@ model Organization {
   auditChainHead AuditChainHead?
   paymentPolicies PaymentPolicy[]
   paymentIntents PaymentIntent[]
+  agentCredentials AgentCredential[]
 }
 
 model User {
@@ -101,6 +102,7 @@ model User {
   mfaCredential MfaCredential?
   paymentRequests PaymentIntent[] @relation("PaymentRequester")
   paymentApprovals PaymentApproval[]
+  issuedAgentCredentials AgentCredential[]
 }
 
 model Membership {
@@ -132,6 +134,7 @@ model Agent {
   permissions    AgentPermission[]
   auditEvents    AuditEvent[]
   paymentIntents PaymentIntent[]
+  credentials    AgentCredential[]
 
   @@index([organizationId, status])
 }
@@ -282,6 +285,40 @@ model MfaRecoveryCode {
   credential   MfaCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
 
   @@index([credentialId, usedAt])
+}
+
+
+model AgentCredential {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  agentId        String   @db.Uuid
+  createdByUserId String  @db.Uuid
+  label          String
+  tokenPrefix    String
+  tokenHash      String   @unique
+  scopes         String[] @default(["payments:intents:create"])
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  lastUsedAt     DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  agent          Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  createdBy      User @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  rateLimits     AgentCredentialRateLimit[]
+
+  @@index([organizationId, agentId, revokedAt])
+  @@index([expiresAt])
+}
+
+model AgentCredentialRateLimit {
+  credentialId String   @db.Uuid
+  windowStart  DateTime @db.Timestamptz(6)
+  requestCount Int      @default(0)
+  credential   AgentCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+
+  @@id([credentialId, windowStart])
+  @@index([windowStart])
 }
 
 enum ConnectedWalletStatus {

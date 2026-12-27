@@ -41,7 +41,7 @@ The `AION X Validation` GitHub Actions workflow provisions an ephemeral PostgreS
 3. Applies checked-in migrations to the isolated CI database.
 4. Compares the migrated database schema with the Prisma data model.
 5. Builds and type-checks the NestJS API.
-6. Runs identity, wallet-link, and payment unit/integration tests.
+6. Runs identity, wallet-link, payment, and agent-credential lifecycle unit/integration tests. The payment test glob includes `agent-credentials.postgres.integration.ts`, which exercises one-time credential issuance, organization/agent binding, rate limiting, revocation, audit integrity, and human-only payment approval.
 7. Builds the isolated API Docker image.
 
 A green workflow is evidence that these automated checks passed for that exact commit. It is not a substitute for live wallet compatibility testing, an independent security review, or production release approval.

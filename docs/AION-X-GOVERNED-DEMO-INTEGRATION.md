@@ -48,3 +48,41 @@
 - The API must already be deployed in a separate isolated Testnet environment with the required schema. Do not point this demo at production or another project’s database.
 - This implementation candidate does not change deployment settings, databases, existing Render services or production infrastructure.
 - CI passing does not constitute a real-device test or independent security review.
+
+## Agent-originated intent API (candidate branch)
+
+The API candidate now also supports a narrow agent-originated request path. This is separate from the browser demo, which remains operator-triggered.
+
+1. An OWNER/ADMIN issues a credential for an ACTIVE agent using `POST /v1/agents/{agentId}/credentials`.
+2. The issuing response displays the opaque `aiox_agent_` bearer token once. Store it in a secret manager; the database stores only its SHA-256 hash.
+3. The agent calls `POST /v1/agent-runtime/agents/{agentId}/payment-intents` with `Authorization: Bearer <agent-token>` and `X-Organization-Id: <organization-uuid>`.
+4. The runtime guard checks token validity, expiry, revocation, organization binding, agent binding, active agent state and sponsor membership.
+5. The payment service creates an intent under the sponsor identity and records the agent attribution. Organization policy, idempotency, expiry and daily reservations remain in force.
+6. A different authorized human approves the intent through the existing human payment-approval route.
+7. The linked wallet owner reviews and signs locally. The agent credential cannot approve, sign, broadcast or reconcile.
+
+Example agent request body:
+
+```json
+{
+  "assetCode": "XLM",
+  "amount": "1",
+  "destination": "<stellar-testnet-public-key>",
+  "idempotencyKey": "<unique-request-id>",
+  "memo": "optional reference"
+}
+```
+
+### Agent API negative-path checks
+
+Before presenting this capability as judge-demonstrated, capture actual test evidence for:
+- Credential used with the wrong organization ID.
+- Credential used against a different agent ID.
+- Revoked or expired credential.
+- Paused agent or removed/inactive sponsor membership.
+- Request exceeding organization payment policy.
+- Sponsor attempting to approve their own intent.
+- Repeated idempotency key and rate-limit boundary.
+
+The automated PostgreSQL integration suite covers the credential lifecycle and approval separation. A live end-to-end browser-visible agent management flow is not yet implemented. Do not describe the operator-triggered browser demo as an autonomous agent UI.
+

@@ -137,7 +137,7 @@ npm run dev
 
 Open the local Vite URL. Authenticate with an existing AION X account, select an organisation, configure its XLM Testnet policy as OWNER/ADMIN, connect and SEP-53-link a Varial wallet, create a payment intent, and obtain the required approvals from distinct authorised members. The linked wallet owner then reviews and signs; the API records the transaction hash before broadcast and independently reconciles the payment against Stellar Horizon.
 
-For a remote API, set `VITE_API_BASE_URL` to an HTTPS API URL ending in `/v1`. The current demo is operator-triggered; it does not yet demonstrate an autonomous agent runtime originating the request.
+For a remote API, set `VITE_API_BASE_URL` to an HTTPS API URL ending in `/v1`. After authentication, an OWNER/ADMIN can create a PAUSED agent, activate it, issue a one-time short-lived credential, and submit an agent-originated payment intent from the Agent Management panel. The request is attributed to the sponsoring user and agent, then enters the same human approval queue. A separate authorized human must approve; the wallet owner explicitly signs and submits; AION X independently reconciles against Stellar Testnet Horizon.
 
 ### Automated checks
 ```bash
@@ -149,7 +149,7 @@ npm run build
 The API's PostgreSQL integration checks are run from `apps/api` using the dedicated disposable test database configured for CI. See [the Full Orbit judge guide](docs/FULL-ORBIT-JUDGE-GUIDE.md) and [the demo runbook](apps/demo/README.md) for the full walkthrough.
 
 ### Current integration boundary
-The browser demo is connected to the backend payment-governance lifecycle: organisation policy, payment intents, distinct human approvals, verified wallet linking, pre-broadcast transaction-hash reservation, and server-side Horizon reconciliation. The human-controlled wallet remains the signing boundary; AION X never receives the user's secret key. The demo is currently operator-triggered and does not yet provide an autonomous agent runtime, agent credential issuance, or an agent-originated tool-call lifecycle. These capabilities are not claimed as complete. No production custody, Mainnet readiness, security certification, or independent security audit is claimed.
+The browser demo exposes the organization-scoped agent lifecycle and credential workflow as well as the backend payment-governance lifecycle: organisation policy, agent creation and status, credential issue/list/revoke, agent-originated payment intents, distinct human approvals, verified wallet linking, pre-broadcast transaction-hash reservation, and server-side Horizon reconciliation. The human-controlled wallet remains the signing boundary; AION X never receives the user's secret key. Agent credentials cannot approve, sign, broadcast or reconcile payments. No production custody, Mainnet readiness, security certification, or independent security audit is claimed.
 
 ## Transaction lifecycle
 
@@ -216,11 +216,11 @@ Wallet custody choices (non-custodial, custodial or hybrid) require a deliberate
 - [Consolidated Stellar Testnet payment evidence — six transactions, 32 XLM known subtotal](docs/AION-X-TESTNET-EVIDENCE.md)
 - [Working Product judge runbook](docs/AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
 - [Full Orbit judge guide](docs/FULL-ORBIT-JUDGE-GUIDE.md)
-- [Market Fit and Pilot Validation Plan](docs/MARKET-FIT-AND-PILOT-PLAN.md)
+- [Market Fit and Pilot Validation Plan](docs/MARKET-FIT-AND-PILOT-PLAN.md)\n- [Agent Identity and Credentials API](docs/AGENT-IDENTITY-CREDENTIALS.md)\n- [Full Orbit Judging Readiness and Evidence Plan](docs/AION-X-FULL-ORBIT-JUDGING-READINESS.md)\n- [External Validation and Release Pack](docs/AION-X-EXTERNAL-VALIDATION-AND-RELEASE-PACK.md)
 
 ## Project status and evidence discipline
 
-**Status: Proposed engineering specification / architecture and implementation planning, with verified Stellar Testnet payment demonstrations.**
+**Status: Active implementation candidate on the unmerged Full Orbit PR stack.** The repository contains a working human-governed Stellar Testnet payment path and a scoped agent-credential/API request path with automated PostgreSQL integration coverage. The browser demo remains operator-triggered; live device compatibility, clean-clone judge walkthrough and independent security review remain release/evidence gates.
 
 This repository's architecture describes intended design. A capability must not be described as implemented, tested, secure, compliant or production-ready until the corresponding code, tests, operational evidence and independent reviews exist. No certification, regulatory approval, custody authorisation or security audit is claimed by this documentation.
 
