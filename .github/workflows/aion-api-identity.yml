@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - "aion-x/**"
+      - feat/aion-x-wallet-linking-api
     paths:
       - "apps/api/**"
       - ".github/workflows/aion-api-identity.yml"
