@@ -173,7 +173,7 @@ This is not a production custody service. Do not use real funds. Production read
 
 | Judging area | Max | Evidence currently available | Additional proof required |
 |---|---:|---|---|
-| Working product | 30 | Agent lifecycle/credentials, agent-originated intent API/UI, policy/approval workflow, wallet signing boundary, hash reservation, Horizon reconciliation logic, PostgreSQL integration coverage, green exact-head CI on the preceding application candidate | Clean-clone run; witnessed end-to-end agent-originated Testnet payment; live desktop/mobile wallet tests |
+| Working product | 30 | Agent lifecycle/permission grant/credentials, agent-originated intent API/UI, policy/approval workflow, wallet signing boundary, hash reservation, Horizon reconciliation logic, PostgreSQL integration coverage, green exact-head CI on the preceding application candidate | Clean-clone run; witnessed end-to-end agent-originated Testnet payment; live desktop/mobile wallet tests |
 | Innovation | 25 | Constrained agent credentials and governed payment workflow, sponsor attribution, separate approval and independent settlement verification | Judge-visible demonstration and clear comparison with ordinary wallet/API integrations |
 | Market fit | 25 | Defined customer segments and a documented discovery/pilot hypothesis | Genuine interviews, observed usability/pilot session, measurable outcomes and willingness-to-pay evidence |
 | Code quality | 20 | TypeScript/NestJS, Prisma migrations, unit/integration coverage, isolated PostgreSQL CI and Docker validation | Final combined-diff review, clean-clone reproducibility, independent security review and remediation/retest |
