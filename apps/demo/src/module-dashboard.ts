@@ -31,9 +31,9 @@ const modules: ProductModule[] = [
   },
   {
     id: "connect", name: "AION Connect", subtitle: "Developer APIs & integrations", status: "PARTIAL",
-    summary: "A versioned NestJS API and integration guidance exist. A full developer portal, published SDKs and managed webhook console are not yet evidenced.",
-    available: ["Versioned REST API", "API authentication and organisation scoping", "OpenAPI-oriented backend structure"],
-    remaining: ["Developer portal and API key management UX", "Published SDK packages and examples", "Webhook registration, delivery and replay console"],
+    summary: "A versioned NestJS API and authenticated organisation-scoped endpoint directory are available. Developer portal UX, OpenAPI publication, SDKs, API-key self-service and webhook management remain unimplemented.",
+    available: ["Versioned REST API", "API authentication and organisation scoping", "GET /v1/connect/catalog endpoint directory", "Documented access classes and security boundaries"],
+    remaining: ["Developer portal and API key management UX", "Published OpenAPI contract and SDK packages", "Webhook registration, delivery and replay console"],
   },
   {
     id: "sentinel", name: "AION Sentinel", subtitle: "Policy, risk & security controls", status: "PARTIAL",
