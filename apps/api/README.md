@@ -7,6 +7,7 @@ NestJS + Prisma API foundation for AION X. This API currently provides account a
 - Versioned API under `/v1`, including health, authentication, organisation, audit and wallet-linking routes.
 - PostgreSQL persistence through Prisma.
 - Password authentication and opaque bearer sessions.
+- PostgreSQL-backed login abuse throttling: 120 login requests per source IP per minute and 10 failed attempts per normalized account email per minute. Account throttling is temporary and resets after a successful login; no permanent account lockout is applied.
 - MFA setup/confirmation, TOTP or one-time recovery-code reauthentication for MFA disable, and session revocation after MFA changes.
 - Organisation-scoped access guard and audit event recording.
 - Stellar Testnet SEP-53 wallet identity proof verification and wallet-link rate limiting.
@@ -31,6 +32,7 @@ This API does **not** currently provide payment authorization endpoints, a serve
 - Use exact HTTPS origins, including scheme and port where applicable; do not use wildcards.
 - Browser requests from origins outside the allowlist receive no CORS permission.
 - Requests without an `Origin` header remain usable by non-browser clients; CORS is not authentication or authorization.
+- Browser methods currently allow GET, POST, DELETE and OPTIONS; DELETE is required for wallet-link revocation.
 
 ## Validation
 
