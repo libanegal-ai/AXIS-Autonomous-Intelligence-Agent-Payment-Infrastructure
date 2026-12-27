@@ -45,7 +45,9 @@ async function connectMobileWallet(): Promise<string> {
 type WalletState = { address: string } | null;
 type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string };
 type ApiOrganization = { id: string; name: string; slug: string; role: string };
-type ApiPaymentIntent = { id: string; status: string; amount: string; assetCode: string; destination: string; memo?: string | null; expiresAt: string; requestedByUserId: string };\ntype ApiPaymentIntent = { id: string; status: string; amount: string; assetCode: string; destination: string; memo?: string | null; expiresAt: string; requestedByUserId: string; approvals?: Array<{ approverUserId: string; decision: string }>; execution?: { transactionHash?: string; status?: string } | null };
+type ApiPaymentIntent = { id: string; status: string; amount: string; assetCode: string; destination: string; memo?: string | null; expiresAt: string; requestedByUserId: string; approvals?: Array<{ approverUserId: string; decision: string }>; execution?: { transactionHash?: string; status?: string } | null };
+
+
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("App root not found");
@@ -211,8 +213,8 @@ function validateIntent(destination: string, amountText: string): { amount: stri
   if (destination === wallet.address) throw new Error("Recipient cannot be the connected source wallet.");
   if (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,7})?$/u.test(amountText)) throw new Error("Enter a valid amount with up to 7 decimal places.");
   const amount = Number(amountText);
-  if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_DEMO_AMOUNT) {
-    throw new Error("Demo policy blocked: amount must be greater than 0 and no more than 1 XLM.");
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new Error("Enter a positive XLM amount. The organization policy will enforce the maximum.");
   }
   return { amount: amountText };
 }
