@@ -9,6 +9,6 @@ import { AuditController } from "./audit.controller";
 @Module({
   controllers: [AuthController, OrganizationController, AuditController],
   providers: [AuthService, OrganizationAccessGuard, AuditService],
-  exports: [AuthService],
+  exports: [AuthService, OrganizationAccessGuard],
 })
 export class AuthModule {}
