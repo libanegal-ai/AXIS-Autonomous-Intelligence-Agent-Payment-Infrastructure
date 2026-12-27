@@ -486,6 +486,17 @@ async function loadAgents(): Promise<void> {
       const detail = document.createElement("small");
       detail.textContent = (agent.description || "No description") + " · " + agent._count?.credentials + " credential(s) · " + agent._count?.paymentIntents + " payment request(s)";
       card.append(heading, detail);
+      // Credential issuance is intentionally gated by an explicit organisation-admin
+      // grant. Surface that prerequisite in the demo instead of letting issuance fail.
+      const permissions = await apiCall("/agents/" + encodeURIComponent(agent.id) + "/permissions");
+      const hasPaymentPermission = Array.isArray(permissions) && permissions.some((permission: any) =>
+        permission.resource === "payments" && permission.action === "intents:create");
+      const permissionInfo = document.createElement("small");
+      permissionInfo.textContent = hasPaymentPermission
+        ? "Permission granted · payments:intents:create"
+        : "Permission required · payments:intents:create";
+      permissionInfo.className = hasPaymentPermission ? "permission-granted" : "permission-required";
+      card.append(permissionInfo);
       const actions = document.createElement("div");
       actions.className = "credentials-grid";
       const action = (label: string, run: () => Promise<void>, enabled: boolean) => {
@@ -503,6 +514,15 @@ async function loadAgents(): Promise<void> {
       action("Activate", async () => { await apiCall("/agents/" + encodeURIComponent(agent.id) + "/status", "PATCH", { status: "ACTIVE" }); }, canAdmin && agent.status === "PAUSED");
       action("Pause", async () => { await apiCall("/agents/" + encodeURIComponent(agent.id) + "/status", "PATCH", { status: "PAUSED" }); if (selectedRuntimeAgentId === agent.id) { runtimeAgentToken = null; selectedRuntimeAgentId = null; agentRequestButton.disabled = true; } }, canAdmin && agent.status === "ACTIVE");
       action("Revoke agent", async () => { if (!window.confirm("Permanently revoke this agent? This cannot be undone.")) return; await apiCall("/agents/" + encodeURIComponent(agent.id) + "/status", "PATCH", { status: "REVOKED" }); if (selectedRuntimeAgentId === agent.id) { runtimeAgentToken = null; selectedRuntimeAgentId = null; agentRequestButton.disabled = true; } }, canAdmin && agent.status !== "REVOKED");
+      action("Grant payment-intent permission", async () => {
+        await apiCall("/agents/" + encodeURIComponent(agent.id) + "/permissions", "POST", { resource: "payments", action: "intents:create" });
+        agentStatusBox.textContent = "payments:intents:create granted. You can now issue a scoped runtime credential.";
+      }, canAdmin && agent.status !== "REVOKED" && !hasPaymentPermission);
+      action("Revoke payment-intent permission", async () => {
+        await apiCall("/agents/" + encodeURIComponent(agent.id) + "/permissions/revoke", "POST", { resource: "payments", action: "intents:create" });
+        if (selectedRuntimeAgentId === agent.id) { runtimeAgentToken = null; selectedRuntimeAgentId = null; agentRequestButton.disabled = true; }
+        agentStatusBox.textContent = "payments:intents:create revoked. Existing runtime credentials are no longer authorised.";
+      }, canAdmin && agent.status !== "REVOKED" && hasPaymentPermission);
       action("Issue runtime credential", async () => {
         const issued = await apiCall("/agents/" + encodeURIComponent(agent.id) + "/credentials", "POST", { label: "AION X browser demo", expiresInDays: 1 });
         if (typeof issued.token !== "string" || typeof issued.credential?.id !== "string") throw new Error("Credential response is incomplete; the API did not return the one-time token and credential metadata.");
@@ -518,7 +538,7 @@ async function loadAgents(): Promise<void> {
         tokenBox.addEventListener("focus", () => tokenBox.select());
         agentRuntimeStatus.append(document.createElement("br"), tokenBox);
         agentStatusBox.textContent = "Credential created. The token is shown once and is never stored by AION X in plaintext.";
-      }, canAdmin && agent.status === "ACTIVE");
+      }, canAdmin && agent.status === "ACTIVE" && hasPaymentPermission);
       action("Manage credentials", async () => {
         const credentials = await apiCall("/agents/" + encodeURIComponent(agent.id) + "/credentials");
         const detail = document.createElement("div");
