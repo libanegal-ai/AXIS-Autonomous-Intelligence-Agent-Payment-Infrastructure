@@ -126,6 +126,10 @@ const el = <T extends HTMLElement>(id: string) => {
   if (!node) throw new Error(`Missing element: ${id}`);
   return node as T;
 };
+
+// Build-time public API origin; local development remains convenient by default.
+const configuredApiBase = runtimeEnv.VITE_API_BASE_URL?.trim();
+el<HTMLInputElement>("apiBase").value = configuredApiBase || "http://localhost:3000/v1";
 const connectButton = el<HTMLButtonElement>("connect");
 const executeButton = el<HTMLButtonElement>("execute");
 const walletLabel = el<HTMLDivElement>("wallet");
