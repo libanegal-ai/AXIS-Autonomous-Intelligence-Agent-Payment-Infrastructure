@@ -37,8 +37,8 @@ jobs:
           npm ls @stellar/stellar-sdk axios prisma @prisma/client @prisma/config deepmerge-ts effect --all || true
           npm audit --json > /tmp/npm-audit.json || true
           node -e 'const a=require("/tmp/npm-audit.json"); for (const [name,v] of Object.entries(a.vulnerabilities ?? {})) { console.log(JSON.stringify({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:(v.via ?? []).map(x => typeof x === "string" ? x : {title:x.title,url:x.url,range:x.range})})); } console.log("auditSummary", JSON.stringify(a.metadata?.vulnerabilities ?? {}));'
-          npm audit fix --dry-run --json > /tmp/npm-audit-fix-plan.json || true
-          node -e 'const a=require("/tmp/npm-audit-fix-plan.json"); console.log("auditFixDryRun", JSON.stringify({added:a.added,removed:a.removed,changed:a.changed,audit:a.audit?.metadata?.vulnerabilities,stderr:a.error?.summary}));'
+          npm audit fix --dry-run > /tmp/npm-audit-fix-plan.txt 2>&1 || true
+          tail -n 80 /tmp/npm-audit-fix-plan.txt
       - name: Generate Prisma client
         run: npx prisma generate
       - name: Type-check API
