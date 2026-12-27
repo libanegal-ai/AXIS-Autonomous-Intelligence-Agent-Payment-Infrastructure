@@ -4,10 +4,10 @@ import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { Prisma as PrismaClientTypes } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../identity/audit.service";
+import { getWalletLinkDomain } from "./wallet-link-domain";
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const NETWORK = "stellar-testnet";
-const DOMAIN = "aionx.app";
 const CHALLENGE_RATE_LIMIT = 5;
 const VERIFY_RATE_LIMIT = 10;
 
@@ -73,7 +73,7 @@ export class WalletLinksService {
     const expiresAt = new Date(issuedAt.getTime() + CHALLENGE_TTL_MS);
     const message = [
       "AION X WALLET LINK PROOF",
-      `Domain: ${DOMAIN}`,
+      `Domain: ${getWalletLinkDomain(process.env.WALLET_LINK_DOMAIN, process.env.NODE_ENV)}`,
       `User: ${input.userId}`,
       `Organization: ${input.organizationId}`,
       `Network: ${NETWORK}`,
@@ -112,7 +112,7 @@ export class WalletLinksService {
     const field = (prefix: string) => lines.find((line) => line.startsWith(prefix))?.slice(prefix.length);
     const publicAddress = field("Address: ");
     const network = field("Network: ");
-    if (lines[0] !== "AION X WALLET LINK PROOF" || field("Domain: ") !== DOMAIN ||
+    if (lines[0] !== "AION X WALLET LINK PROOF" || field("Domain: ") !== getWalletLinkDomain(process.env.WALLET_LINK_DOMAIN, process.env.NODE_ENV) ||
         field("User: ") !== input.userId || field("Organization: ") !== input.organizationId ||
         network !== NETWORK || !publicAddress || !field("Nonce: ") ||
         !field("Issued At: ") || !field("Expiration Time: ") ||
