@@ -221,3 +221,37 @@ Open gates remain login abuse throttling, complete PostgreSQL endpoint edge case
 - Workflow `52122201925` failed only in the dependency audit-report step because the script incorrectly assumed `npm audit fix --dry-run --json` emits JSON. It does not; the command's output was plain text. No application code or tests failed in that run.
 - The audit reporting command was corrected to capture plain text. Workflow `52122302570` is queued on workflow-only commit `8bf607624dfe51f8f2b07e63bf42214a3b7533e5`; its result is pending.
 - CORS route methods now include DELETE for wallet revocation; this code is included in the successful 25af62c CI runs.
+
+
+### WP15 — PostgreSQL-backed login abuse throttling (27 December 2026)
+
+Implemented on the API PR branch:
+- Added a dedicated `auth_login_rate_limits` PostgreSQL table and Prisma model, with a composite key on a hashed bucket identifier and fixed one-minute window.
+- Added atomic PostgreSQL upserts for distributed IP and account failure counters; old buckets are cleaned during writes.
+- Enforces a limit of 120 login requests per source IP per minute and 10 failed login attempts per normalized email address per minute.
+- Account failure counter increments only after invalid credentials or MFA; successful login clears that account's failure bucket for the current window.
+- Throttling is temporary (one-minute window); no permanent account lockout is used.
+- IP and email values are not stored in the rate-limit table; only SHA-256 bucket hashes are stored.
+- Added unit tests for account throttling across different IPs, IP throttling across different accounts, and successful-login reset.
+- Added an HTTP integration test that exercises the login route against PostgreSQL, checks the 401-to-429 transition, and verifies the persisted account counter.
+- Updated API README to describe the thresholds and browser CORS methods.
+
+Commits:
+- Service limiter: `dc0c5e19611a0d0f026d5ef80a0c2b92430d0137`
+- Prisma model: `4f1bb257e7a4b8b77721cec98db2a1863f05ecd0`
+- SQL migration: `db59b9fd587383f9ca8a95bee419813b0b8a63cd`
+- Unit tests: `63b95e6a19a84c27117ffc638c8c061294a7461c`
+- Nest HTTP 429 correction: `e3f8415fc91f2b18c0f6636e5cc94f4a933ee968`
+- Test assertion correction: `aa4b69f3bf2e45bf18cec2b8f4f6e5586194c234`
+- PostgreSQL HTTP integration test: `a64271a69a8eb601e3113b4dbe596acfa7ab6f55`
+- API README update: `e2e755684c95c75c66a9354abe231be09977c58d`
+
+CI observations:
+- First type-check exposed that NestJS does not export `TooManyRequestsException`; corrected to `HttpException` with `HttpStatus.TOO_MANY_REQUESTS`.
+- Identity workflow `52122737000` and PostgreSQL integration workflow `52122737010` are running/pending on code commit `aa4b69f3bf2e45bf18cec2b8f4f6e5586194c234`; results pending.
+- API README documentation-only commit is later than those code checks.
+
+Limitations:
+- IP identification uses Nest/Express request IP with default proxy trust disabled. Behind a reverse proxy, the API sees the proxy peer unless a trusted-proxy policy is deliberately configured. Do not trust arbitrary X-Forwarded-For headers.
+- Fixed one-minute windows can allow a short burst at the window boundary; production tuning and independent security review remain required.
+- PostgreSQL migration and real endpoint tests must pass before treating this control as validated.
