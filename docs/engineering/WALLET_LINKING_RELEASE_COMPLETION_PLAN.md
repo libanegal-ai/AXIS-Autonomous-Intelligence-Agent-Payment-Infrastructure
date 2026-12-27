@@ -7,7 +7,7 @@
 
 ## Current verified baseline
 
-- Documentation refreshed on 27 December 2026. Latest observed PR #27 head after the refresh is `bdf844cc6c7bbbca0f056351e6f8a9c93fcca22d`; the latest comparison is 19 commits ahead and 0 behind the API base. The most recent successful demo build remains workflow `52119588953` on source-code head `4a90a2ee07138e6545078623e7464d770c86ccdd`; intervening changes were documentation-only. GitHub currently reports PR #27 as open, Draft and mergeable, but this is not release approval.
+- Documentation refreshed on 27 December 2026. Latest observed PR #27 head after the refresh is `e2a6c9fa4e10bd40ad1da76a4c1b865df9f52dd3`; the latest comparison is 20 commits ahead and 0 behind the API base. The most recent successful demo build remains workflow `52119588953` on source-code head `4a90a2ee07138e6545078623e7464d770c86ccdd`; intervening changes were documentation-only. GitHub currently reports PR #27 as open, Draft and mergeable, but this is not release approval.
 
 - PR #23 is open and Draft. Its wallet-link service uses Stellar SDK SEP-53 `verifyMessage`, five-minute challenges, one-time challenge consumption, organization/user binding, transactional audit writes, and PostgreSQL-backed rate limiting.
 - PR #27 is the refreshed mobile candidate. Earlier mobile PRs #24 and #25 were superseded and closed; PR #26 remains open as a comparison candidate, while PR #27 is the preferred candidate. PR #27 adds WalletConnect v2, XSS-safe rendering, environment configuration and a demo-build workflow. The latest source-code head `4a90a2ee07138e6545078623e7464d770c86ccdd` passed demo build workflow `52119588953`; subsequent commits updated documentation only (27 December 2026); live desktop/mobile compatibility remains unverified.
@@ -111,7 +111,7 @@ All findings must be triaged; critical/high findings must be fixed and retested 
 - [ ] Independent security review and remediation record
 - [ ] PR #23 merge commit and post-merge CI
 - [x] PR #27 demo TypeScript/Vite build on source head `4a90a2ee07138e6545078623e7464d770c86ccdd` — workflow `52119588953` passed; later branch commits changed documentation only
-- [x] PR #27 clean base comparison — ahead 19, behind 0, no divergence
+- [x] PR #27 clean base comparison — ahead 20, behind 0, no divergence
 - [ ] PR #27 live device matrix and merge commit
 - [x] Render deployment commit SHA verified: `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` is reported live
 - [ ] Render deployment reviewed against the final approved PR #23 + refreshed PR #27 code state
