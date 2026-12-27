@@ -70,6 +70,10 @@ jobs:
         run: npm run test:identity
       - name: Payment unit and PostgreSQL integration tests
         run: npm run test:payments
+      - name: Treasury unit tests
+        run: npm run test:treasury
+      - name: Sentinel unit tests
+        run: npm run test:sentinel
       - name: Wallet-link PostgreSQL integration tests
         run: npm run test:wallet-links:integration
 
