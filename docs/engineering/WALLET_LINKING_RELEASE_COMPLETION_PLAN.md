@@ -161,3 +161,10 @@ Required before any claim of backend-governed or agent-originated payment execut
 5. Update architecture, API docs, demo, and investor/hackathon claims only after the routes exist and tests pass.
 
 This WP10 is a scope correction, not an assertion that payment authorization is already implemented. Keep the current demo Testnet-only, with human wallet signing and local browser-only payment checks.
+
+
+### Latest demo build evidence — 27 December 2026
+
+- Dedicated demo workflow `52120156551` completed with conclusion `success` on source-code commit `7dc33e34ee0ae66ffc0249e467acf3e8e0f15ddc`. Dependency installation and TypeScript/Vite production build both passed.
+- The subsequent comparison from that tested commit to current PR #27 head `c2c595f21f53d85b459236d3a4df5d0decbd2910` shows exactly one changed file: root `README.md` (documentation-only). Therefore the successful build covers the current application source and package manifest, while the root README update does not alter the build inputs.
+- PR #27 remains open and Draft. This CI result does not close the lockfile/reproducibility gap, live wallet compatibility tests, remaining API integration tests, or independent security review. It is not merge or production approval.
