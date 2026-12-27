@@ -28,7 +28,7 @@ async function connectMobileWallet(): Promise<string> {
         projectId: walletConnectProjectId,
         metadata: {
           name: "AION X",
-          description: "Policy-governed Stellar agent payments and wallet identity verification.",
+          description: "AION X wallet identity verification and user-approved Stellar Testnet payment demo.",
           url: window.location.origin,
           icons: [],
         },
