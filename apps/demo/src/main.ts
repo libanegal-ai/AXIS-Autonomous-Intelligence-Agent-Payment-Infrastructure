@@ -516,12 +516,39 @@ async function loadAgents(): Promise<void> {
         agentRuntimeStatus.append(document.createElement("br"), tokenBox);
         agentStatusBox.textContent = "Credential created. The token is shown once and is never stored by AION X in plaintext.";
       }, canAdmin && agent.status === "ACTIVE");
-      action("Select for runtime", async () => {
+      action("Manage credentials", async () => {
         const credentials = await apiCall("/agents/" + encodeURIComponent(agent.id) + "/credentials");
-        const active = Array.isArray(credentials) ? credentials.find((item: any) => !item.revokedAt && new Date(item.expiresAt).getTime() > Date.now()) : null;
-        if (!active) throw new Error("No active credential metadata found. Issue a new credential; existing token values cannot be recovered.");
-        if (selectedRuntimeAgentId !== agent.id || !runtimeAgentToken) throw new Error("The credential secret is only available immediately after issuance. Issue a new credential to use it in this browser session.");
-      }, agent.status === "ACTIVE");
+        const detail = document.createElement("div");
+        detail.className = "credential-list";
+        if (!Array.isArray(credentials) || credentials.length === 0) {
+          detail.textContent = "No credentials issued.";
+        } else {
+          for (const credential of credentials) {
+            const row = document.createElement("div");
+            row.className = "credential-row";
+            const label = document.createElement("span");
+            label.textContent = credential.label + " · " + credential.tokenPrefix + "… · expires " + new Date(credential.expiresAt).toLocaleString() + (credential.revokedAt ? " · REVOKED" : "");
+            row.append(label);
+            if (!credential.revokedAt && canAdmin) {
+              const revoke = document.createElement("button");
+              revoke.className = "btn secondary";
+              revoke.textContent = "Revoke";
+              revoke.addEventListener("click", async () => {
+                revoke.disabled = true;
+                try {
+                  await apiCall("/agents/" + encodeURIComponent(agent.id) + "/credentials/" + encodeURIComponent(credential.id), "DELETE");
+                  if (selectedRuntimeAgentId === agent.id) { runtimeAgentToken = null; selectedRuntimeAgentId = null; agentRequestButton.disabled = true; }
+                  agentStatusBox.textContent = "Credential revoked.";
+                  await loadAgents();
+                } catch (error) { agentStatusBox.textContent = error instanceof Error ? error.message : "Credential revocation failed."; revoke.disabled = false; }
+              });
+              row.append(revoke);
+            }
+            detail.append(row);
+          }
+        }
+        card.append(detail);
+      }, canAdmin);
       card.append(actions);
       agentsListBox.append(card);
     }
