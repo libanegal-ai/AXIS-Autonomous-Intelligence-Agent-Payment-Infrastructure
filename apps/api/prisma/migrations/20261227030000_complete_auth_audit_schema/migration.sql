@@ -13,15 +13,20 @@ END
 $$;
 
 ALTER TABLE "AuditEvent"
-  ADD COLUMN "sequence" BIGINT NOT NULL,
-  ADD COLUMN "previousHash" TEXT NOT NULL,
-  ADD COLUMN "eventHash" TEXT NOT NULL,
-  ADD COLUMN "ipAddress" TEXT,
-  ADD COLUMN "userAgent" TEXT;
+  ADD COLUMN IF NOT EXISTS "sequence" BIGINT,
+  ADD COLUMN IF NOT EXISTS "previousHash" TEXT,
+  ADD COLUMN IF NOT EXISTS "eventHash" TEXT,
+  ADD COLUMN IF NOT EXISTS "ipAddress" TEXT,
+  ADD COLUMN IF NOT EXISTS "userAgent" TEXT;
 
-CREATE UNIQUE INDEX "AuditEvent_organizationId_sequence_key"
+ALTER TABLE "AuditEvent"
+  ALTER COLUMN "sequence" SET NOT NULL,
+  ALTER COLUMN "previousHash" SET NOT NULL,
+  ALTER COLUMN "eventHash" SET NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS "AuditEvent_organizationId_sequence_key"
   ON "AuditEvent"("organizationId", "sequence");
-CREATE UNIQUE INDEX "AuditEvent_organizationId_eventHash_key"
+CREATE UNIQUE INDEX IF NOT EXISTS "AuditEvent_organizationId_eventHash_key"
   ON "AuditEvent"("organizationId", "eventHash");
 
 CREATE TABLE "AuditChainHead" (
