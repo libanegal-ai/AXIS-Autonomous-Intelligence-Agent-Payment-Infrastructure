@@ -37,14 +37,14 @@ const modules: ProductModule[] = [
   },
   {
     id: "sentinel", name: "AION Sentinel", subtitle: "Policy, risk & security controls", status: "PARTIAL",
-    summary: "Deterministic organisation payment limits, approval separation and agent credential restrictions exist. A standalone risk intelligence and monitoring product is not yet implemented.",
-    available: ["Per-transaction and daily XLM limits", "Distinct-human approval checks", "Agent credential scope, expiry and revocation", "Audit evidence"],
+    summary: "Deterministic organisation payment limits, approval separation and agent credential restrictions exist. Read-only audit-event and hash-chain verification endpoints are now exposed. A standalone risk intelligence and monitoring product is not yet implemented.",
+    available: ["Per-transaction and daily XLM limits", "Distinct-human approval checks", "Agent credential scope, expiry and revocation", "GET /v1/sentinel/audit/events", "GET /v1/sentinel/audit/verify"],
     remaining: ["Risk signal engine and configurable risk rules", "Anomaly monitoring and alert workflows", "Security operations dashboard"],
   },
   {
     id: "treasury", name: "AION Treasury", subtitle: "Ledger, balances & reconciliation", status: "PARTIAL",
-    summary: "The database contains ledger entities and the payment flow supports Testnet reconciliation. A complete treasury dashboard and fully validated double-entry posting workflow are not yet evidenced.",
-    available: ["Ledger account, journal and entry data model", "Payment reconciliation against Stellar Horizon", "Organisation-scoped payment history"],
+    summary: "The database contains ledger entities and the payment flow supports Testnet reconciliation. Read-only account, posted-balance and journal endpoints are now exposed. A complete treasury dashboard and fully validated double-entry posting workflow are not yet evidenced.",
+    available: ["Ledger account, journal and entry data model", "Payment reconciliation against Stellar Horizon", "GET /v1/treasury/summary", "GET /v1/treasury/accounts", "GET /v1/treasury/balances", "GET /v1/treasury/journals"],
     remaining: ["Balanced double-entry posting and reversal tests", "Available/reserved balance views", "Treasury reporting and exception management"],
   },
   {
