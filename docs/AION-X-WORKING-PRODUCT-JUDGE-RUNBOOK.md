@@ -1,6 +1,6 @@
 # AION X — Working Product Judge Runbook
 
-**Current implementation candidate:** `546654937adccb842a1fe7b3c9fe01751b7e3d93` on `feat/aion-x-module-dashboard-shell`.  
+**Current implementation candidate:** `45fcb5e70470b645a7bbbb83eb758a57179599c0` on `feat/aion-x-module-dashboard-shell`.  
 **Related PR:** [#48](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/pull/48), open and Draft, based on the agent-identity PR stack.  
 **Network:** Stellar Testnet only.  
 **Evidence discipline:** this runbook describes implemented candidate behaviour and repeatable judge checks. It does not claim autonomous signing, custody, production release, security certification or independent audit.
@@ -76,7 +76,7 @@ Do not create a second payment to recover an ambiguous broadcast. Check the alre
 
 ## 4. Automated evidence
 
-The application candidate `546654937adccb842a1fe7b3c9fe01751b7e3d93` passed the following exact-head GitHub Actions workflows:
+The application candidate `45fcb5e70470b645a7bbbb83eb758a57179599c0` passed the following exact-head GitHub Actions workflows:
 
 - [AION X demo build — run 52183113684](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52183113684).
 - [AION X API identity checks — run 52183113678](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52183113678).
@@ -140,7 +140,7 @@ See [Full Orbit Judge Guide](FULL-ORBIT-JUDGE-GUIDE.md), [98-Point Judge Executi
 
 ## Latest exact-head evidence update (28 December 2026)
 
-The current candidate is `546654937adccb842a1fe7b3c9fe01751b7e3d93` on `feat/aion-x-module-dashboard-shell` (PR #48). All three workflows on this exact SHA completed successfully:
+The current candidate is `45fcb5e70470b645a7bbbb83eb758a57179599c0` on `feat/aion-x-module-dashboard-shell` (PR #48). All three workflows on this exact SHA completed successfully:
 
 - [AION X demo build — run 52183113684](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52183113684).
 - [AION X API identity checks — run 52183113678](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52183113678).
