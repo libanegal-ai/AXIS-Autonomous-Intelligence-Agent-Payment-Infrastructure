@@ -174,16 +174,32 @@ export class AuthService {
     return { enabled: true, recoveryCodes };
   }
 
-  async disableMfa(accessToken: string, password: string, code: string): Promise<{ disabled: true }> {
+  async disableMfa(accessToken: string, password: string, code?: string, recoveryCode?: string): Promise<{ disabled: true }> {
     const user = await this.authenticate(accessToken);
     const record = await this.prisma.user.findUnique({
       where: { id: user.id }, select: { passwordHash: true },
     });
     const credential = await this.prisma.mfaCredential.findUnique({ where: { userId: user.id } });
-    if (!record || !(await verifyPassword(password, record.passwordHash)) ||
-        !credential?.enabledAt || !verifyTotp(decryptMfaSecret(credential.encryptedSecret), code)) {
+    if (!record || !(await verifyPassword(password, record.passwordHash)) || !credential?.enabledAt ||
+        (Boolean(code) === Boolean(recoveryCode))) {
       throw new UnauthorizedException("Reauthentication failed.");
     }
+
+    let factorValid = false;
+    if (code) {
+      factorValid = /^\\d{6}$/u.test(code) && verifyTotp(decryptMfaSecret(credential.encryptedSecret), code);
+    } else if (recoveryCode) {
+      const normalized = recoveryCode.trim().toUpperCase();
+      if (/^[A-F0-9]{32}$/u.test(normalized)) {
+        const consumed = await this.prisma.mfaRecoveryCode.updateMany({
+          where: { credentialId: credential.id, codeHash: hashOpaqueSecret(normalized), usedAt: null },
+          data: { usedAt: new Date() },
+        });
+        factorValid = consumed.count === 1;
+      }
+    }
+    if (!factorValid) throw new UnauthorizedException("Reauthentication failed.");
+
     await this.prisma.$transaction([
       this.prisma.mfaCredential.delete({ where: { id: credential.id } }),
       this.prisma.authSession.updateMany({
