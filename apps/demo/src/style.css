@@ -37,3 +37,7 @@ select:disabled{opacity:.45}
 .agent-runtime{margin-top:18px;padding-top:15px;border-top:1px solid #263b4e}
 .agent-runtime input{margin-top:10px;color:#8ee8ce}
 .agent-runtime .fineprint{margin:0 0 12px}
+
+.credential-list{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.credential-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;background:#091522;border:1px solid #293f53;border-radius:6px;color:#9eb1c3;font:8px 'DM Mono',monospace;overflow-wrap:anywhere}
+.credential-row .btn{width:auto;flex:0 0 auto;padding:7px 9px;font-size:8px}
