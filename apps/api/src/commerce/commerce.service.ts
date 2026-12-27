@@ -57,7 +57,7 @@ export class CommerceService {
     const displayName = input.displayName.trim();
     const publicSlug = input.publicSlug.trim().toLowerCase();
     if (!displayName || displayName.length > 100) throw new BadRequestException("displayName must contain 1-100 characters.");
-    if (!/^[a-z0-9](?:[a-z0-9-]{1,48}[a-z0-9])?$/u.test(publicSlug)) {
+    if (publicSlug.length < 3 || publicSlug.length > 50 || !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])$/u.test(publicSlug)) {
       throw new BadRequestException("publicSlug must be 3-50 lowercase letters, numbers or hyphens.");
     }
     if (input.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(input.contactEmail)) {
