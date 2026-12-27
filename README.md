@@ -115,9 +115,67 @@ Wallet custody choices (non-custodial, custodial or hybrid) require a deliberate
 5. **Developer ecosystem:** API, SDK, webhooks, sandbox and integration documentation.
 6. **Enterprise expansion:** merchant workflows, treasury features and carefully validated additional networks.
 
+## How to run (Stellar Testnet demo)
+
+### Prerequisites
+- Node.js 20+ and npm.
+- A disposable PostgreSQL database for the API. Never point a hackathon demo or test suite at a production database.
+- A Stellar Testnet wallet (Varial browser extension for desktop; WalletConnect-compatible Varial Mobile for the mobile branch).
+- For WalletConnect mobile, set the public WalletConnect Project ID as `VITE_WALLETCONNECT_PROJECT_ID`. Configure allowed origins in the WalletConnect dashboard. This identifier is public configuration, not a wallet secret.
+
+### 1. Configure and migrate the API
+```bash
+cd apps/api
+npm install
+cp .env.example .env
+# Edit .env: set DATABASE_URL to your disposable PostgreSQL database.
+# Generate a fresh 32-byte MFA key locally; never commit it:
+openssl rand -base64 32
+# Put the generated value in MFA_ENCRYPTION_KEY in .env.
+npx prisma validate
+npx prisma generate
+npx prisma migrate deploy
+npm run build
+npm run start:dev
+```
+
+The API listens on `http://localhost:3000` by default. Keep the API terminal running.
+
+### 2. Run the browser demo
+Open a second terminal:
+```bash
+cd apps/demo
+npm install
+# Optional for WalletConnect mobile:
+export VITE_WALLETCONNECT_PROJECT_ID="YOUR_PUBLIC_PROJECT_ID"
+npm run dev
+```
+Open the local URL printed by Vite. The demo defaults to the API at `http://localhost:3000/v1` and Stellar Testnet Horizon. Connect a Testnet wallet, authenticate against an appropriately provisioned API account if using the optional API panel, then review and sign a small native-XLM Testnet transaction in the wallet.
+
+### 3. Run automated checks
+```bash
+cd apps/api
+npm run prisma:validate
+npm run build
+npm run test:identity
+``
+For the real HTTP-to-PostgreSQL wallet-link suite, use a separate disposable PostgreSQL database with all migrations applied and run:
+```bash
+DATABASE_URL="postgresql://..." npm run test:wallet-links:integration
+``
+Do not use a production database for tests. The integration suite intentionally creates and drops a test trigger in the database to verify transaction rollback.
+
+### Demo scope and limitations
+- The browser payment demo is native XLM on Stellar Testnet only; it enforces a small demo cap and requires a human wallet signature.
+- Browser-local demo policy checks are not a production server-side authorization engine. Wallet linking proves address control; it does not grant an agent authority to spend.
+- The current demo does not establish autonomous agent-originated payment execution. Do not describe a manually wallet-signed transfer as an AI-agent payment.
+- No production custody, mainnet payment, security certification or independent security audit is claimed.
+- Never enter a seed phrase, private key or recovery code into this application or repository.
+
 ## Repository documentation
 
 - [Technical Engineering Blueprint v2.0](docs/AION-X-TECHNICAL-ENGINEERING-BLUEPRINT.md)
+- [Stellar Hacks: Full Orbit submission readiness checklist](docs/hackathon/FULL-ORBIT-SUBMISSION-CHECKLIST.md)
 
 ## Project status and evidence discipline
 
