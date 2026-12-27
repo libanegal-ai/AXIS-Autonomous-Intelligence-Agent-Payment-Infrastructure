@@ -120,3 +120,41 @@ This readiness work must not modify the production database, merge unverified wa
 > AION X is an early-stage, Stellar-based AI-agent wallet and payment infrastructure prototype. It includes a live demo and independently verifiable human-authorized Stellar Testnet payment demonstrations. Its engineering direction is to separate agent intent, policy authorization, signing, network execution and independent verification. Autonomous agent signing and full production-grade authorization workflows are not claimed as complete.
 
 The score is determined by what judges can clone, run and verify from the submitted version. This document is a work plan, not a score guarantee.
+
+
+## Technical candidate review — 27 December 2026
+
+The following findings are based on the current contents and recorded CI evidence of the open draft pull requests. They do not imply merge, deployment or production approval.
+
+### PR #23 — wallet identity API foundation
+
+- Branch: `feat/aion-x-wallet-linking-api`, targeting `main`; PR remains Draft and GitHub reports it is not mergeable in its current state.
+- The API module imports `WalletLinksModule`; the branch includes account authentication, organisation access, SEP-53 wallet-link challenge/verification/revocation, MFA controls, CORS allowlisting and login throttling.
+- The PR records successful isolated PostgreSQL HTTP integration coverage for challenge persistence, wallet proof verification, replay/concurrency, expiry, organisation boundaries, rate limits and audit rollback.
+- The PR also records successful identity and PostgreSQL CI on earlier identified code commits. A passing run must always be matched to the exact current head before merge; documentation-only follow-up commits do not revalidate later code changes.
+- This API still does not implement payment authorization, a trusted spending-policy engine, approval orchestration, isolated signing, autonomous agent execution or backend payment reconciliation.
+- Remaining gates: resolve merge conflicts, confirm CI on exact current head, lockfiles + `npm ci`, independent review and live wallet compatibility.
+
+### PR #29 — Prisma transitive dependency audit candidate
+
+- Branch: `chore/aion-x-prisma-transitive-audit-fix`, based on the wallet-link API branch; PR remains Draft.
+- Recorded candidate CI reports zero npm audit vulnerabilities and passing Prisma validation, migrations, client generation, API build, identity tests and PostgreSQL integration tests on the tested candidate commit.
+- It overrides `deepmerge-ts` to major version 8 and `effect` to 3.22.1 while keeping Prisma 6.19.3. This is tested compatibility evidence for covered paths, not confirmation that Prisma officially supports those overrides.
+- No API or demo lockfile was found on the inspected branches. The candidate is not ready for merge until a genuine lockfile is generated and `npm ci` is validated, and the override strategy receives explicit technical review.
+
+### PR #30 — WalletConnect mobile demo candidate
+
+- Branch: `feat/aion-x-walletconnect-mobile-refresh-v5`, based on the wallet-link API branch; PR remains Draft.
+- The candidate uses Stellar Wallets Kit / WalletConnect v2 for mobile, retains the desktop Varial extension path, restricts the wallet connection to Stellar Testnet, and requires explicit human wallet approval for payment signing.
+- Recorded GitHub Actions evidence confirms a TypeScript/Vite production build on the tested candidate commit. A build pass does not verify a live WalletConnect session, signing, or return-to-app behavior on a real iPhone.
+- The mobile demo still uses browser-local payment checks. It does not call a backend payment authorization or reconciliation service.
+- No demo lockfile was found. Generate a genuine lockfile and validate with `npm ci`; complete real desktop/iPhone wallet tests and independent security review before merge.
+
+### Required integration order
+
+1. Resolve and review the wallet-link API candidate (#23) against `main`; do not merge while GitHub reports conflicts or until exact-head CI and security gates pass.
+2. Review the dependency candidate (#29) on top of the accepted API code; validate lockfile, `npm ci`, and transitive override compatibility.
+3. Review the mobile demo candidate (#30) against the accepted API base; validate lockfile, clean build, configured WalletConnect project ID, and real desktop/iPhone return-to-app and signing.
+4. Only after these gates pass, prepare a coordinated release and separately approve Render deployment. Do not touch the production database during these steps.
+
+**Deployment reality:** the currently deployed demo/API were previously observed on different branches/versions. These candidate branches are not automatically live. Do not claim the public demo exercises the latest wallet-link API until the deployed services are deliberately aligned and re-tested.
