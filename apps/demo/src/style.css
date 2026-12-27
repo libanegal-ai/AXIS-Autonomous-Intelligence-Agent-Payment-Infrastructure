@@ -77,3 +77,5 @@ select:disabled{opacity:.45}
 .module-disclaimer{font:8px 'DM Mono',monospace;color:#667d91;line-height:1.7;margin:13px 0 0}
 @media(max-width:900px){.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.module-directory-head{align-items:flex-start;flex-direction:column}.module-grid{grid-template-columns:1fr 1fr;gap:7px}.module-card{padding:11px}.module-card strong{font-size:12px}.module-status{font-size:7px}.module-detail-columns{grid-template-columns:1fr}.module-detail-head{flex-direction:column}}
+
+.permission-granted,.permission-required{display:block;margin-top:8px;font:9px 'DM Mono',monospace;line-height:1.5}.permission-granted{color:#66dfbd}.permission-required{color:#e5c27c}
