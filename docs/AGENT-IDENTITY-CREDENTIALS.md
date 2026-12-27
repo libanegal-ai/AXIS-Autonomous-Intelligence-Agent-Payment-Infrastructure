@@ -6,13 +6,16 @@ This implementation introduces organization-scoped agent API credentials for one
 
 ## Human administration
 
-An authenticated organization member with the ADMIN role manages credentials:
+An authenticated organization member with the ADMIN role manages agents and credentials:
 
+- `GET /agents` — list agents in the selected organization (metadata only).
+- `POST /agents` — create an agent. JSON body: `{"name":"procurement-worker","description":"Optional purpose" }`. New agents always start PAUSED.
+- `PATCH /agents/:agentId/status` — set `ACTIVE`, `PAUSED` or `REVOKED`. A revoked agent cannot be reactivated; create a new agent instead.
 - `POST /agents/:agentId/credentials` — issue a credential. JSON body: `{"label":"procurement-worker","expiresInDays":30}`.
 - `GET /agents/:agentId/credentials` — list metadata only; token material is never returned.
 - `DELETE /agents/:agentId/credentials/:credentialId` — revoke a credential.
 
-A newly issued token is returned once as `aiox_agent_...`. Store it in the agent runtime's secret manager. The API persists only a SHA-256 digest and a short display prefix. Credentials expire after at most 90 days. Only the fixed `payments:intents:create` scope is currently issuable.
+A newly issued token is returned once as `aiox_agent_...` alongside credential metadata. Store it in the agent runtime's secret manager. The API persists only a SHA-256 digest and a short display prefix. Credentials expire after at most 90 days. Only the fixed `payments:intents:create` scope is currently issuable.
 
 ## Agent runtime
 
@@ -44,4 +47,4 @@ Agent-originated intents are attributed to the credential's sponsoring human use
 
 ## Validation status
 
-A PostgreSQL integration test covers issuance, organization isolation, agent attribution, sponsor self-approval denial, separate human approval, rate limiting, revocation, and audit-chain integrity. The test must run against an isolated disposable PostgreSQL database. Passing source review or Prisma schema validation alone is not evidence that the integration test has passed. Production use remains blocked pending green exact-commit CI, live wallet compatibility testing, and independent security review.
+PostgreSQL integration coverage exercises agent creation, initial PAUSED state, activation, pause and irreversible revocation, credential issuance, organization isolation, agent attribution, sponsor self-approval denial, separate human approval, rate limiting, expiry, sponsor membership removal, credential revocation, and audit-chain integrity. The test must run against an isolated disposable PostgreSQL database. Passing source review or Prisma schema validation alone is not evidence that the integration test has passed. Production use remains blocked pending green exact-commit CI, live wallet compatibility testing, and independent security review.
