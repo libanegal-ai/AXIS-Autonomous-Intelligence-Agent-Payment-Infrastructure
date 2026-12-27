@@ -2,6 +2,16 @@
 
 This document describes the API surfaces added on the `feat/aion-x-module-dashboard-shell` candidate branch. All endpoints are authenticated and organisation-scoped through `OrganizationAccessGuard`; callers must send a valid bearer token and the `X-Organization-Id` header for an organisation in which they are a member.
 
+## AION Connect — authenticated API directory
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/v1/connect/catalog` | Return the versioned API endpoint directory and access requirements for the authenticated organisation |
+
+The catalog is derived from the organisation context established by `OrganizationAccessGuard`. It describes the currently evidenced Wallet/identity, Agents, Payments, Treasury, Sentinel and Intelligence endpoints, their access class and intended purpose. It also documents the human-approval and wallet-owner-signing boundaries.
+
+**Important boundary:** this is an authenticated endpoint directory, not a published OpenAPI contract, developer portal, SDK package, self-service API-key manager or webhook delivery service. Those capabilities are explicitly reported as unavailable in the catalog.
+
 ## AION Treasury — read-only
 
 | Method | Path | Purpose |
@@ -39,11 +49,11 @@ The response is based on persisted payment-intent and policy records for the aut
 ## Product status discipline
 
 - Wallet, Pay and Agents: existing implementation, limited to the capabilities described in the demo module directory.
-- Connect: partial; versioned REST API exists, but a full developer portal, published SDKs and webhook management are not yet evidenced.
+- Connect: partial; an authenticated API directory is now available, while developer portal UX, OpenAPI publication, SDK packages, API-key self-service and webhook management remain unimplemented.
 - Sentinel: partial; policy controls and audit evidence exist, while risk intelligence and monitoring remain future work.
 - Treasury: partial; read-only account/balance/journal views are now exposed, while validated posting, reversals and full treasury operations remain future work.
 - Intelligence: partial; the 30-day payment overview API exists, while forecasting, simulation and a full dashboard remain future work. Commerce remains planned.
 
 ## Validation status
 
-The Treasury, Sentinel and Intelligence services include unit tests for balance arithmetic, organisation-scoped filtering, pagination validation, audit-chain delegation and payment aggregation. Run `npm run test:treasury`, `npm run test:sentinel` and `npm run test:intelligence` from inside `apps/api`. CI execution and PostgreSQL integration validation remain pending until confirmed by GitHub Actions.
+The Treasury, Sentinel, Intelligence and Connect services include unit tests for balance arithmetic, organisation-scoped filtering, pagination validation, audit-chain delegation, payment aggregation and catalog capability disclosure. Run `npm run test:treasury`, `npm run test:sentinel`, `npm run test:intelligence` and `npm run test:connect` from inside `apps/api`. CI execution and PostgreSQL integration validation must be confirmed from GitHub Actions for the exact candidate commit.
