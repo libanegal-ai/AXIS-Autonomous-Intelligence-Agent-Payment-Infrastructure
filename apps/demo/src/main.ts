@@ -67,7 +67,7 @@ app.innerHTML = `
     <section class="workspace">
       <div class="panel request-panel">
         <div class="panel-head"><div><div class="eyebrow">PAYMENT INTENT</div><h2>Agent request</h2></div><span class="step">01</span></div>
-        <div class="agent-card"><div class="agent-icon">✳</div><div><b>Operator-triggered payment</b><small>Human-submitted · agent attribution not yet enabled</small></div><span class="live-dot">DEMO</span></div>
+        <div class="agent-card"><div class="agent-icon">✳</div><div><b>Governed agent payment request</b><small>Agent credential · distinct human approval · wallet-owner signing</small></div><span class="live-dot">DEMO</span></div>
         <div class="backend-box">
           <div class="policy-title"><span>AION X ACCOUNT & WALLET LINK</span><span class="policy-state">WALLET IDENTITY API</span></div>
           <label for="apiBase">API base URL</label>
@@ -502,11 +502,11 @@ async function loadAgents(): Promise<void> {
       action("Revoke agent", async () => { if (!window.confirm("Permanently revoke this agent? This cannot be undone.")) return; await apiCall("/agents/" + encodeURIComponent(agent.id) + "/status", "PATCH", { status: "REVOKED" }); if (selectedRuntimeAgentId === agent.id) { runtimeAgentToken = null; selectedRuntimeAgentId = null; agentRequestButton.disabled = true; } }, canAdmin && agent.status !== "REVOKED");
       action("Issue runtime credential", async () => {
         const issued = await apiCall("/agents/" + encodeURIComponent(agent.id) + "/credentials", "POST", { label: "AION X browser demo", expiresInDays: 1 });
-        if (typeof issued.token !== "string") throw new Error("Credential issued but token was not returned.");
+        if (typeof issued.token !== "string" || typeof issued.credential?.id !== "string") throw new Error("Credential response is incomplete; the API did not return the one-time token and credential metadata.");
         runtimeAgentToken = issued.token;
         selectedRuntimeAgentId = agent.id;
         agentRequestButton.disabled = false;
-        agentRuntimeStatus.textContent = "Credential issued for " + agent.name + ". Token is held in memory for this page only; copy it now if you need an external runtime. It cannot be recovered.";
+        agentRuntimeStatus.textContent = "Credential " + issued.credential.id + " issued for " + agent.name + ". Token is held in memory for this page only; copy it now if you need an external runtime. It cannot be recovered.";
         const tokenBox = document.createElement("input");
         tokenBox.type = "text";
         tokenBox.readOnly = true;
@@ -581,7 +581,7 @@ agentRequestButton.addEventListener("click", async () => {
     const destination = el<HTMLInputElement>("destination").value.trim();
     const amountText = el<HTMLInputElement>("amount").value.trim();
     if (!StrKey.isValidEd25519PublicKey(destination)) throw new Error("Recipient must be a valid Stellar public key.");
-    if (!/^(?:0|[1-9][0-9]*)(?:\\.[0-9]{1,7})?$/u.test(amountText) || !Number.isFinite(Number(amountText)) || Number(amountText) <= 0) {
+    if (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,7})?$/u.test(amountText) || !Number.isFinite(Number(amountText)) || Number(amountText) <= 0) {
       throw new Error("Enter a positive XLM amount with up to 7 decimal places.");
     }
     const amount = amountText;
