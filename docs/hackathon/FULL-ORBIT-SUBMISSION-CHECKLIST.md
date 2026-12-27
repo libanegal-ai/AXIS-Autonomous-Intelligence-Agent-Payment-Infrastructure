@@ -23,7 +23,7 @@ The hackathon listing requires a public source repository with a clear README, a
 
 Items below are tracked against the latest verified engineering state. Completed items have CI evidence tied to the exact commits named; remaining items still require human/device access or independent review:
 
-- [x] Real HTTP-to-PostgreSQL wallet-link integration suite passed on commits `9aa6729e5aad003cfd2def53b5dd0ff6163bf4fc`, `3c2d91c7d7856b05c1ebb1d58d923d696b80d54c` and `5485171903a656ae9420813e6d17e0a7dbeb233f` (workflow runs `52116205381`, `52117957662`, `52118054662`). The current PR #23 head is newer and its own workflow rerun is still pending verification.
+- [x] Real HTTP-to-PostgreSQL wallet-link integration suite passed on commits `9aa6729e5aad003cfd2def53b5dd0ff6163bf4fc`, `3c2d91c7d7856b05c1ebb1d58d923d696b80d54c`, `5485171903a656ae9420813e6d17e0a7dbeb233f` and latest PR #23 head `a19fea7039c33fe4edf8b2a41101ef96b674cbb0` (workflow runs `52116205381`, `52117957662`, `52118054662`, `52118238306`). The latest run completed successfully after rerunning a job that had been cancelled before checkout.
 - [x] Confirm core challenge persistence, SEP-53 proof verification, replay/concurrency handling, expiry, organization boundary checks, rate limiting, audit rollback and audit-chain integrity in the PostgreSQL integration suite.
 - [ ] Complete live desktop Varial wallet signing test, with reproducible evidence.
 - [ ] Complete live iPhone/Varial Mobile WalletConnect connect, sign-message, transaction-sign and return-to-app test.
