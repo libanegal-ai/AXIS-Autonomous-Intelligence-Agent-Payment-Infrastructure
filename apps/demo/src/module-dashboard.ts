@@ -1,0 +1,131 @@
+export type ModuleStatus = "IMPLEMENTED" | "PARTIAL" | "PLANNED";
+
+type ProductModule = {
+  id: string;
+  name: string;
+  subtitle: string;
+  status: ModuleStatus;
+  summary: string;
+  available: string[];
+  remaining: string[];
+};
+
+const modules: ProductModule[] = [
+  {
+    id: "wallet", name: "AION Wallet", subtitle: "Wallet identity & connectivity", status: "IMPLEMENTED",
+    summary: "The current demo supports connecting a Stellar Testnet wallet and verifying/linking its public identity to an organisation. Signing remains in the wallet.",
+    available: ["Connect supported browser wallet", "Stellar Testnet wallet identity challenge", "Organisation wallet-link workflow"],
+    remaining: ["Broader wallet-provider compatibility validation", "Wallet portfolio and lifecycle console", "Production custody model decision and review"],
+  },
+  {
+    id: "pay", name: "AION Pay", subtitle: "Governed payment orchestration", status: "IMPLEMENTED",
+    summary: "The current payment flow supports policy-bound intents, distinct human approvals, explicit wallet-owner signing, Testnet submission and Horizon reconciliation.",
+    available: ["XLM Testnet payment intents", "Organisation limits and approval rules", "Human approval and wallet-owner signing", "Transaction hash binding and Horizon verification"],
+    remaining: ["Additional assets and networks after validation", "Production-grade payment operations and release controls"],
+  },
+  {
+    id: "agents", name: "AION Agents", subtitle: "Agent identity & runtime", status: "IMPLEMENTED",
+    summary: "The API supports organisation-scoped agent lifecycle and least-privilege credentials. Agent credentials can create payment intents only; they cannot approve or sign.",
+    available: ["Create paused agents", "Activate, pause and revoke agents", "Issue, list and revoke scoped credentials", "Agent-originated payment-intent API"],
+    remaining: ["Complete operator-facing agent management workflow in the demo", "Agent orchestration and monitored runtime"],
+  },
+  {
+    id: "connect", name: "AION Connect", subtitle: "Developer APIs & integrations", status: "PARTIAL",
+    summary: "A versioned NestJS API and integration guidance exist. A full developer portal, published SDKs and managed webhook console are not yet evidenced.",
+    available: ["Versioned REST API", "API authentication and organisation scoping", "OpenAPI-oriented backend structure"],
+    remaining: ["Developer portal and API key management UX", "Published SDK packages and examples", "Webhook registration, delivery and replay console"],
+  },
+  {
+    id: "sentinel", name: "AION Sentinel", subtitle: "Policy, risk & security controls", status: "PARTIAL",
+    summary: "Deterministic organisation payment limits, approval separation and agent credential restrictions exist. A standalone risk intelligence and monitoring product is not yet implemented.",
+    available: ["Per-transaction and daily XLM limits", "Distinct-human approval checks", "Agent credential scope, expiry and revocation", "Audit evidence"],
+    remaining: ["Risk signal engine and configurable risk rules", "Anomaly monitoring and alert workflows", "Security operations dashboard"],
+  },
+  {
+    id: "treasury", name: "AION Treasury", subtitle: "Ledger, balances & reconciliation", status: "PARTIAL",
+    summary: "The database contains ledger entities and the payment flow supports Testnet reconciliation. A complete treasury dashboard and fully validated double-entry posting workflow are not yet evidenced.",
+    available: ["Ledger account, journal and entry data model", "Payment reconciliation against Stellar Horizon", "Organisation-scoped payment history"],
+    remaining: ["Balanced double-entry posting and reversal tests", "Available/reserved balance views", "Treasury reporting and exception management"],
+  },
+  {
+    id: "commerce", name: "AION Commerce", subtitle: "Merchant & machine commerce", status: "PLANNED",
+    summary: "This product surface is part of the approved architecture direction, but merchant onboarding, checkout, invoices and machine-to-machine commerce are not yet evidenced as implemented.",
+    available: ["Architecture scope defined"],
+    remaining: ["Merchant and service identity", "Checkout, invoice and order APIs", "Merchant settlement and dispute workflows"],
+  },
+  {
+    id: "intelligence", name: "AION Intelligence", subtitle: "Analytics & decision support", status: "PLANNED",
+    summary: "Analytics, simulation and financial decision support are planned capabilities. No production analytics engine or intelligence dashboard is claimed here.",
+    available: ["Capability scope defined"],
+    remaining: ["Event and metrics data contracts", "Financial analytics and simulation", "Decision-support UI with explainable evidence"],
+  },
+];
+
+const statusLabel: Record<ModuleStatus, string> = {
+  IMPLEMENTED: "Existing implementation",
+  PARTIAL: "Partially implemented",
+  PLANNED: "Planned — not yet built",
+};
+
+const escapeHtml = (value: string): string =>
+  value.replace(/[&<>"']/gu, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char] ?? char);
+
+export const moduleDashboardMarkup = `
+  <section class="module-directory" aria-labelledby="moduleDirectoryTitle">
+    <div class="module-directory-head">
+      <div>
+        <div class="eyebrow">AION X PRODUCT DIRECTORY</div>
+        <h2 id="moduleDirectoryTitle">Platform modules</h2>
+        <p>Eight connected product surfaces. Select a module to inspect its current scope and implementation status.</p>
+      </div>
+      <span class="module-count">08 MODULES</span>
+    </div>
+    <div class="module-grid">
+      ${modules.map((module) => `
+        <button class="module-card ${module.status.toLowerCase()}" type="button" data-module-id="${module.id}" aria-pressed="false">
+          <span class="module-card-top"><span class="module-index">${String(modules.indexOf(module) + 1).padStart(2, "0")}</span><span class="module-status">${statusLabel[module.status]}</span></span>
+          <strong>${escapeHtml(module.name)}</strong>
+          <span class="module-subtitle">${escapeHtml(module.subtitle)}</span>
+          <span class="module-open">View module details ↗</span>
+        </button>
+      `).join("")}
+    </div>
+    <div class="module-detail" id="moduleDetail" aria-live="polite">
+      <div class="module-detail-empty">Choose any module above to view what exists today and what remains to be built.</div>
+    </div>
+    <p class="module-disclaimer">Implementation labels describe repository evidence on this candidate branch. They do not imply production readiness, security certification or Mainnet support.</p>
+  </section>
+`;
+
+export function bindModuleDashboard(): void {
+  const grid = document.querySelector<HTMLElement>(".module-grid");
+  const detail = document.querySelector<HTMLElement>("#moduleDetail");
+  if (!grid || !detail) return;
+
+  grid.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("[data-module-id]") : null;
+    if (!target) return;
+    const module = modules.find((item) => item.id === target.dataset.moduleId);
+    if (!module) return;
+
+    grid.querySelectorAll<HTMLButtonElement>("[data-module-id]").forEach((button) => {
+      const selected = button === target;
+      button.classList.toggle("selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+
+    const list = (items: string[]) => items.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+    detail.innerHTML = `
+      <div class="module-detail-head">
+        <div><span class="eyebrow">${statusLabel[module.status]}</span><h3>${escapeHtml(module.name)}</h3><p>${escapeHtml(module.summary)}</p></div>
+        <span class="module-detail-status ${module.status.toLowerCase()}">${module.status}</span>
+      </div>
+      <div class="module-detail-columns">
+        <div><h4>Available in this candidate</h4><ul>${list(module.available)}</ul></div>
+        <div><h4>Remaining engineering work</h4><ul>${list(module.remaining)}</ul></div>
+      </div>
+    `;
+  });
+}
