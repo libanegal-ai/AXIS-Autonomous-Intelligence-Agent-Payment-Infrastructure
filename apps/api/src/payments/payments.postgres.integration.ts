@@ -76,6 +76,8 @@ test("payment policy, idempotency, human approvals and Horizon reconciliation", 
       transactionHash, sourceAddress: sourceWallet,
     });
     assert.equal(submission.status, "RECORDED");
+    assert.ok("id" in submission);
+    if (!("id" in submission)) throw new Error("Expected the first submission to return a stored execution.");
     const replayedSubmission = await payments.recordSubmission({
       organizationId: organization.id, userId: users[1]!.id, intentId: first.id,
       transactionHash, sourceAddress: sourceWallet,
