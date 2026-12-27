@@ -12,7 +12,7 @@
     "prisma:format": "prisma format",
     "test:identity": "tsx --test src/identity/*.spec.ts src/wallet-links/*.spec.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:wallet-links:integration": "tsx --test src/wallet-links/wallet-links.postgres.integration.spec.ts"
+    "test:wallet-links:integration": "tsx --test src/wallet-links/wallet-links.postgres.integration.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
