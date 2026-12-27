@@ -28,9 +28,9 @@ Use the first output for `POSTGRES_PASSWORD` and the second for `MFA_ENCRYPTION_
 Build, migrate and start the isolated API/database:
 
 ```bash
-docker compose -f compose.staging.yaml up --build -d
-docker compose -f compose.staging.yaml ps
-docker compose -f compose.staging.yaml logs --tail=100 api
+docker compose --env-file .env.staging -f compose.staging.yaml up --build -d
+docker compose --env-file .env.staging -f compose.staging.yaml ps
+docker compose --env-file .env.staging -f compose.staging.yaml logs --tail=100 api
 ```
 
 The API is bound to loopback only at `http://127.0.0.1:3300`; PostgreSQL is not published to the host. The database volume is named `aion_x_staging_pg`. The compose command runs Prisma migrations against this dedicated staging database before starting the API.
@@ -64,13 +64,13 @@ For browser testing, run the demo separately and set its API base URL to `http:/
 Stop without deleting test data:
 
 ```bash
-docker compose -f compose.staging.yaml down
+docker compose --env-file .env.staging -f compose.staging.yaml down
 ```
 
 Delete the disposable database volume only when its data is no longer needed:
 
 ```bash
-docker compose -f compose.staging.yaml down -v
+docker compose --env-file .env.staging -f compose.staging.yaml down -v
 ```
 
 The reset command permanently deletes the local staging database. Confirm that no evidence needed for review remains before using it.
