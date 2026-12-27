@@ -1,51 +1,41 @@
 # AION X Payment Core — implementation and release gates
 
-## Security model
+## Implemented in this draft
 
-AION X is non-custodial by default. An agent can request a payment, but cannot hold a private key, sign a transaction, bypass an approval, or mark a payment confirmed. The policy engine is deny-by-default. Payment requests are immutable in their material fields after creation; a changed amount, asset, network, or destination requires a new idempotency key and a new approval.
+The API module is registered at \`/v1/payments\` and uses the existing authenticated organization context and role guard.
+
+- \`POST /policies\` and \`GET /policies\`: OWNER/ADMIN policy management; native XLM on Stellar Testnet only; exact decimal caps; 1–5 distinct human approvals.
+- \`POST /intents\` and \`GET /intents\`: OPERATOR-level payment requests; active-agent association is checked; 15-minute expiry; organization-scoped idempotency; daily reservation includes pending, approved, submitted and confirmed intents.
+- \`POST /intents/:id/approvals\`: requester self-approval is prohibited; only OWNER/ADMIN/OPERATOR can approve or reject; threshold is enforced.
+- \`POST /intents/:id/submission\`: records a transaction hash and source address only after checking that the submitting user has a verified linked Testnet wallet. It does not sign or broadcast.
+- \`POST /intents/:id/reconcile\`: reads the transaction and operations independently from Stellar Testnet Horizon; checks success, source, exactly one native-XLM payment operation, destination, amount and memo before confirmation. A mismatch is marked FAILED.
+- State changes are written to the existing append-only organization audit chain.
+
+## Security model and hard boundaries
+
+AION X is non-custodial. An agent can request a payment, but cannot hold a private key, sign a transaction, bypass human approval, or mark a payment confirmed. Approval authorizes a human to use their wallet; it does not execute a transfer. The API currently supports native XLM on Testnet only. Issued assets, Stellar Public Network, automatic signing, autonomous broadcasting, ledger journal posting, and unattended reconciliation are not enabled.
+
+The payment policy is deny-by-default. Payment requests are immutable in their material fields; a changed amount, asset, network, destination or memo requires a new idempotency key and new approval. No client-supplied success flag is trusted.
 
 ## Payment request lifecycle
 
-`PENDING_APPROVAL → APPROVED → SUBMITTED → CONFIRMED`
+\`PENDING_APPROVAL → APPROVED → SUBMITTED → CONFIRMED\`
 
-Terminal alternatives: `REJECTED`, `FAILED`, `EXPIRED`.
-
-- Organization policy must be explicitly enabled for an exact network + asset pair.
-- Enforce positive exact decimal amounts, per-transaction cap, daily aggregate cap, expiry, organization membership, and idempotency.
-- A requester cannot approve their own request.
-- Approval requires the configured number of distinct eligible human approvers.
-- A successful approval authorizes a human-controlled wallet to sign; it does not sign or broadcast on behalf of the user.
-- Submission records a transaction hash. Confirmation must be independently checked against the selected Stellar network's Horizon history and the exact transaction envelope/operation (source, destination, asset, amount, memo, network); a browser callback or user-supplied “success” flag is not proof.
-- Ledger posting is permitted only after independent chain verification. Repeated callbacks must be idempotent.
+Terminal alternatives: \`REJECTED\`, \`FAILED\`, \`EXPIRED\`.
 
 ## Persistence
 
-Migration `20261227020000_payment_governance_core` adds organization-scoped policy, payment intent, distinct human approval, and execution/reconciliation records. Numeric values use PostgreSQL NUMERIC(36,18), never JavaScript floating-point arithmetic. Unique constraints enforce organization idempotency, one approval per user per intent, and one execution per intent / transaction hash.
+Migration \`20261227020000_payment_governance_core\` adds organization-scoped policy, payment intent, distinct human approval, and execution/reconciliation records. Migration \`20261227021000_payment_execution_source\` records the verified wallet source address. Amounts use PostgreSQL NUMERIC(36,18), never JavaScript floating-point arithmetic.
 
-## Agent approval and execution boundary
+## Required validation
 
-The payment policy/approval workflow is separate from agent identity and wallet-link proof. A SEP-53 verified wallet proves control of a wallet address only; it does not grant spending authority. No AI process receives private keys. Production signing requires wallet-side human approval or a separately audited signer with explicit governance and hardware-backed key controls; that signer is not part of this milestone.
-
-## Reconciliation acceptance tests
-
-1. Same idempotency key + same payload returns the original intent; same key + changed payload is rejected.
-2. Disabled or missing policy, unsupported network/asset, malformed decimal, zero/negative amount, cap breach, or expired request is denied.
-3. Requester self-approval is denied; duplicate approval is idempotent/rejected; approvals from distinct authorized users satisfy threshold.
-4. Rejected/expired intents cannot be submitted.
-5. Duplicate transaction hash cannot be attached to a second intent.
-6. Reconciliation checks transaction existence, successful result, network, source, destination, asset, exact amount and memo before confirming.
-7. Duplicate/reordered chain events cannot double-post a ledger journal.
-8. Organization A cannot read, approve, submit, or reconcile Organization B's intents.
-9. Every state transition produces an append-only audit event with actor, timestamp, intent, prior state and new state.
-
-## External release gates (cannot be certified by repository CI)
-
+- Run Prisma format/validate/generate, API typecheck/build, and automated tests in GitHub Actions on this PR head.
+- Add isolated PostgreSQL integration tests for policy caps under concurrent requests, idempotency collisions, approval thresholds, organization isolation, replay, and transaction reconciliation.
 - Real desktop and iPhone WalletConnect matrix: connect, disconnect, deep-link return-to-app, SEP-53 sign/verify, transaction preview, reject, approve, submit and app-resume; capture sanitized device/app/browser/network evidence.
 - Independent security review by a reviewer other than the implementer; include threat model, authorization/IDOR, replay/idempotency, session/MFA, policy bypass, key handling, dependency and infrastructure review; track findings and retest.
 - Dedicated isolated staging API and PostgreSQL. Never point staging at production.
-- Horizon-backed integration tests on Stellar Testnet using disposable test accounts and no real funds.
-- Production release only after legal/compliance review, operational monitoring, incident response, backup/restore, key management, and explicit owner approval.
+- Stellar Testnet end-to-end verification using disposable test accounts and no real funds.
 
-## Status discipline
+## Release status
 
-A passing GitHub Actions run proves only the checks executed in that workflow. It is not proof of real-device behavior, independent assurance, Mainnet readiness, or production safety. No production deployment, production migration, custody, autonomous signing, or Mainnet transaction is authorized by this document.
+This PR remains Draft and unmerged. GitHub Actions passing proves only the checks executed in that workflow. It is not proof of real-device behavior, independent assurance, Mainnet readiness, or production safety. No production deployment, production migration, custody, autonomous signing, or Mainnet transaction is authorized.
