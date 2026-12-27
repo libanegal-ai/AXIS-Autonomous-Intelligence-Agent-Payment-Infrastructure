@@ -46,6 +46,18 @@ export class PaymentsService {
     @Inject(AuditService) private readonly audit: AuditService,
   ) {}
 
+  private async withSerializableRetry<T>(operation: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        return await this.prisma.$transaction(operation, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+      } catch (error) {
+        if ((error as { code?: string }).code !== "P2034" || attempt === 2) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+      }
+    }
+    throw new ConflictException("Payment request could not be serialized; retry with the same idempotency key.");
+  }
+
   async upsertPolicy(input: {
     organizationId: string; userId: string; assetCode: string;
     maxPerTransaction: string; maxDailyTotal: string; approvalCount: number; enabled: boolean;
@@ -85,50 +97,52 @@ export class PaymentsService {
       throw new BadRequestException("Stellar text memo must be printable ASCII and no longer than 28 bytes.");
     }
     const amount = parseAmount(input.amount);
-    const existing = await this.prisma.paymentIntent.findUnique({
-      where: { organizationId_idempotencyKey: { organizationId: input.organizationId, idempotencyKey: input.idempotencyKey } },
+    return this.withSerializableRetry(async (tx) => {
+      const existing = await tx.paymentIntent.findUnique({
+        where: { organizationId_idempotencyKey: { organizationId: input.organizationId, idempotencyKey: input.idempotencyKey } },
+      });
+      if (existing) {
+        const same = existing.assetCode === input.assetCode && existing.destination === input.destination &&
+          existing.memo === (input.memo ?? null) && existing.amount.eq(amount) && existing.agentId === (input.agentId ?? null);
+        if (!same) throw new ConflictException("Idempotency key was already used with a different payment payload.");
+        return existing;
+      }
+      const policy = await tx.paymentPolicy.findUnique({
+        where: { organizationId_network_assetCode: { organizationId: input.organizationId, network: NETWORK, assetCode: "XLM" } },
+      });
+      if (!policy?.enabled) throw new ForbiddenException("No enabled XLM Testnet payment policy exists for this organization.");
+      if (amount.gt(policy.maxPerTransaction)) throw new ForbiddenException("Payment exceeds the per-transaction policy limit.");
+      if (input.agentId) {
+        const agent = await tx.agent.findFirst({ where: { id: input.agentId, organizationId: input.organizationId, status: "ACTIVE" }, select: { id: true } });
+        if (!agent) throw new ForbiddenException("Agent is not active in this organization.");
+      }
+      const dayStart = new Date();
+      dayStart.setUTCHours(0, 0, 0, 0);
+      const aggregate = await tx.paymentIntent.aggregate({
+        where: {
+          organizationId: input.organizationId, network: NETWORK, assetCode: "XLM",
+          createdAt: { gte: dayStart },
+          status: { in: ["PENDING_APPROVAL", "APPROVED", "SUBMITTED", "CONFIRMED"] },
+        },
+        _sum: { amount: true },
+      });
+      const alreadyReserved = aggregate._sum.amount ?? new Prisma.Decimal(0);
+      if (alreadyReserved.plus(amount).gt(policy.maxDailyTotal)) throw new ForbiddenException("Payment would exceed the organization's daily XLM limit.");
+      const intent = await tx.paymentIntent.create({
+        data: {
+          organizationId: input.organizationId, agentId: input.agentId, requestedByUserId: input.userId,
+          network: NETWORK, assetCode: "XLM", amount, destination: input.destination, memo: input.memo,
+          idempotencyKey: input.idempotencyKey, expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+        },
+      });
+      await this.audit.recordInTransaction(tx, {
+        organizationId: input.organizationId, actorUserId: input.userId,
+        actorAgentId: input.agentId, action: "PAYMENT_INTENT_CREATED", resourceType: "PAYMENT_INTENT",
+        resourceId: intent.id, metadata: { network: NETWORK, assetCode: "XLM", amount: amount.toFixed(), destination: input.destination },
+        ipAddress: input.ipAddress,
+      });
+      return intent;
     });
-    if (existing) {
-      const same = existing.assetCode === input.assetCode && existing.destination === input.destination &&
-        existing.memo === (input.memo ?? null) && existing.amount.eq(amount) && existing.agentId === (input.agentId ?? null);
-      if (!same) throw new ConflictException("Idempotency key was already used with a different payment payload.");
-      return existing;
-    }
-    const policy = await this.prisma.paymentPolicy.findUnique({
-      where: { organizationId_network_assetCode: { organizationId: input.organizationId, network: NETWORK, assetCode: "XLM" } },
-    });
-    if (!policy?.enabled) throw new ForbiddenException("No enabled XLM Testnet payment policy exists for this organization.");
-    if (amount.gt(policy.maxPerTransaction)) throw new ForbiddenException("Payment exceeds the per-transaction policy limit.");
-    if (input.agentId) {
-      const agent = await this.prisma.agent.findFirst({ where: { id: input.agentId, organizationId: input.organizationId, status: "ACTIVE" }, select: { id: true } });
-      if (!agent) throw new ForbiddenException("Agent is not active in this organization.");
-    }
-    const dayStart = new Date();
-    dayStart.setUTCHours(0, 0, 0, 0);
-    const aggregate = await this.prisma.paymentIntent.aggregate({
-      where: {
-        organizationId: input.organizationId, network: NETWORK, assetCode: "XLM",
-        createdAt: { gte: dayStart },
-        status: { in: ["PENDING_APPROVAL", "APPROVED", "SUBMITTED", "CONFIRMED"] },
-      },
-      _sum: { amount: true },
-    });
-    const alreadyReserved = aggregate._sum.amount ?? new Prisma.Decimal(0);
-    if (alreadyReserved.plus(amount).gt(policy.maxDailyTotal)) throw new ForbiddenException("Payment would exceed the organization's daily XLM limit.");
-    const intent = await this.prisma.paymentIntent.create({
-      data: {
-        organizationId: input.organizationId, agentId: input.agentId, requestedByUserId: input.userId,
-        network: NETWORK, assetCode: "XLM", amount, destination: input.destination, memo: input.memo,
-        idempotencyKey: input.idempotencyKey, expiresAt: new Date(Date.now() + 15 * 60 * 1000),
-      },
-    });
-    await this.audit.record({
-      organizationId: input.organizationId, actorUserId: input.userId,
-      actorAgentId: input.agentId, action: "PAYMENT_INTENT_CREATED", resourceType: "PAYMENT_INTENT",
-      resourceId: intent.id, metadata: { network: NETWORK, assetCode: "XLM", amount: amount.toFixed(), destination: input.destination },
-      ipAddress: input.ipAddress,
-    });
-    return intent;
   }
 
   async listIntents(organizationId: string) {
