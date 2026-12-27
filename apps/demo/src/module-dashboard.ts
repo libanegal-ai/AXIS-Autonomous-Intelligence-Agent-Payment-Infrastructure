@@ -48,10 +48,10 @@ const modules: ProductModule[] = [
     remaining: ["Balanced double-entry posting and reversal tests", "Available/reserved balance views", "Treasury reporting and exception management"],
   },
   {
-    id: "commerce", name: "AION Commerce", subtitle: "Merchant & machine commerce", status: "PLANNED",
-    summary: "This product surface is part of the approved architecture direction, but merchant onboarding, checkout, invoices and machine-to-machine commerce are not yet evidenced as implemented.",
-    available: ["Architecture scope defined"],
-    remaining: ["Merchant and service identity", "Checkout, invoice and order APIs", "Merchant settlement and dispute workflows"],
+    id: "commerce", name: "AION Commerce", subtitle: "Merchant & machine commerce", status: "PARTIAL",
+    summary: "Organisation-scoped merchant onboarding and invoice lifecycle APIs are now available. Checkout, order management, payment settlement and machine-to-machine commerce remain unimplemented.",
+    available: ["Draft merchant profile creation and activation/suspension controls", "Idempotent draft invoice creation with validated line-item totals", "Issue and void invoice lifecycle", "Organisation-scoped invoice listing", "Audit events for merchant and invoice changes"],
+    remaining: ["Customer checkout and order management", "Payment-intent integration and settlement reconciliation", "Refund, dispute and tax workflows", "Machine-to-machine commerce and merchant-facing UI"],
   },
   {
     id: "intelligence", name: "AION Intelligence", subtitle: "Analytics & decision support", status: "PARTIAL",
