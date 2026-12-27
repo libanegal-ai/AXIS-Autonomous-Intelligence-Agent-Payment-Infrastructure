@@ -18,7 +18,8 @@
     "test:sentinel": "tsx --test src/sentinel/*.spec.ts",
     "test:intelligence": "tsx --test src/intelligence/*.spec.ts",
     "test:connect": "tsx --test src/connect/*.spec.ts",
-    "test:commerce": "tsx --test src/commerce/*.spec.ts"
+    "test:commerce": "tsx --test src/commerce/*.spec.ts",
+    "test:agents": "tsx --test src/agents/*.spec.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
