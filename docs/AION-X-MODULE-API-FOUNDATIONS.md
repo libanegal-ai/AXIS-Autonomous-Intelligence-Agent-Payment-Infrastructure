@@ -36,4 +36,4 @@ The event limit is bounded to 1–100. `beforeSequence`, when supplied, must be 
 
 ## Validation status
 
-The Treasury service includes unit tests for normal-balance arithmetic, organisation-scoped posted-entry filtering and invalid limits. The test script is `npm run test:treasury --workspace apps/api` from the repository root (or `npm run test:treasury` inside `apps/api`). CI execution and PostgreSQL integration validation remain pending until confirmed by GitHub Actions.
+The Treasury service includes unit tests for normal-balance arithmetic, organisation-scoped posted-entry filtering and invalid limits. The test script is `npm run test:treasury` from inside `apps/api`. CI execution and PostgreSQL integration validation remain pending until confirmed by GitHub Actions.
