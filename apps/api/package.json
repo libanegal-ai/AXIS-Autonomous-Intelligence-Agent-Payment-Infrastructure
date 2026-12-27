@@ -15,7 +15,8 @@
     "test:wallet-links:integration": "tsx --test src/wallet-links/wallet-links.postgres.integration.ts",
     "test:payments": "tsx --test src/payments/*.spec.ts src/payments/*.integration.ts",
     "test:treasury": "tsx --test src/treasury/*.spec.ts",
-    "test:sentinel": "tsx --test src/sentinel/*.spec.ts"
+    "test:sentinel": "tsx --test src/sentinel/*.spec.ts",
+    "test:intelligence": "tsx --test src/intelligence/*.spec.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
