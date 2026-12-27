@@ -1,6 +1,6 @@
 # AION X — Working Product Judge Runbook
 
-**Current implementation candidate:** `7f8838e5277e379dbc29a52cba757cfeb19fc7fd` on `feat/aion-x-module-dashboard-shell`.  
+**Current implementation candidate:** `546654937adccb842a1fe7b3c9fe01751b7e3d93` on `feat/aion-x-module-dashboard-shell`.  
 **Related PR:** [#48](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/pull/48), open and Draft, based on the agent-identity PR stack.  
 **Network:** Stellar Testnet only.  
 **Evidence discipline:** this runbook describes implemented candidate behaviour and repeatable judge checks. It does not claim autonomous signing, custody, production release, security certification or independent audit.
@@ -76,11 +76,11 @@ Do not create a second payment to recover an ambiguous broadcast. Check the alre
 
 ## 4. Automated evidence
 
-The application candidate `7f8838e5277e379dbc29a52cba757cfeb19fc7fd` passed the following exact-head GitHub Actions workflows:
+The application candidate `546654937adccb842a1fe7b3c9fe01751b7e3d93` passed the following exact-head GitHub Actions workflows:
 
-- [AION X demo build — run 52182322826](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52182322826).
-- [AION X API identity checks — run 52182322837](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52182322837).
-- [AION X Validation — run 52182322849](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52182322849).
+- [AION X demo build — run 52183113684](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52183113684).
+- [AION X API identity checks — run 52183113678](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52183113678).
+- [AION X Validation — run 52183113660](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52183113660).
 
 The validation workflow includes Prisma validation/client generation, isolated PostgreSQL migrations and schema diff, API build/typecheck, identity and wallet-link tests, payment unit and PostgreSQL integration tests, agent permission tests, Treasury/Sentinel/Intelligence/Connect/Commerce unit tests, wallet-link PostgreSQL integration tests, staging Docker image build, and temporary Docker staging runtime health/migration checks.
 
@@ -136,3 +136,14 @@ Mark unsupported combinations NOT SUPPORTED rather than PASS. A witnessed test n
 See [Full Orbit Judge Guide](FULL-ORBIT-JUDGE-GUIDE.md), [98-Point Judge Execution Plan](AION-X-98-POINT-EXECUTION-PLAN.md), and [Market Fit and Pilot Validation Plan](MARKET-FIT-AND-PILOT-PLAN.md).
 
 **Current scope:** Stellar Testnet and native XLM only. No autonomous signing, Mainnet, custody, production readiness, security certification or independent audit is claimed.
+
+
+## Latest exact-head evidence update (28 December 2026)
+
+The current candidate is `546654937adccb842a1fe7b3c9fe01751b7e3d93` on `feat/aion-x-module-dashboard-shell` (PR #48). All three workflows on this exact SHA completed successfully:
+
+- [AION X demo build — run 52183113684](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52183113684).
+- [AION X API identity checks — run 52183113678](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52183113678).
+- [AION X Validation — run 52183113660](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52183113660).
+
+These results establish automated checks for this exact candidate only. They do not establish a witnessed agent-originated Testnet payment, live desktop/mobile wallet compatibility, customer/pilot validation, or independent security review. PR #48 remains Draft and unmerged pending the previously defined release gates.
