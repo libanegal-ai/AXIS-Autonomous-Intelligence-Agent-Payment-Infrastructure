@@ -28,7 +28,8 @@ Items below are tracked against the latest verified engineering state. Completed
 - [ ] Complete live desktop Varial wallet signing test, with reproducible evidence.
 - [ ] Complete live iPhone/Varial Mobile WalletConnect connect, sign-message, transaction-sign and return-to-app test.
 - [x] Created refreshed mobile PR #26 on the latest API branch, porting WalletConnect v2, XSS-safe rendering, environment example and mobile documentation; the old PR #26 remains the original stale-base branch and is not the merge candidate.
-- [ ] Complete the new demo build workflow `52116654627` on PR #26 before accepting the refreshed mobile code. No live mobile compatibility result is claimed.
+- [x] Demo build workflow `52116785126` passed for the refreshed mobile source commit `7dcfb58fd32dca8b26006c7b9545f6afe7b0fd44` (27 December 2026). TypeScript/Vite build succeeded; a non-fatal large WalletConnect bundle warning remains.
+- [ ] Complete live desktop and iPhone/Varial Mobile WalletConnect compatibility tests, including message signing, transaction signing and return-to-app. No live mobile compatibility result is claimed.
 - [x] Verify that a public Testnet demo deployment is live: https://aion-x-demo.onrender.com, Render deployment `dep-dcognsmc6qcc7385ouu0`, commit `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` (Render status `live`, 27 December 2026).
 - [ ] Deploy the final reviewed PR #23 + refreshed PR #26 combined code state. The current live commit predates the latest API integration-test fixes and does not prove end-to-end compatibility with the updated API.
 - [ ] Perform independent security review before any production use. Keep production database untouched and do not apply migrations to it as part of hackathon testing.
