@@ -21,13 +21,13 @@ The hackathon listing requires a public source repository with a clear README, a
 
 ## 3. Outstanding technical release gates
 
-Do not mark these complete until supported by fresh, reproducible evidence:
+Items below are tracked against the latest verified engineering state. Completed items have fresh CI evidence; remaining items still require human/device access or independent review:
 
-- [ ] Fix and pass the real HTTP-to-PostgreSQL wallet-link integration suite on the current PR head. The last observed run failed: migration, Prisma generation and API build passed, but the endpoint integration suite returned HTTP 500 because the organization guard did not receive its authentication dependency. A code fix adding explicit dependency injection has been committed; a green run on that exact commit is still required.
-- [ ] Confirm challenge creation, SEP-53 proof verification, replay rejection, expiry, rate limiting, audit rollback and audit-chain integrity against disposable PostgreSQL.
-- [ ] Complete live desktop Varial wallet signing test.
+- [x] Pass the real HTTP-to-PostgreSQL wallet-link integration suite on the current PR head. Workflow `52116205381` completed successfully on commit `9aa6729e5aad003cfd2def53b5dd0ff6163bf4fc` on 27 December 2026. Prisma validation, migrations on isolated PostgreSQL, rate-limit SQL, Prisma Client generation, API build, identity/wallet-link tests and the HTTP integration suite all passed.
+- [x] Confirm challenge persistence, SEP-53 proof verification, replay/concurrency handling, expiry, organization boundary checks, rate limiting, audit rollback and audit-chain integrity in the PostgreSQL integration suite.
+- [ ] Complete live desktop Varial wallet signing test, with reproducible evidence.
 - [ ] Complete live iPhone/Varial Mobile WalletConnect connect, sign-message, transaction-sign and return-to-app test.
-- [ ] Resolve PR #24's stale base/merge conflict after PR #23 has been reviewed; do not merge the stacked mobile PR ahead of its prerequisite.
+- [ ] Rebase/refresh PR #24 against the latest `feat/aion-x-wallet-linking-api` head (`9aa6729e5aad003cfd2def53b5dd0ff6163bf4fc`) and rerun its build/tests. The PR currently targets an older base commit; no mobile compatibility result is claimed.
 - [ ] Deploy the exact reviewed commit and verify the public live URL. A previous deployment is not proof that the latest code is live.
 - [ ] Perform independent security review before any production use. Keep production database untouched and do not apply migrations to it as part of hackathon testing.
 - [ ] Do not claim autonomous agent spending: the current demo's policy checks are browser-local, and the human-controlled wallet signs the transaction. A wallet-link proof establishes address control, not spending authority.
