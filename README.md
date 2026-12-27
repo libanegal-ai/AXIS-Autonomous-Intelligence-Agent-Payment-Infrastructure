@@ -151,7 +151,7 @@ The API's PostgreSQL integration checks are run from `apps/api` using the dedica
 ### Current integration boundary
 The browser demo exposes the organization-scoped agent lifecycle and credential workflow as well as the backend payment-governance lifecycle: organisation policy, agent creation and status, credential issue/list/revoke, agent-originated payment intents, distinct human approvals, verified wallet linking, pre-broadcast transaction-hash reservation, and server-side Horizon reconciliation. The human-controlled wallet remains the signing boundary; AION X never receives the user's secret key. Agent credentials cannot approve, sign, broadcast or reconcile payments. No production custody, Mainnet readiness, security certification, or independent security audit is claimed.
 
-## Transaction lifecycle
+## Stellar Hacks: Full Orbit submission\n\n- [Final judge submission pack](docs/FULL-ORBIT-FINAL-SUBMISSION-PACK.md) — project pitch, exact candidate CI evidence, eight-module implementation status, market-fit boundaries, five-minute judge walkthrough and final checklist.\n- [Full Orbit judge guide](docs/FULL-ORBIT-JUDGE-GUIDE.md)\n- [Working product judge runbook](docs/AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)\n\n## Transaction lifecycle
 
 ```text
 Agent intent
