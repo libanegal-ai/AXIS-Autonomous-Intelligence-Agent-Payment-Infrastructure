@@ -10,20 +10,13 @@ A browser-based demonstration of a policy-gated Stellar Testnet payment using th
 - The signed XDR is checked again against source, destination, amount, native asset, network, fee ceiling and unchanged transaction hash before it is submitted to Stellar Testnet through Horizon.
 - The app independently queries the transaction and its payment operation and compares source, destination, amount, asset type, success and ledger inclusion.
 
-## Optional AION X backend policy integration
+## Optional AION X account and wallet identity integration
 
-The demo can authenticate to the NestJS API and request a server-side authorization before it opens the wallet signing prompt. It sends the active agent UUID, organization, amount, asset code (`XLM`), network (`stellar-testnet`), recipient, and connected wallet public address. The API checks the active agent, organization freeze, spending policy, recipient/network allowlists, limits, approval threshold, idempotency, and binds the request to the submitted source wallet address.
+The demo can authenticate to the implemented NestJS account API, list the user's organization memberships, and verify/link a Stellar Testnet public address through the one-time SEP-53 wallet-link challenge. This proves control of the public address for the authenticated organization member; it does **not** grant payment authority or agent spending permission.
 
-To enable this path:
+The current API branch implements authentication, organization membership lookup, and wallet-link challenge/verification/revocation. It does **not** currently implement the payment-authorization endpoints, spending-policy engine, approval workflow, isolated signing coordinator, or `verify-testnet` payment reconciliation endpoint previously described in this demo. Those payment API capabilities must not be assumed available. The demo therefore uses local browser-only rules for its Testnet payment flow, whether or not the account API is connected.
 
-1. Configure and start the API from `apps/api` using PostgreSQL and the environment in `.env.example`.
-2. Apply migrations with `npx prisma migrate deploy` and generate the Prisma client with `npx prisma generate`.
-3. Set `CORS_ORIGINS=http://localhost:5173` in the API environment (or the exact HTTPS origin serving the demo), then restart the API.
-4. Use an existing active API account with an organization membership and an `OPERATOR` or higher role.
-5. Ensure the organization has an `ACTIVE` agent and an enabled `XLM` policy whose recipient allowlist contains the destination and whose network allowlist contains `stellar-testnet`.
-6. In the demo, authenticate to `http://localhost:3000/v1`, select the organization, and enter the active agent UUID.
-
-The API login token is kept in page memory only; the password and MFA code fields are cleared after successful login. A policy response of `PENDING_APPROVAL` blocks the wallet signing step. An approver must decide through the authenticated API before a new request can be made. This browser demo still does not call the backend isolated signing coordinator. After the wallet signs and Horizon independently confirms the Testnet payment, the demo attempts the API `verify-testnet` reconciliation endpoint for the authorization. If reconciliation fails, the UI reports that separately and does not claim the backend authorization was marked executed. Do not represent the optional local-only fallback as server-side policy enforcement.
+To use account and wallet linking, start the API with PostgreSQL, apply migrations, configure the exact CORS origin, authenticate with an existing account, select an organization, connect a Testnet wallet, and request wallet-link verification. The password and MFA input fields are cleared after successful login; the access token remains in page memory only.
 
 ## Important security boundary
 
