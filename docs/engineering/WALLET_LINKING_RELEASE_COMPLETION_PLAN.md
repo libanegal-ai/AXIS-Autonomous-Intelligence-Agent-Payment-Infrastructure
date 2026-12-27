@@ -305,3 +305,22 @@ Open dependency gates:
 - PostgreSQL workflow applied migration `20261227010000_add_auth_login_rate_limits`, validated Prisma schema, generated Prisma Client, built the API, passed all 35 unit tests and all 11 HTTP integration tests. The new login throttling endpoint test passed with real PostgreSQL persistence.
 - The temporary `npm audit fix` experiment is absent from the normal workflow; CI does not mutate dependencies. The normal audit report continues to identify 4 high / 0 critical findings after the validated Axios override.
 - Current code and CI are verified on the exact current PR head. Remaining release blockers: 4 Prisma toolchain advisories, no committed API/demo lockfiles with `npm ci`, incomplete wallet-link negative-input/ownership matrix, no live desktop/mobile wallet tests, and no independent security review.
+
+
+### WP18 — Refresh mobile demo branch against current API base (27 December 2026)
+
+PR #27's previous mobile branch was no longer aligned with the API branch: compare showed 36 commits ahead and 45 behind, with the merge base at the older API commit `a19fea7039c33fe4edf8b2a41101ef96b674cbb0`. It was not merged.
+
+Created new branch `feat/aion-x-walletconnect-mobile-refresh-v4` directly from current API head `a96d6f0d987d56c84d03ec7a1b0debbc975dbb3e`, then ported only demo-specific files:
+- `apps/demo/README.md`
+- `apps/demo/package.json`
+- `apps/demo/src/main.ts`
+- `apps/demo/.env.example`
+- `.github/workflows/aion-demo-build.yml` (branch filter updated to v4)
+
+The refreshed branch compared to current API base: ahead 5, behind 0, no divergence. API README, root README, current release plan, hackathon checklist, latest migrations and security fixes are inherited from the current API base rather than copied from the stale branch.
+
+- New Draft PR #28: https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/pull/28
+- Demo workflow `52123576028` was queued on commit `0395e932d7418406c9120506df91e22ef015aa37`; result pending.
+- PR #27 remains open Draft but its description now marks it superseded; do not merge PR #27.
+- Demo package lockfile remains absent. Live desktop/mobile wallet testing and independent security review remain open.
