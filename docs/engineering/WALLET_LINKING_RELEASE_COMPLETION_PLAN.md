@@ -295,3 +295,13 @@ Open dependency gates:
 - Identity workflow `52123126473` completed SUCCESS on experimental workflow commit `9b34821472b7cb862bbdbdb9cc06016792bbea31`; Prisma Client generation, type-check and 35 identity tests passed after the non-forced audit-fix trial.
 - The temporary experiment step has been removed from the normal identity workflow in commit `ae8bc3d320463d78ecd31329211b77f3fd02ab54`; regular CI no longer mutates dependencies using `npm audit fix`.
 - Conclusion: no semver-compatible automatic remediation was demonstrated for the remaining Prisma findings. Do not force-upgrade Prisma or override Prisma's internal dependencies without compatibility testing. A deliberate Prisma upgrade plan, lockfile and full migration/integration validation are required.
+
+
+### WP17 latest-head verification — 27 December 2026
+
+- Current PR head `ea40d2cd278308787c160515ed3f81430d59d6a1`.
+- Identity workflow `52123282449`: SUCCESS on the exact current PR head.
+- PostgreSQL integration workflow `52123282539`: SUCCESS on the exact current PR head.
+- PostgreSQL workflow applied migration `20261227010000_add_auth_login_rate_limits`, validated Prisma schema, generated Prisma Client, built the API, passed all 35 unit tests and all 11 HTTP integration tests. The new login throttling endpoint test passed with real PostgreSQL persistence.
+- The temporary `npm audit fix` experiment is absent from the normal workflow; CI does not mutate dependencies. The normal audit report continues to identify 4 high / 0 critical findings after the validated Axios override.
+- Current code and CI are verified on the exact current PR head. Remaining release blockers: 4 Prisma toolchain advisories, no committed API/demo lockfiles with `npm ci`, incomplete wallet-link negative-input/ownership matrix, no live desktop/mobile wallet tests, and no independent security review.
