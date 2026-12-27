@@ -208,3 +208,20 @@ Evidence checklist updates:
 - [ ] Implement and test backend payment authorization/coordinator/reconciliation before claiming backend-governed or autonomous payment execution.
 
 The successful CI runs do not waive any release gate. Keep PR #23 and PR #27 Draft and unmerged; keep production data untouched.
+
+
+### WP11 — API entry-point security and browser-origin integration review (new static findings; open)
+
+A read-only source review of the API entry point, authentication controller and application module identified two implementation gaps that need resolution before exposing the API to browsers or treating authentication as release-ready. These are static code-review findings; no exploit attempt or live browser test was performed.
+
+1. **No explicit CORS allowlist is configured in the current bootstrap.** `apps/api/src/main.ts` creates the Nest application, sets the `v1` prefix and listens, but does not call `enableCors` or install an equivalent origin policy. The demo's browser-side API calls are cross-origin when the demo and API use different origins. The README's instruction to configure an exact CORS origin is therefore not currently backed by visible bootstrap configuration. Required remediation: add an explicit environment-configured allowlist of exact HTTPS origins (with localhost development origins only in development), reject wildcard origins when credentials are involved, document the setting, and add HTTP tests for allowed origin, denied origin and preflight behavior. Do not use permissive `*` as a production workaround.
+
+2. **Login endpoint has no visible authentication rate limit.** `AuthController.login` calls `AuthService.login`; `AuthService.login` verifies the password and optional MFA but does not apply an IP/account-based failed-attempt throttle or lockout/backoff policy. The wallet-link routes have their own PostgreSQL rate limit, but that does not protect `POST /auth/login`. Required remediation: implement a shared, database-backed or otherwise horizontally consistent login throttle with careful privacy-safe keying, progressive delay/temporary block, generic error responses, recovery behavior and audit evidence. Cover distributed/concurrent attempts, window rollover, successful login reset/decay, MFA/recovery-code attempts, and avoid permanent account-lockout denial-of-service. Add real PostgreSQL integration tests and document operational thresholds. Do not rely solely on an in-memory per-process limiter for a multi-instance deployment.
+
+Additional verification required:
+- Test CORS preflight and actual requests from the exact demo origin in a real browser.
+- Verify reverse-proxy trust settings before relying on `@Ip()` for client IP rate-limit keys; do not blindly trust spoofable forwarded headers.
+- Confirm production configuration fails closed when the origin allowlist or rate-limit persistence is missing.
+- Include both findings in the independent security review and record remediation/retest evidence.
+
+These items are now release blockers for browser-based API integration and public authentication exposure. They do not invalidate the already passing identity and demo build CI results, but those CI runs did not establish CORS behavior or login abuse resistance. Keep PRs Draft and do not expose production credentials or production data.
