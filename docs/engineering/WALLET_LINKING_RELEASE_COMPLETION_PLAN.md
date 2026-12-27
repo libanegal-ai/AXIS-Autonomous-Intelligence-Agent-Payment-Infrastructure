@@ -129,3 +129,14 @@ Static review of the current demo source identified additional live-test and har
 - The transaction path independently parses and checks the signed XDR and reads the Horizon transaction/operation back. Live device tests must still prove the actual wallet's returned XDR matches the expected envelope and signer.
 
 These are open acceptance tests, not claims of observed defects in a live wallet session.
+
+
+### WP9 — Wallet state integrity and authorization freshness (open; production blocker)
+
+Static review of the current demo source identified two additional control requirements. These are code-review findings about missing visible lifecycle/revalidation handling, not evidence that a live exploit or payment loss has occurred.
+
+1. **Wallet session lifecycle:** the demo stores the connected address and provider in module-level state after connection. The reviewed source does not currently register explicit handlers for WalletConnect disconnect/session expiry, account change or chain/network change. Before merge, add supported SDK event handling or a conservative revalidation strategy. On disconnect, session expiry, account switch, or network mismatch, clear the cached wallet identity, disable linking and payment controls, and require a fresh user-approved connection. Ensure a pending link/sign/payment flow aborts if the wallet identity or session changes. Test rejected/cancelled modal, app return-to-browser, restored session, disconnect during pending signature, and account/network switch.
+
+2. **Authorization freshness:** the browser requests API payment authorization before the wallet prompt, then submits the wallet-signed XDR and reconciles with `verify-testnet` after Horizon confirmation. The reviewed flow does not visibly revalidate that the authorization remains active and unexpired immediately before submission. For any production or real-value path, require a backend-controlled, single-use execution authorization bound to the exact transaction intent and source address, with expiry and atomic state transition before broadcast (or a documented equivalent coordinator flow). If current authorization cannot be established, do not broadcast. A post-broadcast reconciliation failure must never be presented as proof that the payment was blocked or rolled back. Keep the current demo Testnet-only and human-wallet-approved.
+
+Acceptance evidence: tests for disconnect/account/network changes during each pending step; tests for expired, revoked, consumed and mismatched authorizations; proof that no transaction is broadcast when the final authorization check fails; and independent security review of the complete sequence.
