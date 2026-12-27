@@ -2,11 +2,17 @@
 
 **Evidence date:** 27 December 2026  
 **Network:** Stellar Testnet  
-**Evidence status:** Transaction details supplied by the project owner; statuses are recorded as reported/shown in the supplied explorer records, not independently attested by AION X.
+**Evidence status:** Transaction details and balance figures supplied by the project owner; statuses are recorded as reported/shown in the supplied explorer records, not independently attested by AION X.
 
-## Reported transfer activity
+## Reported 10,000 XLM Testnet allocation
 
-The project owner confirms **three separate successful Testnet transfers: 1 XLM, 10 XLM and 10 XLM**. The three records below are included as operational evidence. These transfers should not be represented as proof that the complete AION X governed-payment workflow was used unless linked intent, policy, approval, signing, reservation and reconciliation records are also retained.
+The project owner reports a Testnet starting allocation of **10,000 XLM**, with **9,927 XLM remaining** after successful transfers. The arithmetic difference is **73 XLM reported as sent** (10,000 − 9,927 = 73 XLM).
+
+The 73 XLM figure is an owner-reported aggregate derived from the stated starting and remaining balances. It is not a transaction-by-transaction reconciliation in this document. Only the individual transactions listed below have transaction hashes and details recorded here; the other transfer records needed to reconcile the full 73 XLM have not yet been supplied.
+
+## Individually documented successful transfers
+
+The project owner confirms three separate successful Testnet transfers: **1 XLM, 10 XLM and 10 XLM**. Their documented subtotal is **21 XLM**. These transfers should not be represented as proof that the complete AION X governed-payment workflow was used unless linked intent, policy, approval, signing, reservation and reconciliation records are also retained.
 
 ## Transfer 1
 
@@ -58,15 +64,19 @@ The project owner confirms **three separate successful Testnet transfers: 1 XLM,
 
 ## Evidence summary
 
-- Number of distinct successful transfers reported: **3**
-- Transfer amounts: **1 XLM + 10 XLM + 10 XLM**
-- Total transferred: **21 XLM**
-- Fees recorded for these three transactions: **0.00003 XLM total**
+- Owner-reported initial Testnet allocation: **10,000 XLM**
+- Owner-reported remaining Testnet balance: **9,927 XLM**
+- Owner-reported aggregate sent, calculated from those figures: **73 XLM**
+- Number of individually documented successful transfers in this file: **3**
+- Individually documented amounts: **1 XLM + 10 XLM + 10 XLM = 21 XLM**
+- Remaining **52 XLM** of the reported aggregate is not itemised by transaction hash in this evidence file.
+- Fees recorded for the three individually documented transactions: **0.00003 XLM total**. These fees are not a full fee reconciliation for all reported transfers.
 
 ## Evidence limitations
 
-- The project owner reports all three transfers as successful; the records above preserve the supplied transaction identifiers and details.
-- The amount for Transfer 3 (10 XLM) is confirmed by the project owner; the destination was not included in the supplied record and is therefore not inferred.
+- The 10,000 XLM starting allocation and 9,927 XLM remaining balance are owner-reported figures, not independently verified account-balance snapshots in this document.
+- The owner reports the remaining portion was sent successfully; the aggregate difference is 73 XLM, but the additional transaction hashes, amounts, timestamps and explorer records are not yet itemised here.
+- The three detailed transaction records preserve the identifiers and details supplied by the project owner.
 - These are Stellar Testnet transfer records. They do **not**, by themselves, prove that the transfers were initiated through AION X's governed payment flow.
 - This evidence does not establish completion of policy validation, two distinct human approvals, AION X pre-broadcast hash reservation, wallet-signature integrity checks, API reconciliation, or end-to-end Horizon receipt verification.
 - No production payment, mainnet transfer, certification, or independent security review is claimed.
