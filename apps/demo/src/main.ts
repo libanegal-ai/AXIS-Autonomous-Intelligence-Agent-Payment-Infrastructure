@@ -1,4 +1,4 @@
-import { Asset, Horizon, Networks, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Asset, Horizon, Memo, Networks, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
 import { isConnected, requestAccess, signMessage as varialSignMessage, signTransaction } from "@stellar/varial-sdk";
 import "./style.css";
 
@@ -45,7 +45,7 @@ async function connectMobileWallet(): Promise<string> {
 
 type WalletState = { address: string } | null;
 type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string };
-type ApiOrganization = { id: string; name: string; slug: string; role: string };
+type ApiOrganization = { id: string; name: string; slug: string; role: string };\ntype ApiPaymentIntent = { id: string; status: string; amount: string; assetCode: string; destination: string; memo?: string | null; expiresAt: string; requestedByUserId: string; approvals?: Array<{ approverUserId: string; decision: string }>; execution?: { transactionHash?: string; status?: string } | null };
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("App root not found");
@@ -86,18 +86,24 @@ app.innerHTML = `
         <label for="amount">Amount <span>Native XLM · Testnet only</span></label>
         <div class="amount-wrap"><input id="amount" inputmode="decimal" value="0.5" /><b>XLM</b></div>
         <div class="policy-box">
-          <div class="policy-title"><span>POLICY ENGINE</span><span class="policy-state">LOCAL DEMO RULES</span></div>
-          <div class="rule"><i></i><span>Testnet network enforced</span><b>ON</b></div>
-          <div class="rule"><i></i><span>Maximum payment ≤ 1 XLM</span><b>ON</b></div>
-          <div class="rule"><i></i><span>Maximum fee ≤ 10,000 stroops</span><b>ON</b></div>
-          <div class="rule"><i></i><span>Human wallet signature required</span><b>ON</b></div>
+          <div class="policy-title"><span>SERVER PAYMENT POLICY</span><span class="policy-state">AION X API</span></div>
+          <label for="maxPerTransaction">Maximum per transaction · XLM</label>
+          <input id="maxPerTransaction" inputmode="decimal" value="1" />
+          <label for="maxDailyTotal">Maximum daily total · XLM</label>
+          <input id="maxDailyTotal" inputmode="decimal" value="5" />
+          <label for="approvalCount">Required distinct human approvals</label>
+          <input id="approvalCount" inputmode="numeric" value="2" />
+          <button id="savePolicy" class="btn secondary" disabled>Save organization policy (Admin)</button>
+          <div id="policyStatus" class="wallet-state">Authenticate an organization administrator to configure policy.</div>
         </div>
+        <button id="refreshIntents" class="btn secondary" disabled>Refresh payment requests</button>
+        <div id="paymentIntents" class="wallet-state">Payment requests will appear here after API authentication.</div>
         <button id="connect" class="btn secondary">Connect Varial wallet</button>
         <div id="wallet" class="wallet-state">Wallet not connected</div>
         <button id="linkWallet" class="btn secondary" disabled>Verify & link wallet to account</button>
         <div id="linkStatus" class="wallet-state">Authenticate the AION X API and connect a wallet to link them.</div>
-        <button id="execute" class="btn primary" disabled>Run policy checks <span>↗</span></button>
-        <p class="fineprint">Demo policy checks run in this browser and are not a production authorization service. Never use real funds.</p>
+        <button id="execute" class="btn primary" disabled>Create governed payment request <span>↗</span></button>
+        <p class="fineprint">AION X API enforces organization policy and distinct human approvals. Wallet signing remains a separate explicit action. Stellar Testnet only; never use real funds.</p>
       </div>
       <div class="panel evidence-panel">
         <div class="panel-head"><div><div class="eyebrow">TRUST & VERIFICATION</div><h2>Execution timeline</h2></div><span class="step">02</span></div>
@@ -139,7 +145,7 @@ const apiStatus = el<HTMLDivElement>("apiStatus");
 const organizationSelect = el<HTMLSelectElement>("organization");
 const apiConnectButton = el<HTMLButtonElement>("connectApi");
 const linkWalletButton = el<HTMLButtonElement>("linkWallet");
-const linkStatus = el<HTMLDivElement>("linkStatus");
+const linkStatus = el<HTMLDivElement>("linkStatus");\nconst policyStatus = el<HTMLDivElement>("policyStatus");\nconst paymentIntentsBox = el<HTMLDivElement>("paymentIntents");\nconst savePolicyButton = el<HTMLButtonElement>("savePolicy");\nconst refreshIntentsButton = el<HTMLButtonElement>("refreshIntents");
 
 function setStep(index: number, state: "done" | "active" | "error", detail: string) {
   const names = ["Wallet identity", "Policy authorization", "Human signature", "Ledger verification"];
@@ -381,80 +387,177 @@ connectButton.addEventListener("click", async () => {
   }
 });
 
+async function apiCall(path: string, method = "GET", body?: unknown): Promise<any> {
+  if (!apiToken) throw new Error("Authenticate with the AION X API first.");
+  const organizationId = organizationSelect.value;
+  if (!organizationId) throw new Error("Select an organization first.");
+  const response = await fetch(apiBaseUrl() + path, {
+    method,
+    headers: {
+      Authorization: "Bearer " + apiToken,
+      "X-Organization-Id": organizationId,
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const data = await response.json().catch(() => ({})) as Record<string, any>;
+  if (!response.ok) throw new Error(typeof data.message === "string" ? data.message : "AION X API request failed (" + response.status + ").");
+  return data;
+}
+
+async function loadPolicy(): Promise<void> {
+  if (!apiToken) return;
+  try {
+    const policies = await apiCall("/payments/policies");
+    const policy = Array.isArray(policies) ? policies.find((item: any) => item.assetCode === "XLM" && item.network === "TESTNET") : null;
+    if (policy) {
+      el<HTMLInputElement>("maxPerTransaction").value = String(policy.maxPerTransaction);
+      el<HTMLInputElement>("maxDailyTotal").value = String(policy.maxDailyTotal);
+      el<HTMLInputElement>("approvalCount").value = String(policy.approvalCount);
+      policyStatus.textContent = policy.enabled ? "Enabled XLM Testnet policy loaded from the API." : "Policy is disabled. An administrator must enable it.";
+    } else {
+      policyStatus.textContent = "No XLM Testnet policy exists yet. An organization administrator must create one.";
+    }
+  } catch (error) {
+    policyStatus.textContent = error instanceof Error ? error.message : "Could not load policy.";
+  }
+}
+
+async function refreshIntents(): Promise<void> {
+  const rows = await apiCall("/payments/intents");
+  if (!Array.isArray(rows)) throw new Error("Unexpected payment intent response.");
+  paymentIntents = rows as ApiPaymentIntent[];
+  paymentIntentsBox.replaceChildren();
+  if (paymentIntents.length === 0) {
+    paymentIntentsBox.textContent = "No payment requests yet.";
+    return;
+  }
+  for (const intent of paymentIntents) {
+    const card = document.createElement("section");
+    card.className = "agent-card";
+    card.style.display = "block";
+    const title = document.createElement("b");
+    title.textContent = intent.amount + " " + intent.assetCode + " · " + intent.status;
+    const detail = document.createElement("small");
+    detail.textContent = intent.destination.slice(0, 10) + "…" + intent.destination.slice(-6) + " · " + intent.id;
+    card.append(title, detail);
+    const actions = document.createElement("div");
+    actions.className = "credentials-grid";
+    const addAction = (label: string, action: () => Promise<void>, allowed: boolean) => {
+      const button = document.createElement("button");
+      button.className = "btn secondary";
+      button.textContent = label;
+      button.disabled = !allowed;
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try { await action(); await refreshIntents(); }
+        catch (error) { showError(error instanceof Error ? error.message : "Payment action failed."); button.disabled = false; }
+      });
+      actions.append(button);
+    };
+    addAction("Approve", async () => { await apiCall("/payments/intents/" + encodeURIComponent(intent.id) + "/approvals", "POST", { decision: "APPROVE" }); }, intent.status === "PENDING_APPROVAL" && intent.requestedByUserId !== currentUserId);
+    addAction("Reject", async () => { await apiCall("/payments/intents/" + encodeURIComponent(intent.id) + "/approvals", "POST", { decision: "REJECT" }); }, intent.status === "PENDING_APPROVAL" && intent.requestedByUserId !== currentUserId);
+    addAction("Sign & submit with wallet", async () => { await signAndSubmitIntent(intent); }, intent.status === "APPROVED" && walletLinked && Boolean(wallet));
+    addAction("Reconcile on Horizon", async () => { await apiCall("/payments/intents/" + encodeURIComponent(intent.id) + "/reconcile", "POST", {}); }, intent.status === "SUBMITTED");
+    card.append(actions);
+    paymentIntentsBox.append(card);
+  }
+}
+
+let currentUserId: string | null = null;
+
+async function signAndSubmitIntent(intent: ApiPaymentIntent): Promise<void> {
+  if (!wallet || !walletLinked) throw new Error("Connect and verify the signing wallet first.");
+  if (!intent || intent.status !== "APPROVED") throw new Error("Only an approved payment can be signed.");
+  const destination = intent.destination;
+  const amount = intent.amount;
+  if (!StrKey.isValidEd25519PublicKey(destination) || destination === wallet.address) throw new Error("Payment destination is invalid for this connected wallet.");
+  setStep(1, "active", "AION X API approved this intent under organization policy.");
+  const fee = await server.fetchBaseFee();
+  if (!Number.isFinite(fee) || fee > MAX_FEE_STROOPS) throw new Error("Network fee exceeds the demo fee ceiling.");
+  const sourceAccount = await server.loadAccount(wallet.address);
+  const builder = new TransactionBuilder(sourceAccount, { fee: String(fee), networkPassphrase: NETWORK_PASSPHRASE })
+    .addOperation(Operation.payment({ destination, asset: Asset.native(), amount }));
+  if (intent.memo) builder.addMemo(Memo.text(intent.memo));
+  const transaction = builder.setTimeout(180).build();
+  setStep(2, "active", "Review the approved recipient and amount, then approve explicitly in your wallet.");
+  const signed = await signWalletTransaction(transaction.toXDR(), wallet.address);
+  if (!signed.signedTxXdr || (signed.signerAddress && signed.signerAddress !== wallet.address)) throw new Error("Wallet signature identity mismatch.");
+  const signedTransaction = TransactionBuilder.fromXDR(signed.signedTxXdr, NETWORK_PASSPHRASE);
+  if ("innerTransaction" in signedTransaction) throw new Error("Fee-bump envelopes are not permitted.");
+  const signedView = signedTransaction as unknown as {
+    source: string; fee: string; signatures: unknown[];
+    operations: Array<{ type: string; destination?: string; amount?: string; asset?: { isNative?: () => boolean } }>;
+  };
+  const operation = signedView.operations[0];
+  if (signedView.source !== wallet.address || signedView.operations.length !== 1 ||
+      operation?.type !== "payment" || operation.destination !== destination ||
+      operation.amount !== amount || operation.asset?.isNative?.() !== true ||
+      signedView.signatures.length === 0 || Number(signedView.fee) > MAX_FEE_STROOPS ||
+      Array.from(signedTransaction.hash()).join(",") !== Array.from(transaction.hash()).join(",")) {
+    throw new Error("Signed XDR does not match the approved payment intent.");
+  }
+  const submission = await server.submitTransaction(signedTransaction);
+  setStep(3, "active", "Wallet submitted the approved transaction; recording its hash with AION X.");
+  await apiCall("/payments/intents/" + encodeURIComponent(intent.id) + "/submission", "POST", {
+    transactionHash: submission.hash, sourceAddress: wallet.address,
+  });
+  const result = await apiCall("/payments/intents/" + encodeURIComponent(intent.id) + "/reconcile", "POST", {});
+  if (result.status !== "CONFIRMED" || result.transactionHash !== submission.hash) {
+    throw new Error("AION X has not independently confirmed this transaction yet. Refresh and retry reconciliation.");
+  }
+  setStep(3, "done", "AION X independently reconciled the payment against Stellar Testnet Horizon.");
+  showSuccess({ hash: result.transactionHash, ledger: 0, amount, destination, source: wallet.address });
+}
+
+savePolicyButton.addEventListener("click", async () => {
+  savePolicyButton.disabled = true;
+  try {
+    const maxPerTransaction = el<HTMLInputElement>("maxPerTransaction").value.trim();
+    const maxDailyTotal = el<HTMLInputElement>("maxDailyTotal").value.trim();
+    const approvalCount = Number(el<HTMLInputElement>("approvalCount").value.trim());
+    await apiCall("/payments/policies", "POST", { assetCode: "XLM", maxPerTransaction, maxDailyTotal, approvalCount, enabled: true });
+    policyStatus.textContent = "Organization XLM Testnet policy saved.";
+    await loadPolicy();
+  } catch (error) { policyStatus.textContent = error instanceof Error ? error.message : "Policy save failed."; }
+  finally { savePolicyButton.disabled = !apiToken || !apiOrganizations.some((org) => org.id === organizationSelect.value && ["OWNER", "ADMIN"].includes(org.role)); }
+});
+
+refreshIntentsButton.addEventListener("click", async () => {
+  refreshIntentsButton.disabled = true;
+  try { await refreshIntents(); }
+  catch (error) { paymentIntentsBox.textContent = error instanceof Error ? error.message : "Could not load payment requests."; }
+  finally { refreshIntentsButton.disabled = !apiToken; }
+});
+
+organizationSelect.addEventListener("change", async () => {
+  walletLinked = false;
+  executeButton.disabled = true;
+  linkWalletButton.disabled = !apiToken || !wallet;
+  savePolicyButton.disabled = !apiOrganizations.some((org) => org.id === organizationSelect.value && ["OWNER", "ADMIN"].includes(org.role));
+  await loadPolicy();
+  paymentIntentsBox.textContent = "Refresh payment requests to load this organization's queue.";
+});
+
 executeButton.addEventListener("click", async () => {
-  if (busy || !wallet) return;
+  if (busy || !wallet || !apiToken || !walletLinked) return;
   busy = true;
   executeButton.disabled = true;
-  resultBox.classList.add("hidden");
-  let currentStep = 1;
   try {
     const destination = el<HTMLInputElement>("destination").value.trim();
     const amountText = el<HTMLInputElement>("amount").value.trim();
     const { amount } = validateIntent(destination, amountText);
-    setStep(1, "active", "Checking local demo policy constraints");
-    setStep(1, "done", "Local browser-only Testnet demo rules passed; API authentication does not authorize payments");
-
-    const fee = await server.fetchBaseFee();
-    if (!Number.isFinite(fee) || fee > MAX_FEE_STROOPS) throw new Error("Network fee exceeds the demo policy ceiling.");
-    const sourceAccount = await server.loadAccount(wallet.address);
-    const transaction = new TransactionBuilder(sourceAccount, {
-      fee: String(fee),
-      networkPassphrase: NETWORK_PASSPHRASE,
-    })
-      .addOperation(Operation.payment({ destination, asset: Asset.native(), amount }))
-      .setTimeout(180)
-      .build();
-    const unsignedXdr = transaction.toXDR();
-    currentStep = 2;
-    setStep(2, "active", "Waiting for explicit wallet approval");
-    const signed = await signWalletTransaction(unsignedXdr, wallet.address);
-    if (!signed.signedTxXdr || (signed.signerAddress && signed.signerAddress !== wallet.address)) throw new Error("Wallet signature identity mismatch.");
-    setStep(2, "done", "Signed by the connected wallet; no secret key exposed");
-    const signedTransaction = TransactionBuilder.fromXDR(signed.signedTxXdr, NETWORK_PASSPHRASE);
-    if ("innerTransaction" in signedTransaction) throw new Error("Fee-bump envelopes are not permitted by the demo policy.");
-    const signedView = signedTransaction as unknown as {
-      source: string; networkPassphrase: string; fee: string; signatures: unknown[];
-      operations: Array<{ type: string; destination?: string; amount?: string; asset?: { isNative?: () => boolean } }>;
-    };
-    const signedOperation = signedView.operations[0];
-    if (
-      signedView.networkPassphrase !== NETWORK_PASSPHRASE ||
-      signedView.source !== wallet.address ||
-      signedView.operations.length !== 1 ||
-      signedOperation?.type !== "payment" ||
-      signedOperation.destination !== destination ||
-      signedOperation.amount !== amount ||
-      signedOperation.asset?.isNative?.() !== true ||
-      signedView.signatures.length === 0 ||
-      !/^\d+$/u.test(signedView.fee) ||
-      Number(signedView.fee) > MAX_FEE_STROOPS ||
-      Array.from(signedTransaction.hash()).join(",") !== Array.from(transaction.hash()).join(",")
-    ) throw new Error("Signed XDR does not match the approved source, destination, amount, asset, network or fee policy.");
-    const submission = await server.submitTransaction(signedTransaction);
-    currentStep = 3;
-    setStep(3, "active", "Submission accepted; querying the ledger record");
-    const record = await server.transactions().transaction(submission.hash).call();
-    const operations = await server.operations().forTransaction(submission.hash).call();
-    const payment = operations.records.find((op: any) => op.type === "payment") as any;
-    if (
-      record.hash !== submission.hash ||
-      record.successful !== true ||
-      !record.ledger ||
-      record.source_account !== wallet.address ||
-      !payment ||
-      payment.from !== wallet.address ||
-      payment.to !== destination ||
-      payment.amount !== amount ||
-      payment.asset_type !== "native"
-    ) throw new Error("Independent ledger verification did not match the requested payment intent.");
-    setStep(3, "done", "Horizon transaction and payment operation match the intent");
-
-    showSuccess({ hash: record.hash, ledger: record.ledger_attr, amount, destination, source: wallet.address });
+    const idempotencyKey = "aionx-demo-" + crypto.randomUUID();
+    const intent = await apiCall("/payments/intents", "POST", {
+      assetCode: "XLM", amount, destination, idempotencyKey, agentId: undefined,
+    }) as ApiPaymentIntent;
+    setStep(1, "done", "Payment intent accepted by AION X organization policy; awaiting distinct human approvals.");
+    paymentIntentsBox.textContent = "Payment request created: " + intent.id + " · " + intent.status + ". A different authorized member must approve it.";
+    await refreshIntents();
   } catch (error) {
-    setStep(currentStep, "error", error instanceof Error ? error.message : "Execution stopped");
-    showError(error instanceof Error ? error.message : "Payment flow failed. No success is claimed.");
+    showError(error instanceof Error ? error.message : "Payment request could not be created.");
   } finally {
     busy = false;
-    executeButton.disabled = !wallet;
+    executeButton.disabled = !wallet || !apiToken || !walletLinked;
   }
 });
