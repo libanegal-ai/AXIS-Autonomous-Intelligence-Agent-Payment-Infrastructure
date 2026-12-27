@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
@@ -56,7 +56,7 @@ async function appendAuditEvent(tx: Prisma.TransactionClient, input: AuditInput)
 
 @Injectable()
 export class AuditService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async recordInTransaction(tx: Prisma.TransactionClient, input: AuditInput): Promise<void> {
     await appendAuditEvent(tx, input);
