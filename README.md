@@ -150,7 +150,7 @@ npm install
 export VITE_WALLETCONNECT_PROJECT_ID="YOUR_PUBLIC_PROJECT_ID"
 npm run dev
 ```
-Open the local URL printed by Vite. The demo defaults to the API at `http://localhost:3000/v1` and Stellar Testnet Horizon. Connect a Testnet wallet, authenticate against an appropriately provisioned API account if using the optional API panel, then review and sign a small native-XLM Testnet transaction in the wallet.
+Open the local URL printed by Vite. The demo uses Stellar Testnet Horizon. Connect a Testnet wallet, then review and sign a small native-XLM Testnet transaction in the wallet. The optional API panel is only for account authentication, organization lookup and SEP-53 wallet identity linking; payment checks remain browser-local and are not backend spending authorization.
 
 ### 3. Run automated checks
 ```bash
