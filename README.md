@@ -220,7 +220,7 @@ Wallet custody choices (non-custodial, custodial or hybrid) require a deliberate
 
 ## Project status and evidence discipline
 
-**Status: Proposed engineering specification / architecture and implementation planning, with verified Stellar Testnet payment demonstrations.**
+**Status: Active implementation candidate on the unmerged Full Orbit PR stack.** The repository contains a working human-governed Stellar Testnet payment path and a scoped agent-credential/API request path with automated PostgreSQL integration coverage. The browser demo remains operator-triggered; live device compatibility, clean-clone judge walkthrough and independent security review remain release/evidence gates.
 
 This repository's architecture describes intended design. A capability must not be described as implemented, tested, secure, compliant or production-ready until the corresponding code, tests, operational evidence and independent reviews exist. No certification, regulatory approval, custody authorisation or security audit is claimed by this documentation.
 
