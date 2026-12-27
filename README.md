@@ -57,9 +57,11 @@ The design groups capabilities into logical modules. It does not require a separ
 - **Smart contracts:** Soroban where a contract is required and justified.
 - **Future network research:** Ethereum and Solana; no production support is implied.
 
-## Verified Stellar Testnet payment demonstration
+## Verified Stellar Testnet payment demonstrations
 
-AION X's demonstration includes a successful **10 XLM native payment on Stellar Testnet**. The payment was signed through a human-controlled wallet and independently verified using Stellar Horizon.
+### 10 XLM native payment
+
+A successful **10 XLM native payment on Stellar Testnet** was signed through a human-controlled wallet and independently verified using Stellar Horizon.
 
 | Evidence | Recorded value |
 |---|---|
@@ -72,9 +74,29 @@ AION X's demonstration includes a successful **10 XLM native payment on Stellar 
 | Timestamp | 2026-12-27 13:25:50 UTC |
 | Transaction hash | `cb325c84f4f0e5ced6cefbb6896a8a2a634e59d989162376b7a008e3a88137be` |
 
-**Independent verification:** [View the transaction on Stellar Horizon](https://horizon-testnet.stellar.org/transactions/cb325c84f4f0e5ced6cefbb6896a8a2a634e59d989162376b7a008e3a88137be).
+**Independent verification:** [View the 10 XLM transaction on Stellar Horizon](https://horizon-testnet.stellar.org/transactions/cb325c84f4f0e5ced6cefbb6896a8a2a634e59d989162376b7a008e3a88137be).
 
-**Scope clarification:** This evidence demonstrates a successful payment signed through a human-controlled wallet and verified on Stellar Testnet. It does not demonstrate autonomous AI-agent signing, unrestricted agent control of funds, or production payment readiness. Those capabilities remain subject to further implementation, testing and security review.
+### 1 XLM native payment
+
+A second successful **1 XLM native payment on Stellar Testnet** is documented in the repository's transaction evidence record. The amount is recorded from the user's confirmation; the transaction metadata independently identifies the successful Testnet transaction.
+
+| Evidence | Recorded value |
+|---|---|
+| Network | Stellar Testnet |
+| Asset / operation | Native XLM / Payment |
+| Amount | 1 XLM (user-confirmed) |
+| Transaction status | Successful |
+| Ledger | 6473392 |
+| Timestamp | 2026-12-27 16:57:00 UTC |
+| Source account | `GAVZAL2GD6XSSQ6LCYNACHQDTFSZPAMHOVY6VN7XN4TXE2MD6SJAUQFL` |
+| Charged fee | 0.00001 XLM |
+| Transaction hash | `95770f22ea674018da21c92ca7a60b28a8135b696dde541a840a3162da574a3b` |
+
+**Independent verification:** [View the 1 XLM transaction on Stellar Expert](https://stellar.expert/explorer/testnet/tx/95770f22ea674018da21c92ca7a60b28a8135b696dde541a840a3162da574a3b) · [View on Stellar Horizon](https://horizon-testnet.stellar.org/transactions/95770f22ea674018da21c92ca7a60b28a8135b696dde541a840a3162da574a3b).
+
+**Detailed evidence record:** [STELLAR-TESTNET-TRANSACTION-95770F22.md](docs/evidence/STELLAR-TESTNET-TRANSACTION-95770F22.md).
+
+**Scope clarification:** These records demonstrate successful payments signed through a human-controlled wallet and verified on Stellar Testnet. They do not demonstrate autonomous AI-agent signing, unrestricted agent control of funds, or production payment readiness. They do not constitute a security audit, certification or regulatory approval.
 
 ## Transaction lifecycle
 
@@ -137,10 +159,11 @@ Wallet custody choices (non-custodial, custodial or hybrid) require a deliberate
 ## Repository documentation
 
 - [Technical Engineering Blueprint v2.0](docs/AION-X-TECHNICAL-ENGINEERING-BLUEPRINT.md)
+- [Stellar Testnet 1 XLM transaction evidence](docs/evidence/STELLAR-TESTNET-TRANSACTION-95770F22.md)
 
 ## Project status and evidence discipline
 
-**Status: Proposed engineering specification / architecture and implementation planning, with a verified Stellar Testnet payment demonstration.**
+**Status: Proposed engineering specification / architecture and implementation planning, with verified Stellar Testnet payment demonstrations.**
 
 This repository's architecture describes intended design. A capability must not be described as implemented, tested, secure, compliant or production-ready until the corresponding code, tests, operational evidence and independent reviews exist. No certification, regulatory approval, custody authorisation or security audit is claimed by this documentation.
 
