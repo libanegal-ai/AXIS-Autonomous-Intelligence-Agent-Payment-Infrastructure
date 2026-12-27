@@ -43,7 +43,7 @@ async function connectMobileWallet(): Promise<string> {
 }
 
 type WalletState = { address: string } | null;
-type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string; apiReconciled?: boolean; apiReconciliationError?: string };
+type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string };
 type ApiOrganization = { id: string; name: string; slug: string; role: string };
 
 const app = document.querySelector<HTMLDivElement>("#app");
@@ -177,8 +177,6 @@ function showSuccess(payment: VerifiedPayment) {
   addRow("Amount", payment.amount + " XLM");
   addRow("Ledger", String(payment.ledger));
   addRow("Transaction hash", payment.hash, "code");
-  if (payment.apiReconciled) addRow("AION X backend", "EXECUTED · independently reconciled");
-  else if (payment.apiReconciliationError) addRow("AION X backend", "Ledger verified; API reconciliation pending");
 
   if (/^[0-9a-f]{64}$/iu.test(payment.hash)) {
     const explorer = document.createElement("a");
