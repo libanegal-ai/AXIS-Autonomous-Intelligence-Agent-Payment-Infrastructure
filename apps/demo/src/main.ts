@@ -527,18 +527,26 @@ async function signAndSubmitIntent(intent: ApiPaymentIntent): Promise<void> {
       Array.from(signedTransaction.hash()).join(",") !== Array.from(transaction.hash()).join(",")) {
     throw new Error("Signed XDR does not match the approved payment intent.");
   }
-  const submission = await server.submitTransaction(signedTransaction);
-  setStep(3, "active", "Wallet submitted the approved transaction; recording its hash with AION X.");
+  // Persist the exact signed transaction hash before broadcasting. If the browser or
+  // API loses the response after Horizon accepts it, the intent is already locked to
+  // this hash and cannot be submitted as a different payment.
+  const preparedHash = Array.from(signedTransaction.hash(), (byte) => byte.toString(16).padStart(2, "0")).join("");
   await apiCall("/payments/intents/" + encodeURIComponent(intent.id) + "/submission", "POST", {
-    transactionHash: submission.hash, sourceAddress: wallet.address,
+    transactionHash: preparedHash, sourceAddress: wallet.address,
   });
+  setStep(3, "active", "Signed transaction is durably recorded. Broadcasting this exact transaction to Stellar Testnet.");
+  const submission = await server.submitTransaction(signedTransaction);
+  if (submission.hash.toLowerCase() !== preparedHash) {
+    throw new Error("Stellar returned a transaction hash different from the pre-recorded submission. Do not retry with a new transaction; reconcile the recorded hash.");
+  }
+  setStep(3, "active", "Transaction broadcast; AION X is independently reconciling the pre-recorded hash with Horizon.");
   const result = await apiCall("/payments/intents/" + encodeURIComponent(intent.id) + "/reconcile", "POST", {});
-  if (result.status !== "CONFIRMED" || result.transactionHash !== submission.hash) {
-    throw new Error("AION X has not independently confirmed this transaction yet. Refresh and retry reconciliation.");
+  if (result.status !== "CONFIRMED" || result.transactionHash !== preparedHash) {
+    throw new Error("AION X has not independently confirmed this transaction yet. The intent remains locked to its recorded hash; refresh and retry reconciliation.");
   }
   setStep(3, "done", "AION X independently reconciled the payment against Stellar Testnet Horizon.");
-  const verifiedRecord = await server.transactions().transaction(submission.hash).call();
-  if (verifiedRecord.hash !== submission.hash || verifiedRecord.successful !== true || !verifiedRecord.ledger_attr) {
+  const verifiedRecord = await server.transactions().transaction(preparedHash).call();
+  if (verifiedRecord.hash !== preparedHash || verifiedRecord.successful !== true || !verifiedRecord.ledger_attr) {
     throw new Error("AION X confirmed the payment, but the demo could not retrieve its final Testnet ledger receipt.");
   }
   showSuccess({ hash: result.transactionHash, ledger: verifiedRecord.ledger_attr, amount, destination, source: wallet.address });
