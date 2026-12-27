@@ -139,7 +139,7 @@ Static review of the current demo source identified two additional control requi
 
 1. **Wallet session lifecycle:** the demo stores the connected address and provider in module-level state after connection. The reviewed source does not currently register explicit handlers for WalletConnect disconnect/session expiry, account change or chain/network change. Before merge, add supported SDK event handling or a conservative revalidation strategy. On disconnect, session expiry, account switch, or network mismatch, clear the cached wallet identity, disable linking and payment controls, and require a fresh user-approved connection. Ensure a pending link/sign/payment flow aborts if the wallet identity or session changes. Test rejected/cancelled modal, app return-to-browser, restored session, disconnect during pending signature, and account/network switch.
 
-2. **Authorization freshness:** the browser requests API payment authorization before the wallet prompt, then submits the wallet-signed XDR and reconciles with `verify-testnet` after Horizon confirmation. The reviewed flow does not visibly revalidate that the authorization remains active and unexpired immediately before submission. For any production or real-value path, require a backend-controlled, single-use execution authorization bound to the exact transaction intent and source address, with expiry and atomic state transition before broadcast (or a documented equivalent coordinator flow). If current authorization cannot be established, do not broadcast. A post-broadcast reconciliation failure must never be presented as proof that the payment was blocked or rolled back. Keep the current demo Testnet-only and human-wallet-approved.
+2. **Authorization freshness (historical finding superseded by WP10):** the earlier browser flow attempted to call payment-authorization and `verify-testnet` routes that do not exist in the current API branch. Those calls were removed. The current demo applies browser-local Testnet checks, asks the wallet for explicit human signature, submits through Horizon, and reads back the transaction and payment operation. There is no backend payment authorization or pre-broadcast authorization freshness check in this prototype. For any future production or real-value path, implement a backend-controlled, single-use execution authorization bound to the exact transaction intent and source address, with expiry, revocation and atomic state transition before broadcast. If current authorization cannot be established, do not broadcast. Keep the current demo Testnet-only and human-wallet-approved.
 
 Acceptance evidence: tests for disconnect/account/network changes during each pending step; tests for expired, revoked, consumed and mismatched authorizations; proof that no transaction is broadcast when the final authorization check fails; and independent security review of the complete sequence.
 
@@ -186,3 +186,25 @@ This WP10 is a scope correction, not an assertion that payment authorization is 
 - `apps/demo/package.json` pins the Stellar SDK and Varial SDK versions but uses semver ranges for Stellar Wallets Kit, TypeScript and Vite. The current demo workflow uses Node 22 and `npm install`; there is still no committed `package-lock.json`. Reproducible dependency installation remains an open release item.
 - The user currently has no access to their laptop, so a genuine lockfile cannot safely be generated with the intended local Node/npm toolchain during this work session. Do not hand-author or fabricate one. When the development environment is available, run `npm install --package-lock-only`, inspect the generated lockfile, switch CI to `npm ci`, and rerun a clean production build.
 - PR #27 remains open, Draft and unmerged. This documentation update does not satisfy the live iPhone/desktop wallet tests, independent security review, or the mandatory release gates. Keep production data untouched.
+
+
+### Latest verified CI and repository state — 27 December 2026
+
+- Current PR #27 head before this documentation update: `80f3b10c760fd064be2d206aff902f6ef317a34c`.
+- API identity workflow `52120866228` completed with conclusion `success` on that exact head. All job steps passed, including dependency installation, Prisma client generation, API type-check and identity security tests.
+- Demo build workflow `52120866206` completed with conclusion `success` on that exact head. Dependency installation and TypeScript/Vite production build passed.
+- PR #27 was re-read after the runs: open, Draft, unmerged; GitHub reports mergeable. Mergeability is not release approval.
+- Direct repository file check confirms `apps/demo/package-lock.json` is absent. The package manifest contains semver ranges (`@creit.tech/stellar-wallets-kit` `^2.8.0`, TypeScript `^5.7.0`, Vite `^6.0.0`); the workflow uses Node 22 and `npm install`. The dependency-lockfile/reproducibility gate remains open.
+- Current demo source and README correctly state that payment checks are browser-local; the current API provides authentication, organization membership and SEP-53 wallet identity linking only. No backend payment authorization, spending-policy service, approval workflow, signing coordinator or payment reconciliation endpoint is implemented.
+- These CI results validate the API identity test job and demo production build only. They do not constitute live iPhone/desktop wallet compatibility evidence, full independent security review, or production approval.
+
+Evidence checklist updates:
+- [x] API identity workflow `52120866228` passed on PR #27 head `80f3b10c760fd064be2d206aff902f6ef317a34c`.
+- [x] Demo build workflow `52120866206` passed on PR #27 head `80f3b10c760fd064be2d206aff902f6ef317a34c`.
+- [ ] Generate and commit a genuine `apps/demo/package-lock.json`, switch workflow from `npm install` to `npm ci`, and pass a clean build.
+- [ ] Complete live desktop and mobile wallet tests, including WalletConnect return-to-app and account/network/session-change cases.
+- [ ] Complete independent security review and remediation.
+- [ ] Complete remaining PostgreSQL negative-input/ownership edge-case tests.
+- [ ] Implement and test backend payment authorization/coordinator/reconciliation before claiming backend-governed or autonomous payment execution.
+
+The successful CI runs do not waive any release gate. Keep PR #23 and PR #27 Draft and unmerged; keep production data untouched.
