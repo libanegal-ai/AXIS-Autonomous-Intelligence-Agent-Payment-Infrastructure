@@ -255,3 +255,18 @@ Limitations:
 - IP identification uses Nest/Express request IP with default proxy trust disabled. Behind a reverse proxy, the API sees the proxy peer unless a trusted-proxy policy is deliberately configured. Do not trust arbitrary X-Forwarded-For headers.
 - Fixed one-minute windows can allow a short burst at the window boundary; production tuning and independent security review remain required.
 - PostgreSQL migration and real endpoint tests must pass before treating this control as validated.
+
+
+### WP15 validation result and Axios mitigation experiment — 27 December 2026
+
+Successful validation:
+- Identity workflow `52122737000` completed SUCCESS on code commit `aa4b69f3bf2e45bf18cec2b8f4f6e5586194c234`: Prisma Client generation, API type-check and all 35 identity unit tests passed, including the new login throttling tests.
+- PostgreSQL integration workflow `52122730956` completed SUCCESS on the same code commit: the new migration applied successfully to isolated PostgreSQL, Prisma schema validation and API build passed, all 35 unit tests passed, and all 11 HTTP integration tests passed.
+- The new real-PostgreSQL login test verified ten invalid login attempts return 401, the next attempt returns 429, and the account bucket persists with count 10.
+- Follow-up identity workflow `52122779021` and PostgreSQL workflow `52122779077` completed SUCCESS on `879fe7080b24d7984f707122b5027d160b88bfd9`, which contains documentation-only updates after the tested code commit.
+
+Dependency mitigation experiment:
+- Installed tree identified: `@stellar/stellar-sdk@17.5.0` -> `axios@1.20.0`; `prisma@6.19.3` -> `@prisma/config@6.19.3` -> `deepmerge-ts@7.1.5` and `effect@3.21.0`; `@prisma/client@6.19.3`.
+- Added a temporary candidate npm override `axios: ^1.22.0` in `apps/api/package.json` to retain Stellar SDK 17.5.0 while addressing the Axios advisories. This is a candidate mitigation only; compatibility and the new audit count must be validated by CI before acceptance.
+- Current package/override head is `778278f6022e593ab73b5c4792a4f40ec9360c51`. Identity run `52122888217` and PostgreSQL run `52122888144` are queued; results pending.
+- Do not accept a dependency remediation until the SDK build/tests pass and audit output confirms the relevant advisory is removed. Prisma transitive findings remain open pending a compatible update strategy.
