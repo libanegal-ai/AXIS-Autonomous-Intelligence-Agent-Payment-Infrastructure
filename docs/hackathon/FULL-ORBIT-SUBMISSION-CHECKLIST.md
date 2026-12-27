@@ -28,7 +28,8 @@ Items below are tracked against the latest verified engineering state. Completed
 - [ ] Complete live desktop Varial wallet signing test, with reproducible evidence.
 - [ ] Complete live iPhone/Varial Mobile WalletConnect connect, sign-message, transaction-sign and return-to-app test.
 - [ ] Rebase/refresh PR #24 against the latest `feat/aion-x-wallet-linking-api` head (`9aa6729e5aad003cfd2def53b5dd0ff6163bf4fc`) and rerun its build/tests. The PR currently targets an older base commit; no mobile compatibility result is claimed.
-- [ ] Deploy the exact reviewed commit and verify the public live URL. A previous deployment is not proof that the latest code is live.
+- [x] Verify that a public Testnet demo deployment is live: https://aion-x-demo.onrender.com, Render deployment `dep-dcognsmc6qcc7385ouu0`, commit `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` (Render status `live`, 27 December 2026).
+- [ ] Deploy the final reviewed PR #23 + refreshed PR #24 combined code state. The current live commit predates the latest API integration-test fixes and does not prove end-to-end compatibility with the updated API.
 - [ ] Perform independent security review before any production use. Keep production database untouched and do not apply migrations to it as part of hackathon testing.
 - [ ] Do not claim autonomous agent spending: the current demo's policy checks are browser-local, and the human-controlled wallet signs the transaction. A wallet-link proof establishes address control, not spending authority.
 
