@@ -1,0 +1,81 @@
+name: AION X Validation
+
+on:
+  pull_request:
+    paths:
+      - "apps/api/**"
+      - "compose.staging.yaml"
+      - ".env.staging.example"
+      - ".github/workflows/aion-x-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aion-x-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: aion_test
+          POSTGRES_PASSWORD: aion_test_password
+          POSTGRES_DB: aion_x_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aion_test -d aion_x_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      DATABASE_URL: postgresql://aion_test:aion_test_password@localhost:5432/aion_x_test?schema=public
+      NODE_ENV: test
+      MFA_ENCRYPTION_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+      CORS_ALLOWED_ORIGINS: http://localhost:5173
+      WALLET_LINK_DOMAIN: localhost:5173
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Validate Prisma schema
+        run: npx prisma validate
+      - name: Generate Prisma Client
+        run: npx prisma generate
+      - name: Apply isolated CI migrations
+        run: npx prisma migrate deploy
+      - name: Build API
+        run: npm run build
+      - name: Type check
+        run: npm run typecheck
+      - name: Identity and wallet-link unit tests
+        run: npm run test:identity
+      - name: Payment unit and PostgreSQL integration tests
+        run: npm run test:payments
+      - name: Wallet-link PostgreSQL integration tests
+        run: npm run test:wallet-links:integration
+
+  staging-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build isolated staging API image
+        run: docker build -f apps/api/Dockerfile apps/api
