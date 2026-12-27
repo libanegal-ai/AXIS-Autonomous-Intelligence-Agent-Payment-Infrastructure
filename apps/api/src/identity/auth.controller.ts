@@ -65,7 +65,7 @@ export class AuthController {
     const hasTotp = typeof body?.code === "string";
     const hasRecovery = typeof body?.recoveryCode === "string";
     if (typeof body?.password !== "string" || hasTotp === hasRecovery ||
-        (hasTotp && !/^\\d{6}$/u.test(body.code as string)) ||
+        (hasTotp && !/^\d{6}$/u.test(body.code as string)) ||
         (hasRecovery && !/^[A-Fa-f0-9]{32}$/u.test((body.recoveryCode as string).trim()))) {
       throw new UnauthorizedException("Password and one valid MFA factor are required.");
     }
