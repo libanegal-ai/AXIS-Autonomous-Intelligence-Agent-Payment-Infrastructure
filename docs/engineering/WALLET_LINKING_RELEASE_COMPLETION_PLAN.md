@@ -168,3 +168,12 @@ This WP10 is a scope correction, not an assertion that payment authorization is 
 - Dedicated demo workflow `52120156551` completed with conclusion `success` on source-code commit `7dc33e34ee0ae66ffc0249e467acf3e8e0f15ddc`. Dependency installation and TypeScript/Vite production build both passed.
 - The subsequent comparison from that tested commit to current PR #27 head `c2c595f21f53d85b459236d3a4df5d0decbd2910` shows exactly one changed file: root `README.md` (documentation-only). Therefore the successful build covers the current application source and package manifest, while the root README update does not alter the build inputs.
 - PR #27 remains open and Draft. This CI result does not close the lockfile/reproducibility gap, live wallet compatibility tests, remaining API integration tests, or independent security review. It is not merge or production approval.
+
+
+### Follow-up CI verification — commit 7017e0a (27 December 2026)
+
+- Identity workflow `52120322227`: completed SUCCESS. Node dependency installation, Prisma Client generation, API type-check, and identity security tests all passed.
+- Demo workflow `52120322197`: completed SUCCESS. Demo dependency installation and production build passed.
+- Both workflows ran against commit `7017e0a60b8888c42c62a0dee5b2521740a63319`.
+- GitHub currently reports PR #27 as open, Draft, unmerged, and mergeable (`mergeable_state: clean`). This status is not approval to merge: the release gates below remain mandatory.
+- The current `apps/demo` directory listing still has no `package-lock.json` or `npm-shrinkwrap.json`; dependency reproducibility remains open. No live desktop/mobile wallet compatibility test or independent security review has been evidenced. Payment authorization remains browser-local demo logic; the API does not provide server-side payment policy authorization or a signing coordinator.
