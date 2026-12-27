@@ -1,7 +1,7 @@
 # AION X — Full Orbit Judging Readiness & Evidence Register
 
 **Prepared:** 2026-12-27  
-**Candidate commit reviewed:** `12591e5a9e3980908658bb3adef23e88ee31167f`  
+**Current candidate commit:** `f573ba70d70a9cf941452f96a3ea95cefa0cc874`  
 **Repository:** `libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure`  
 **Owner:** Axis Ledger Lab Ltd  
 **Purpose:** Map the current, verifiable implementation to the four published judging criteria. This is an evidence register and execution plan, not a claim of a perfect score or completed external validation.
@@ -10,7 +10,7 @@
 
 **Current status: strong implementation candidate; not a 100/100 verified submission yet.**
 
-The latest candidate has green GitHub Actions checks for API identity validation and AION X validation. The candidate includes a narrow agent credential lifecycle and an agent-authenticated payment-intent endpoint. The end-to-end wallet demo remains a human-operated signing and approval workflow. The demo UI does not yet provide a complete agent-creation/credential-management/runtime experience.
+The current candidate includes organization-scoped agent creation, listing, activation, pause and irreversible revocation; one-time credential issuance, metadata listing and revocation; and an agent-authenticated payment-intent action in the browser demo. Agent requests enter the existing human approval queue. The end-to-end wallet flow remains human-approved and wallet-owner-signed. Exact-head CI for the current candidate is running; earlier full validation passed on the immediately preceding candidate `b0d925d4500a671c4183b258e4c067b859622774`.
 
 The following must not be represented as completed until evidence is attached:
 
@@ -34,12 +34,12 @@ The published rubric totals 100 points: Working Product 30, Innovation 25, Marke
 
 ### Current CI evidence
 
-For candidate SHA `12591e5a9e3980908658bb3adef23e88ee31167f`:
+For prior candidate SHA `b0d925d4500a671c4183b258e4c067b859622774`:
 
 - GitHub Actions run `52170166343` — **AION X Validation: success**.
 - GitHub Actions run `52170166658` — **AION X API identity checks: success**.
 
-The recorded checks include Prisma schema validation/client generation, isolated PostgreSQL migrations and schema diff, API build/typecheck, identity and wallet-link tests, payment tests including agent-credential PostgreSQL integration coverage, wallet-link PostgreSQL integration tests, and an isolated staging API Docker image build.
+The recorded checks include Prisma schema validation/client generation, isolated PostgreSQL migrations and schema diff, API build/typecheck, identity and wallet-link tests, payment tests including agent-credential PostgreSQL integration coverage, wallet-link PostgreSQL integration tests, and an isolated staging API Docker image build. These checks passed on `b0d925d...`; they do not yet include the later agent lifecycle test expansion and documentation updates in the current SHA.
 
 These results apply only to the exact commit above and the checks actually executed. They are not a live device test, external penetration test, independent security review, or production deployment.
 
@@ -61,7 +61,7 @@ These results apply only to the exact commit above and the checks actually execu
 
 ### Important implementation boundary
 
-The credential API and agent runtime request endpoint are implemented in the candidate branch. The current browser demo is still operator-triggered and does not yet expose the complete agent provisioning, credential issuance and runtime request experience. The judge walkthrough must not imply that the demo UI already performs those steps.
+The browser demo now exposes agent provisioning, activation/pause/revocation, one-time credential issuance, credential metadata/revocation, and an agent-originated runtime request. The API response returns the secret once alongside credential metadata; the UI holds it in page memory only. A live clean-clone walkthrough is still required before this UI flow can be marked demonstrated.
 
 ### Working Product acceptance evidence
 
@@ -70,7 +70,7 @@ Attach all of the following before marking this criterion fully complete:
 - [ ] Clean clone instructions pass on a new machine/environment.
 - [ ] Dedicated disposable PostgreSQL database is used; no unrelated project database is reused.
 - [ ] API and demo build from the same exact commit SHA.
-- [ ] OWNER/ADMIN issues an agent credential; token appears once and is not returned by list endpoint.
+- [ ] Live judge walkthrough: OWNER/ADMIN issues an agent credential; token appears once and is not returned by list endpoint.
 - [ ] Agent credential can create an intent only for its bound organization and agent.
 - [ ] Expired, revoked, paused-agent, wrong-organization and rate-limited credentials are rejected.
 - [ ] Payment policy blocks an over-limit request.
