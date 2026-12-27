@@ -1,4 +1,4 @@
-import { Inject, Injectable, TooManyRequestsException, UnauthorizedException } from "@nestjs/common";
+import { HttpException, HttpStatus, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "./audit.service";
@@ -65,12 +65,12 @@ export class AuthService {
     if (ipAddress && ipAddress.length <= 64) {
       const ipCount = await this.incrementLoginBucket(this.loginBucketHash("ip", ipAddress), windowStart);
       if (ipCount > LOGIN_IP_LIMIT) {
-        throw new TooManyRequestsException("Too many login attempts. Please wait before trying again.");
+        throw new HttpException("Too many login attempts. Please wait before trying again.", HttpStatus.TOO_MANY_REQUESTS);
       }
     }
     const accountCount = await this.readLoginBucket(this.loginBucketHash("account", email), windowStart);
     if (accountCount >= LOGIN_ACCOUNT_FAILURE_LIMIT) {
-      throw new TooManyRequestsException("Too many login attempts for this account. Please wait before trying again.");
+      throw new HttpException("Too many login attempts for this account. Please wait before trying again.", HttpStatus.TOO_MANY_REQUESTS);
     }
     return windowStart;
   }
@@ -78,7 +78,7 @@ export class AuthService {
   private async recordFailedLogin(email: string, windowStart: Date): Promise<void> {
     const count = await this.incrementLoginBucket(this.loginBucketHash("account", email), windowStart);
     if (count > LOGIN_ACCOUNT_FAILURE_LIMIT) {
-      throw new TooManyRequestsException("Too many login attempts for this account. Please wait before trying again.");
+      throw new HttpException("Too many login attempts for this account. Please wait before trying again.", HttpStatus.TOO_MANY_REQUESTS);
     }
   }
 
