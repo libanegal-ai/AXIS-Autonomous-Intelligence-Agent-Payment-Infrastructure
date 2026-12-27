@@ -72,11 +72,38 @@ test("agent credentials are scoped, rate-limited, revocable and cannot approve p
     await assert.rejects(credentials.authenticate(second.token, organization.id), (error: unknown) =>
       error instanceof HttpException && error.getStatus() === 429);
 
+    const expired = await credentials.issue({
+      organizationId: organization.id, userId: sponsor.id, agentId: agent.id,
+      label: "expiry test", expiresInDays: 1,
+    });
+    await prisma.agentCredential.update({
+      where: { id: expired.credential.id }, data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    await assert.rejects(credentials.authenticate(expired.token, organization.id), UnauthorizedException);
+
+    await prisma.agent.update({ where: { id: agent.id }, data: { status: "PAUSED" } });
+    await assert.rejects(credentials.authenticate(second.token, organization.id), UnauthorizedException);
+    await assert.rejects(credentials.issue({
+      organizationId: organization.id, userId: sponsor.id, agentId: agent.id,
+      label: "paused agent test", expiresInDays: 1,
+    }), ForbiddenException);
+    await prisma.agent.update({ where: { id: agent.id }, data: { status: "ACTIVE" } });
+
     await credentials.revoke({
       organizationId: organization.id, userId: sponsor.id, agentId: agent.id,
       credentialId: issued.credential.id,
     });
     await assert.rejects(credentials.authenticate(issued.token, organization.id), UnauthorizedException);
+
+    const membershipBound = await credentials.issue({
+      organizationId: organization.id, userId: sponsor.id, agentId: agent.id,
+      label: "sponsor membership test", expiresInDays: 1,
+    });
+    await prisma.membership.delete({
+      where: { organizationId_userId: { organizationId: organization.id, userId: sponsor.id } },
+    });
+    await assert.rejects(credentials.authenticate(membershipBound.token, organization.id), UnauthorizedException);
+
     const auditCheck = await audit.verify(organization.id);
     assert.equal(auditCheck.verified, true);
   } finally {
