@@ -5,6 +5,7 @@ import {
   Req,
   UseGuards,
   BadRequestException,
+  Inject,
 } from "@nestjs/common";
 import { AuditService } from "./audit.service";
 import { OrganizationAccessGuard } from "./organization-access.guard";
@@ -18,7 +19,7 @@ type AuditRequest = {
 @UseGuards(OrganizationAccessGuard)
 @MinimumOrganizationRole("ADMIN")
 export class AuditController {
-  constructor(private readonly audit: AuditService) {}
+  constructor(@Inject(AuditService) private readonly audit: AuditService) {}
 
   @Get()
   list(
