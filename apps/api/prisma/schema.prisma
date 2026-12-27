@@ -83,6 +83,8 @@ model Organization {
   journals    LedgerJournal[]
   auditEvents AuditEvent[]
   auditChainHead AuditChainHead?
+  paymentPolicies PaymentPolicy[]
+  paymentIntents PaymentIntent[]
 }
 
 model User {
@@ -97,6 +99,8 @@ model User {
   auditEvents  AuditEvent[]
   sessions     AuthSession[]
   mfaCredential MfaCredential?
+  paymentRequests PaymentIntent[] @relation("PaymentRequester")
+  paymentApprovals PaymentApproval[]
 }
 
 model Membership {
@@ -127,6 +131,7 @@ model Agent {
   createdBy      User?        @relation("AgentCreator", fields: [createdById], references: [id], onDelete: SetNull)
   permissions    AgentPermission[]
   auditEvents    AuditEvent[]
+  paymentIntents PaymentIntent[]
 
   @@index([organizationId, status])
 }
@@ -338,4 +343,93 @@ model AuthLoginRateLimit {
   @@id([bucketHash, windowStart])
   @@index([windowStart])
   @@map("auth_login_rate_limits")
+}
+
+
+enum PaymentIntentStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  SUBMITTED
+  CONFIRMED
+  FAILED
+  EXPIRED
+}
+
+enum PaymentExecutionStatus {
+  RECORDED
+  CONFIRMED
+  FAILED
+}
+
+model PaymentPolicy {
+  id                 String       @id @default(uuid()) @db.Uuid
+  organizationId     String       @db.Uuid
+  network            String
+  assetCode          String
+  maxPerTransaction  Decimal      @db.Decimal(36, 18)
+  maxDailyTotal      Decimal      @db.Decimal(36, 18)
+  approvalCount      Int          @default(1)
+  enabled            Boolean      @default(false)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, network, assetCode])
+  @@index([organizationId, enabled])
+}
+
+model PaymentIntent {
+  id                String              @id @default(uuid()) @db.Uuid
+  organizationId    String              @db.Uuid
+  agentId            String?             @db.Uuid
+  requestedByUserId  String              @db.Uuid
+  network            String
+  assetCode          String
+  amount             Decimal             @db.Decimal(36, 18)
+  destination        String
+  memo               String?
+  idempotencyKey     String
+  status             PaymentIntentStatus @default(PENDING_APPROVAL)
+  expiresAt          DateTime
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  agent              Agent?              @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  requester          User                @relation("PaymentRequester", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  approvals          PaymentApproval[]
+  execution          PaymentExecution?
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, status, createdAt])
+  @@index([agentId])
+}
+
+model PaymentApproval {
+  id             String        @id @default(uuid()) @db.Uuid
+  intentId       String        @db.Uuid
+  approverUserId String        @db.Uuid
+  decision       String
+  reason         String?
+  createdAt      DateTime      @default(now())
+  intent         PaymentIntent @relation(fields: [intentId], references: [id], onDelete: Restrict)
+  approver       User          @relation(fields: [approverUserId], references: [id], onDelete: Restrict)
+
+  @@unique([intentId, approverUserId])
+  @@index([approverUserId, createdAt])
+}
+
+model PaymentExecution {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  intentId           String                 @unique @db.Uuid
+  transactionHash    String?                @unique
+  sourceAddress      String?
+  status             PaymentExecutionStatus @default(RECORDED)
+  network            String
+  submittedAt        DateTime?
+  verifiedAt         DateTime?
+  verificationSource String?
+  failureCode        String?
+  createdAt          DateTime               @default(now())
+  intent             PaymentIntent          @relation(fields: [intentId], references: [id], onDelete: Restrict)
 }
