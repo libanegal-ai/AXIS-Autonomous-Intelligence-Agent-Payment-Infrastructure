@@ -4,6 +4,8 @@ import { HttpException, UnauthorizedException } from "@nestjs/common";
 import { AuthService } from "./auth.service";
 import { hashPassword } from "./credential-security";
 
+const isRateLimited = (error: unknown) => error instanceof HttpException && error.getStatus() === 429;
+
 function harness() {
   const buckets = new Map<string, number>();
   const key = (hash: string, windowStart: Date) => `${hash}:${windowStart.toISOString()}`;
@@ -53,7 +55,7 @@ test("login throttles repeated failed attempts for one account across different 
       password: "incorrect-password",
       ipAddress: "203.0.113.99",
     }),
-    TooManyRequestsException,
+    isRateLimited,
   );
 });
 
@@ -75,7 +77,7 @@ test("login throttles high request volume from one IP across distinct accounts",
       password: "incorrect-password",
       ipAddress: "198.51.100.200",
     }),
-    TooManyRequestsException,
+    isRateLimited,
   );
 });
 
