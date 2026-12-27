@@ -16,7 +16,8 @@
     "test:payments": "tsx --test src/payments/*.spec.ts src/payments/*.integration.ts",
     "test:treasury": "tsx --test src/treasury/*.spec.ts",
     "test:sentinel": "tsx --test src/sentinel/*.spec.ts",
-    "test:intelligence": "tsx --test src/intelligence/*.spec.ts"
+    "test:intelligence": "tsx --test src/intelligence/*.spec.ts",
+    "test:connect": "tsx --test src/connect/*.spec.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
