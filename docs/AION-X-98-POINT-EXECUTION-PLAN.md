@@ -3,7 +3,7 @@
 **Purpose:** raise the quality and judge-verifiability of AION X against the official Stellar Hacks: Full Orbit rubric.  
 **Status:** execution target only — not a current score, guarantee, or claim that outstanding work is complete.  
 **Repository:** `libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure`  
-**Current implementation candidate:** `7f8838e5277e379dbc29a52cba757cfeb19fc7fd` on `feat/aion-x-module-dashboard-shell`.  
+**Current implementation candidate:** `546654937adccb842a1fe7b3c9fe01751b7e3d93` on `feat/aion-x-module-dashboard-shell`.  
 **Related implementation PR:** [#48](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/pull/48).
 
 ## 1. Scoring target
@@ -22,11 +22,11 @@ The target is intentionally not represented as the current score. Judges may awa
 
 ### Exact-head automated checks
 
-Candidate `7f8838e5277e379dbc29a52cba757cfeb19fc7fd` has successful GitHub Actions runs:
+Candidate `546654937adccb842a1fe7b3c9fe01751b7e3d93` has successful GitHub Actions runs:
 
-- [AION X demo build — run 52182322826](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52182322826).
-- [AION X API identity checks — run 52182322837](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52182322837).
-- [AION X Validation — run 52182322849](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52182322849).
+- [AION X demo build — run 52183113684](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52183113684).
+- [AION X API identity checks — run 52183113678](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52183113678).
+- [AION X Validation — run 52183113660](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52183113660).
 
 The validation workflow covers Prisma validation/client generation, isolated PostgreSQL migrations and schema-diff checks, API build/typecheck, identity and wallet-link tests, payment tests, agent permission tests, Treasury/Sentinel/Intelligence/Connect/Commerce unit suites, wallet-link PostgreSQL integration tests, staging image build, and a disposable Docker staging runtime health/migration check.
 
@@ -133,3 +133,14 @@ Never publish passwords, seed phrases, private keys, MFA/recovery codes, access 
 No revised numeric score is asserted by this plan. A score increase is justified only when new evidence closes the corresponding gap. A passing CI run must not be double-counted as live product proof, a Testnet payment must not be represented as an autonomous agent payment without linked workflow evidence, and planned customer/security work must remain marked incomplete until independently evidenced.
 
 **Release and judging honesty:** AION X remains a Stellar Testnet demonstration. This plan does not authorize Mainnet, real-money custody, autonomous signing, paid cloud resources, production release, or any claim of independent security assurance.
+
+
+## Latest exact-head evidence update (28 December 2026)
+
+The current candidate is `546654937adccb842a1fe7b3c9fe01751b7e3d93` on `feat/aion-x-module-dashboard-shell` (PR #48). All three workflows on this exact SHA completed successfully:
+
+- [AION X demo build — run 52183113684](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52183113684).
+- [AION X API identity checks — run 52183113678](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52183113678).
+- [AION X Validation — run 52183113660](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52183113660).
+
+These results establish automated checks for this exact candidate only. They do not establish a witnessed agent-originated Testnet payment, live desktop/mobile wallet compatibility, customer/pilot validation, or independent security review. PR #48 remains Draft and unmerged pending the previously defined release gates.
