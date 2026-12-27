@@ -1,5 +1,5 @@
 import {
-  BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException, TooManyRequestsException, UnauthorizedException,
+  BadRequestException, ForbiddenException, HttpException, HttpStatus, Inject, Injectable, NotFoundException, UnauthorizedException,
 } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../identity/audit.service";
@@ -109,7 +109,7 @@ export class AgentCredentialsService {
       select: { requestCount: true },
     });
     if (bucket.requestCount > MAX_REQUESTS_PER_MINUTE) {
-      throw new TooManyRequestsException("Agent credential rate limit exceeded.");
+      throw new HttpException("Agent credential rate limit exceeded.", HttpStatus.TOO_MANY_REQUESTS);
     }
     await this.prisma.agentCredential.update({ where: { id: credential.id }, data: { lastUsedAt: now } });
     return {
