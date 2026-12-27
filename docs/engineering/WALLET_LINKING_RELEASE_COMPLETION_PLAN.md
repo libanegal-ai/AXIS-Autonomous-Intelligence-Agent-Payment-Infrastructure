@@ -211,3 +211,13 @@ Current validation:
 - CORS canonical-origin tests and DELETE method update are included in this latest code line; await current identity workflow before marking them validated.
 
 Open gates remain login abuse throttling, complete PostgreSQL endpoint edge cases, live desktop/mobile wallet compatibility, lockfile plus clean `npm ci`, dependency remediation and independent security review.
+
+
+### WP14 validation update — 27 December 2026
+
+- Identity workflow `52122187343` completed SUCCESS on code commit `25af62c8f1f74e404c031b9429c39a15390d6806`. The API type-check and all 31 identity/wallet-link unit tests passed, including canonical CORS-origin tests.
+- PostgreSQL integration workflow `52122181980` completed SUCCESS on the same code commit. Verified steps: Prisma schema validation; all migrations against isolated PostgreSQL; PostgreSQL wallet-link rate-limit upsert; Prisma Client generation; API build; identity/wallet-link tests; and wallet-link HTTP integration tests against PostgreSQL.
+- The successful PostgreSQL workflow used an isolated CI database; production DB was not accessed.
+- Workflow `52122201925` failed only in the dependency audit-report step because the script incorrectly assumed `npm audit fix --dry-run --json` emits JSON. It does not; the command's output was plain text. No application code or tests failed in that run.
+- The audit reporting command was corrected to capture plain text. Workflow `52122302570` is queued on workflow-only commit `8bf607624dfe51f8f2b07e63bf42214a3b7533e5`; its result is pending.
+- CORS route methods now include DELETE for wallet revocation; this code is included in the successful 25af62c CI runs.
