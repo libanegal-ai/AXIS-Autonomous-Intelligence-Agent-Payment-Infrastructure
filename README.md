@@ -57,6 +57,23 @@ The design groups capabilities into logical modules. It does not require a separ
 - **Smart contracts:** Soroban where a contract is required and justified.
 - **Future network research:** Ethereum and Solana; no production support is implied.
 
+## Verified Stellar Testnet payment evidence
+
+A successful **10 XLM native payment** was submitted on Stellar Testnet using a human-controlled wallet and independently verified through Stellar Horizon.
+
+| Evidence | Value |
+|---|---|
+| Network | Stellar Testnet |
+| Asset and amount | 10.0000000 native XLM |
+| Result | Successful |
+| Ledger | 6470858 |
+| Timestamp | 2026-12-27 13:25:50 UTC |
+| Transaction hash | `cb325c84f4f0e5ced6cefbb6896a8a2a634e59d989162376b7a008e3a88137be` |
+
+[Verify transaction on Stellar Horizon](https://horizon-testnet.stellar.org/transactions/cb325c84f4f0e5ced6cefbb6896a8a2a634e59d989162376b7a008e3a88137be).
+
+**Evidence boundary:** This confirms a human-wallet-signed Testnet transfer. It does not prove that an AI agent independently signed, broadcast or controlled the payment. The current demo requires a human wallet signature; agent-originated autonomous execution is not claimed.
+
 ## Transaction lifecycle
 
 ```text
@@ -158,11 +175,11 @@ cd apps/api
 npm run prisma:validate
 npm run build
 npm run test:identity
-``
+```
 For the real HTTP-to-PostgreSQL wallet-link suite, use a separate disposable PostgreSQL database with all migrations applied and run:
 ```bash
 DATABASE_URL="postgresql://..." npm run test:wallet-links:integration
-``
+```
 Do not use a production database for tests. The integration suite intentionally creates and drops a test trigger in the database to verify transaction rollback.
 
 ### Demo scope and limitations
