@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ForbiddenException, TooManyRequestsException, UnauthorizedException } from "@nestjs/common";
+import { ForbiddenException, HttpException, UnauthorizedException } from "@nestjs/common";
 import { Keypair } from "@stellar/stellar-sdk";
 import { randomUUID } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
@@ -69,7 +69,8 @@ test("agent credentials are scoped, rate-limited, revocable and cannot approve p
       label: "rate-limit test", expiresInDays: 1,
     });
     for (let i = 0; i < 60; i += 1) await credentials.authenticate(second.token, organization.id);
-    await assert.rejects(credentials.authenticate(second.token, organization.id), TooManyRequestsException);
+    await assert.rejects(credentials.authenticate(second.token, organization.id), (error: unknown) =>
+      error instanceof HttpException && error.getStatus() === 429);
 
     await credentials.revoke({
       organizationId: organization.id, userId: sponsor.id, agentId: agent.id,
