@@ -1,28 +1,45 @@
-# AION X API — Phase 1 Foundation
+# AION X API — Identity and Wallet-Linking Foundation
 
-This directory contains the initial NestJS and Prisma foundation for the AION X Financial Core.
+NestJS + Prisma API foundation for AION X. This API currently provides account authentication/session management, organisation membership lookup, MFA management, audit events, and Stellar Testnet wallet identity linking.
 
-## Included
+## Implemented scope
 
-- NestJS API entry point and versioned `/v1/health` endpoint.
-- Prisma/PostgreSQL schema for organisations, users, memberships, agents, agent permissions, wallet metadata, double-entry ledger records and audit events.
-- Environment variable template.
+- Versioned API under `/v1`, including health, authentication, organisation, audit and wallet-linking routes.
+- PostgreSQL persistence through Prisma.
+- Password authentication and opaque bearer sessions.
+- MFA setup/confirmation, TOTP or one-time recovery-code reauthentication for MFA disable, and session revocation after MFA changes.
+- Organisation-scoped access guard and audit event recording.
+- Stellar Testnet SEP-53 wallet identity proof verification and wallet-link rate limiting.
+- Exact-origin browser CORS allowlist (see below).
+
+## Not implemented
+
+This API does **not** currently provide payment authorization endpoints, a server-side spending-policy engine, an agent payment approval workflow, an isolated signing coordinator, autonomous agent transaction execution, payment broadcasting, or a payment reconciliation endpoint. Wallet identity linking proves control of an address; it does not grant spending authority. The demo's payment checks are browser-local and require a human wallet signature.
 
 ## Local setup
 
 1. Install Node.js 22 or later and PostgreSQL.
 2. Copy `.env.example` to `.env` and set `DATABASE_URL`.
-3. Run `npm install`.
-4. Run `npx prisma format` and `npx prisma validate`.
-5. Run `npx prisma generate`.
-6. Create and review a migration before applying it: `npx prisma migrate dev --name financial_core_init`.
-7. Start the API with `npm run start:dev`.
+3. Generate a 32-byte MFA encryption key with `openssl rand -base64 32`; store it securely in `MFA_ENCRYPTION_KEY`.
+4. Set `CORS_ALLOWED_ORIGINS` to comma-separated exact browser origins. Local development defaults to `http://localhost:5173` and `http://127.0.0.1:5173` if omitted.
+5. Run `npm install`, `npx prisma validate`, `npx prisma generate`, then apply reviewed migrations with `npx prisma migrate deploy`.
+6. Run `npm run start:dev`.
 
-## Important implementation boundaries
+## CORS deployment rules
 
-- This is an initial code foundation, not a production payment service.
-- Authentication, session management, authorization guards and account recovery are not implemented yet.
-- No wallet key generation, custody, signing or blockchain transaction execution is implemented.
-- Ledger posting must be implemented transactionally. A journal may only be posted after server-side validation confirms total debits equal total credits for each asset; posted entries must be immutable and corrections must use reversals.
-- Tenant scoping must be enforced in every service and query. Database row-level security is a defence-in-depth option, not a replacement for application authorization.
-- Never commit real secrets, private keys, seed phrases or production database credentials.
+- Production startup fails closed unless `CORS_ALLOWED_ORIGINS` is explicitly configured.
+- Use exact HTTPS origins, including scheme and port where applicable; do not use wildcards.
+- Browser requests from origins outside the allowlist receive no CORS permission.
+- Requests without an `Origin` header remain usable by non-browser clients; CORS is not authentication or authorization.
+
+## Validation
+
+- `npm run typecheck`
+- `npm run test:identity`
+- `npm run test:wallet-links:integration` (requires a disposable PostgreSQL test database)
+
+## Security and release boundaries
+
+- Never commit passwords, session tokens, MFA secrets, recovery codes, private keys, seed phrases or production database credentials.
+- The API is not a production payment service. Production release remains blocked pending PostgreSQL endpoint integration coverage, login abuse throttling, live desktop/mobile wallet compatibility tests (including WalletConnect return-to-app), reproducible demo dependency lockfile/clean install, and an independent security review.
+- Keep production database and production deployments untouched until all release gates are independently verified.
