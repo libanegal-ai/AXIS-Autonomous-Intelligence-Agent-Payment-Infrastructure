@@ -57,6 +57,25 @@ The design groups capabilities into logical modules. It does not require a separ
 - **Smart contracts:** Soroban where a contract is required and justified.
 - **Future network research:** Ethereum and Solana; no production support is implied.
 
+## Verified Stellar Testnet payment demonstration
+
+AION X's demonstration includes a successful **10 XLM native payment on Stellar Testnet**. The payment was signed through a human-controlled wallet and independently verified using Stellar Horizon.
+
+| Evidence | Recorded value |
+|---|---|
+| Network | Stellar Testnet |
+| Asset | Native XLM |
+| Amount | 10.0000000 XLM |
+| Operation | Payment |
+| Transaction status | Successful |
+| Ledger | 6470858 |
+| Timestamp | 2026-12-27 13:25:50 UTC |
+| Transaction hash | `cb325c84f4f0e5ced6cefbb6896a8a2a634e59d989162376b7a008e3a88137be` |
+
+**Independent verification:** [View the transaction on Stellar Horizon](https://horizon-testnet.stellar.org/transactions/cb325c84f4f0e5ced6cefbb6896a8a2a634e59d989162376b7a008e3a88137be).
+
+**Scope clarification:** This evidence demonstrates a successful payment signed through a human-controlled wallet and verified on Stellar Testnet. It does not demonstrate autonomous AI-agent signing, unrestricted agent control of funds, or production payment readiness. Those capabilities remain subject to further implementation, testing and security review.
+
 ## Transaction lifecycle
 
 ```text
@@ -121,7 +140,7 @@ Wallet custody choices (non-custodial, custodial or hybrid) require a deliberate
 
 ## Project status and evidence discipline
 
-**Status: Proposed engineering specification / architecture and implementation planning.**
+**Status: Proposed engineering specification / architecture and implementation planning, with a verified Stellar Testnet payment demonstration.**
 
 This repository's architecture describes intended design. A capability must not be described as implemented, tested, secure, compliant or production-ready until the corresponding code, tests, operational evidence and independent reviews exist. No certification, regulatory approval, custody authorisation or security audit is claimed by this documentation.
 
