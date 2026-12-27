@@ -156,7 +156,7 @@ export class PaymentsService {
   }
 
   async approve(input: { organizationId: string; userId: string; intentId: string; decision: "APPROVE" | "REJECT"; reason?: string }) {
-    return this.prisma.$transaction(async (tx) => {
+    return this.withSerializableRetry(async (tx) => {
       const intent = await tx.paymentIntent.findFirst({ where: { id: input.intentId, organizationId: input.organizationId } });
       if (!intent) throw new NotFoundException("Payment intent not found.");
       if (intent.requestedByUserId === input.userId) throw new ForbiddenException("The requester cannot approve their own payment.");
@@ -198,7 +198,7 @@ export class PaymentsService {
         metadata: { decision: input.decision, resultingStatus: status },
       });
       return { intentId: intent.id, status };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    });
   }
 
   async recordSubmission(input: { organizationId: string; userId: string; intentId: string; transactionHash: string; sourceAddress: string }) {
@@ -249,11 +249,11 @@ export class PaymentsService {
     }
     if (!intent?.execution?.transactionHash || !intent.execution.sourceAddress) throw new NotFoundException("Submitted payment execution not found.");
     const hash = intent.execution.transactionHash;
-    const txResponse = await fetch(HORIZON + "/transactions/" + encodeURIComponent(hash), { headers: { accept: "application/json" } });
+    const txResponse = await fetch(HORIZON + "/transactions/" + encodeURIComponent(hash), { headers: { accept: "application/json" }, signal: AbortSignal.timeout(10000) });
     if (txResponse.status === 404) throw new ConflictException("Transaction is not yet visible on Stellar Testnet; reconciliation can be retried.");
     if (!txResponse.ok) throw new ConflictException("Stellar Horizon is temporarily unavailable.");
     const chainTx = await txResponse.json() as HorizonTransaction;
-    const opsResponse = await fetch(HORIZON + "/transactions/" + encodeURIComponent(hash) + "/operations?limit=200&order=asc", { headers: { accept: "application/json" } });
+    const opsResponse = await fetch(HORIZON + "/transactions/" + encodeURIComponent(hash) + "/operations?limit=200&order=asc", { headers: { accept: "application/json" }, signal: AbortSignal.timeout(10000) });
     if (!opsResponse.ok) throw new ConflictException("Unable to retrieve Stellar transaction operations.");
     const opsBody = await opsResponse.json() as { _embedded?: { records?: HorizonOperation[] } };
     const operations = opsBody._embedded?.records ?? [];
