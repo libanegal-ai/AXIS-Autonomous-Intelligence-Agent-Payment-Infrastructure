@@ -64,4 +64,64 @@ export class AgentsService {
     });
     return updated;
   }
+  async listPermissions(organizationId: string, agentId: string) {
+    const agent = await this.prisma.agent.findFirst({
+      where: { id: agentId, organizationId }, select: { id: true },
+    });
+    if (!agent) throw new NotFoundException("Agent not found in this organization.");
+    return this.prisma.agentPermission.findMany({
+      where: { agentId },
+      select: { id: true, resource: true, action: true, constraints: true, createdAt: true },
+      orderBy: { createdAt: "asc" },
+    });
+  }
+
+  async grantPermission(input: {
+    organizationId: string; userId: string; agentId: string; resource: "payments"; action: "intents:create";
+  }) {
+    const agent = await this.prisma.agent.findFirst({
+      where: { id: input.agentId, organizationId: input.organizationId },
+      select: { id: true, status: true },
+    });
+    if (!agent) throw new NotFoundException("Agent not found in this organization.");
+    if (agent.status === "REVOKED") throw new BadRequestException("A revoked agent cannot receive permissions.");
+    const permission = await this.prisma.$transaction(async (tx) => {
+      const granted = await tx.agentPermission.upsert({
+        where: { agentId_resource_action: { agentId: input.agentId, resource: input.resource, action: input.action } },
+        create: { agentId: input.agentId, resource: input.resource, action: input.action },
+        update: {},
+        select: { id: true, agentId: true, resource: true, action: true, createdAt: true },
+      });
+      await this.audit.recordInTransaction(tx, {
+        organizationId: input.organizationId, actorUserId: input.userId,
+        action: "AGENT_PERMISSION_GRANTED", resourceType: "AGENT", resourceId: input.agentId,
+        metadata: { resource: input.resource, action: input.action },
+      });
+      return granted;
+    });
+    return permission;
+  }
+
+  async revokePermission(input: {
+    organizationId: string; userId: string; agentId: string; resource: "payments"; action: "intents:create";
+  }) {
+    const agent = await this.prisma.agent.findFirst({
+      where: { id: input.agentId, organizationId: input.organizationId }, select: { id: true },
+    });
+    if (!agent) throw new NotFoundException("Agent not found in this organization.");
+    const result = await this.prisma.$transaction(async (tx) => {
+      const deleted = await tx.agentPermission.deleteMany({
+        where: { agentId: input.agentId, resource: input.resource, action: input.action },
+      });
+      if (deleted.count > 0) {
+        await this.audit.recordInTransaction(tx, {
+          organizationId: input.organizationId, actorUserId: input.userId,
+          action: "AGENT_PERMISSION_REVOKED", resourceType: "AGENT", resourceId: input.agentId,
+          metadata: { resource: input.resource, action: input.action },
+        });
+      }
+      return { revoked: deleted.count > 0 };
+    });
+    return result;
+  }
 }
