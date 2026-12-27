@@ -119,7 +119,8 @@ export class AgentCredentialsService {
       credential.createdBy.memberships.some((membership) => membership.role === "OWNER" || membership.role === "ADMIN");
     if (!credential || credential.organizationId !== organizationId ||
         credential.revokedAt || credential.expiresAt <= now ||
-        credential.agent.organizationId !== organizationId || credential.agent.status !== "ACTIVE" ||\n        credential.agent.permissions.length === 0 ||
+        credential.agent.organizationId !== organizationId || credential.agent.status !== "ACTIVE" ||
+        credential.agent.permissions.length === 0 ||
         !sponsorStillAuthorized || !credential.scopes.includes("payments:intents:create")) {
       throw new UnauthorizedException("Agent credential is invalid, expired, revoked, or inactive.");
     }
