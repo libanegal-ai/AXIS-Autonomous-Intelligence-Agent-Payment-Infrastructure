@@ -462,13 +462,13 @@ async function loadAgents(): Promise<void> {
   try {
     const agents = await apiCall("/agents");
     if (!Array.isArray(agents)) throw new Error("Unexpected agent list response.");
+    const canAdmin = apiOrganizations.some((org) => org.id === organizationSelect.value && ["OWNER", "ADMIN"].includes(org.role));
+    createAgentButton.disabled = !canAdmin;
     agentsListBox.replaceChildren();
     if (agents.length === 0) {
       agentsListBox.textContent = "No agents yet. Create one; new agents start PAUSED.";
       return;
     }
-    const canAdmin = apiOrganizations.some((org) => org.id === organizationSelect.value && ["OWNER", "ADMIN"].includes(org.role));
-    createAgentButton.disabled = !canAdmin;
     for (const agent of agents) {
       const card = document.createElement("article");
       card.className = "managed-agent";
@@ -551,8 +551,13 @@ agentRequestButton.addEventListener("click", async () => {
   if (!runtimeAgentToken || !selectedRuntimeAgentId || !apiToken) return;
   agentRequestButton.disabled = true;
   try {
-    const { amount } = validateIntent(el<HTMLInputElement>("destination").value.trim(), el<HTMLInputElement>("amount").value.trim());
     const destination = el<HTMLInputElement>("destination").value.trim();
+    const amountText = el<HTMLInputElement>("amount").value.trim();
+    if (!StrKey.isValidEd25519PublicKey(destination)) throw new Error("Recipient must be a valid Stellar public key.");
+    if (!/^(?:0|[1-9][0-9]*)(?:\\.[0-9]{1,7})?$/u.test(amountText) || !Number.isFinite(Number(amountText)) || Number(amountText) <= 0) {
+      throw new Error("Enter a positive XLM amount with up to 7 decimal places.");
+    }
+    const amount = amountText;
     const response = await fetch(apiBaseUrl() + "/agent-runtime/agents/" + encodeURIComponent(selectedRuntimeAgentId) + "/payment-intents", {
       method: "POST",
       headers: {
