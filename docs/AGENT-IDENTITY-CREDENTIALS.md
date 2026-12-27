@@ -35,7 +35,7 @@ Agent-originated intents are attributed to the credential's sponsoring human use
 
 - Credential values are shown only at issuance; listing never reveals secrets.
 - Revocation and issuance are recorded in the organization's hash-chained audit log.
-- Organization and agent binding is checked on every authenticated request.
+- Organization and agent binding is checked on every authenticated request. The agent must remain active, and the sponsoring user must remain active and retain OWNER/ADMIN membership in that organization.
 - Credential expiry and active-agent status are checked on every request.
 - This release uses a fixed, least-privilege scope rather than accepting caller-selected scopes.
 - The credential rate-limit counter is persisted in PostgreSQL.
