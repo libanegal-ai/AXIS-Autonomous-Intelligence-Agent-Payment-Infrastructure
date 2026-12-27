@@ -1,7 +1,7 @@
 # AION X — Working Product Judge Runbook
 
 **Purpose:** Reproducible walkthrough for judges evaluating the implemented AION X governed-payment demo.
-**Implementation baseline:** PR #41 head `7451b81527177ed59785ba8da16ef5f3e55c11cf`.
+**Implementation candidate baseline:** PR #43 head `388600b4670ecc0bb5cba11508a6d266b81cd3a3`, stacked on PRs #38 and #41. PR #43 remains open and Draft; this is not a merged or production release.
 **Network:** Stellar Testnet only.
 **Evidence discipline:** This runbook describes the implemented candidate and the checks a judge can repeat. It does not claim a production release, autonomous AI signing, security certification or independent audit.
 
@@ -70,7 +70,7 @@ Do not create a second payment or sign a different transaction to recover an amb
 
 ## 3. Automated evidence available on the implementation baseline
 
-The following GitHub Actions workflows completed successfully on commit `7451b81527177ed59785ba8da16ef5f3e55c11cf`:
+The following GitHub Actions workflows completed successfully on PR #43 head commit `388600b4670ecc0bb5cba11508a6d266b81cd3a3`:
 
 - API validation: Prisma validation/generation, isolated PostgreSQL migrations, schema diff, API build and typecheck, identity/wallet-link tests, payment unit and PostgreSQL integration tests.
 - Demo TypeScript/Vite production build.
@@ -82,14 +82,11 @@ The payment PostgreSQL integration test covers policy enforcement, idempotent in
 
 ## 4. Published Stellar Testnet transaction evidence
 
-The repository currently contains two detailed transaction records:
+The consolidated register is maintained in [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md). It currently itemises **six distinct successful Testnet transaction hashes**, with five known amounts totalling **32 XLM**, one transaction amount not supplied, and recorded fees of **0.00006 XLM**. Each hash has a direct Stellar Expert or Horizon explorer link.
 
-| Amount | Ledger | Transaction hash | Evidence |
-|---|---:|---|---|
-| 10 XLM | 6470858 | `cb325c84f4f0e5ced6cefbb6896a8a2a634e59d989162376b7a008e3a88137be` | [Stellar Horizon](https://horizon-testnet.stellar.org/transactions/cb325c84f4f0e5ced6cefbb6896a8a2a634e59d989162376b7a008e3a88137be) |
-| 1 XLM | 6473392 | `95770f22ea674018da21c92ca7a60b28a8135b696dde541a840a3162da574a3b` | [Stellar Expert](https://stellar.expert/explorer/testnet/tx/95770f22ea674018da21c92ca7a60b28a8135b696dde541a840a3162da574a3b) · [Horizon](https://horizon-testnet.stellar.org/transactions/95770f22ea674018da21c92ca7a60b28a8135b696dde541a840a3162da574a3b) |
+The project owner reports seven successful payments. The seventh hash and transaction details are not present in the evidence reviewed for this runbook and must be appended when supplied; the runbook does not invent missing evidence. The reported 73 XLM balance difference is an owner-reported aggregate, not a reconciled transaction ledger.
 
-The project owner reports three successful Testnet payments. A third transaction hash and explorer record must be added before the repository can present all three as independently inspectable evidence. The two records above are human-wallet Testnet payment demonstrations; they must not be represented as proof that the governed workflow initiated them unless the complete request/approval/sign/reserve/broadcast/reconcile chain is separately evidenced.
+**Evidence boundary:** The six records demonstrate successful Stellar Testnet transfers as shown in the supplied/repository explorer summaries. They are not, by themselves, proof that AION X initiated the transfers through its governed workflow. For a governed-payment claim, retain the linked intent, policy, two distinct approvals, wallet signature, pre-broadcast hash reservation, matching Horizon transaction/operation and AION X reconciliation receipt for the same transaction.
 
 ## 5. Evidence to retain during judging
 
