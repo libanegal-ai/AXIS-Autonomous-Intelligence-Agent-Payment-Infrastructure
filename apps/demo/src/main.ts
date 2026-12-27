@@ -481,7 +481,7 @@ async function refreshIntents(): Promise<void> {
       });
       actions.append(button);
     };
-    addAction("Approve", async () => { await apiCall("/payments/intents/" + encodeURIComponent(intent.id) + "/approvals", "POST", { decision: "APPROVE" }); }, intent.status === "PENDING_APPROVAL" && intent.requestedByUserId !== currentUserId);
+    addAction("Approve", async () => { await apiCall("/payments/intents/" + encodeURIComponent(intent.id) + "/approvals", "POST", { decision: "APPROVE" }); }, intent.status === "PENDING_APPROVAL" && Boolean(currentUserId) && intent.requestedByUserId !== currentUserId && !intent.approvals?.some((approval) => approval.approverUserId === currentUserId));
     addAction("Reject", async () => { await apiCall("/payments/intents/" + encodeURIComponent(intent.id) + "/approvals", "POST", { decision: "REJECT" }); }, intent.status === "PENDING_APPROVAL" && intent.requestedByUserId !== currentUserId);
     addAction("Sign & submit with wallet", async () => { await signAndSubmitIntent(intent); }, intent.status === "APPROVED" && walletLinked && Boolean(wallet));
     addAction("Reconcile on Horizon", async () => { await apiCall("/payments/intents/" + encodeURIComponent(intent.id) + "/reconcile", "POST", {}); }, intent.status === "SUBMITTED");
@@ -537,7 +537,11 @@ async function signAndSubmitIntent(intent: ApiPaymentIntent): Promise<void> {
     throw new Error("AION X has not independently confirmed this transaction yet. Refresh and retry reconciliation.");
   }
   setStep(3, "done", "AION X independently reconciled the payment against Stellar Testnet Horizon.");
-  showSuccess({ hash: result.transactionHash, ledger: 0, amount, destination, source: wallet.address });
+  const verifiedRecord = await server.transactions().transaction(submission.hash).call();
+  if (verifiedRecord.hash !== submission.hash || verifiedRecord.successful !== true || !verifiedRecord.ledger_attr) {
+    throw new Error("AION X confirmed the payment, but the demo could not retrieve its final Testnet ledger receipt.");
+  }
+  showSuccess({ hash: result.transactionHash, ledger: verifiedRecord.ledger_attr, amount, destination, source: wallet.address });
 }
 
 savePolicyButton.addEventListener("click", async () => {
