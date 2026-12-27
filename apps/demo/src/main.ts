@@ -86,13 +86,13 @@ app.innerHTML = `
         <label for="destination">Recipient Stellar address</label>
         <input id="destination" autocomplete="off" spellcheck="false" placeholder="G... destination public key" />
         <label for="amount">Amount <span>Native XLM · Testnet only</span></label>
-        <div class="amount-wrap"><input id="amount" inputmode="decimal" value="0.5" /><b>XLM</b></div>
+        <div class="amount-wrap"><input id="amount" inputmode="decimal" value="10" /><b>XLM</b></div>
         <div class="policy-box">
           <div class="policy-title"><span>SERVER PAYMENT POLICY</span><span class="policy-state">AION X API</span></div>
           <label for="maxPerTransaction">Maximum per transaction · XLM</label>
-          <input id="maxPerTransaction" inputmode="decimal" value="1" />
+          <input id="maxPerTransaction" inputmode="decimal" value="10" />
           <label for="maxDailyTotal">Maximum daily total · XLM</label>
-          <input id="maxDailyTotal" inputmode="decimal" value="5" />
+          <input id="maxDailyTotal" inputmode="decimal" value="10" />
           <label for="approvalCount">Required distinct human approvals</label>
           <input id="approvalCount" inputmode="numeric" value="2" />
           <button id="savePolicy" class="btn secondary" disabled>Save organization policy (Admin)</button>
@@ -441,9 +441,9 @@ async function loadPolicy(): Promise<void> {
       el<HTMLInputElement>("maxPerTransaction").value = String(policy.maxPerTransaction);
       el<HTMLInputElement>("maxDailyTotal").value = String(policy.maxDailyTotal);
       el<HTMLInputElement>("approvalCount").value = String(policy.approvalCount);
-      policyStatus.textContent = policy.enabled ? "Enabled XLM Testnet policy loaded from the API." : "Policy is disabled. An administrator must enable it.";
+      policyStatus.textContent = !policy.enabled ? "Policy is disabled. An administrator must enable it." : Number(policy.maxPerTransaction) < 10 || Number(policy.maxDailyTotal) < 10 ? "Existing policy loaded. To permit a 10 XLM payment, an OWNER or ADMIN must set both caps to at least 10 XLM and save the policy." : "Enabled XLM Testnet policy loaded. The saved per-transaction and daily caps permit a 10 XLM payment.";
     } else {
-      policyStatus.textContent = "No XLM Testnet policy exists yet. An organization administrator must create one.";
+      policyStatus.textContent = "No XLM Testnet policy exists yet. Defaults are 10 XLM per transaction and 10 XLM daily; an OWNER or ADMIN must save the policy.";
     }
   } catch (error) {
     policyStatus.textContent = error instanceof Error ? error.message : "Could not load policy.";
