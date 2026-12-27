@@ -426,14 +426,13 @@ connectButton.addEventListener("click", async () => {
       walletProvider = "varial-extension";
     }
     if (!address || !StrKey.isValidEd25519PublicKey(address)) throw new Error("Wallet returned an invalid public address.");
-    await server.loadAccount(address);
     wallet = { address };
     linkWalletButton.disabled = !apiToken;
     linkStatus.textContent = apiToken ? "Ready to verify wallet ownership." : "Authenticate the AION X API to link this wallet to your account.";
     walletLabel.textContent = `Connected · ${address.slice(0, 8)}…${address.slice(-6)} · Testnet · ${walletProvider === "wallet-kit" ? "Stellar Wallets Kit" : "Varial"}`;
     walletLabel.classList.add("connected");
     executeButton.disabled = !apiToken || !walletLinked;
-    setStep(0, "done", "Wallet address confirmed against Stellar Testnet");
+    setStep(0, "done", "Wallet address connected. Funding is not required for identity verification.");
   } catch (error) {
     showError(error instanceof Error ? error.message : "Wallet connection failed.");
   } finally {
