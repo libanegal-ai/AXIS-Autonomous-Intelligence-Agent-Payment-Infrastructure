@@ -2,36 +2,76 @@
 
 **Evidence date:** 27 December 2026  
 **Network:** Stellar Testnet  
-**Evidence status:** Owner-reported successful transfers; explorer record supplied for the transaction below.
+**Evidence status:** Transaction details supplied by the project owner; statuses are recorded as reported/shown in the supplied explorer records, not independently attested by AION X.
 
 ## Reported transfer activity
 
-The project owner reports that **three separate Testnet transfers** were sent successfully. This is recorded as owner-reported operational evidence, not as independent verification of the complete AION X governed-payment workflow.
+The project owner confirms **three separate successful Testnet transfers**. The three records below are included as operational evidence. These transfers should not be represented as proof that the complete AION X governed-payment workflow was used unless linked intent, policy, approval, signing, reservation and reconciliation records are also retained.
 
-## Transaction record supplied
+## Transfer 1
+
+| Field | Value |
+|---|---|
+| Transaction hash | `f3bce35ad1310a08e47e8a97d4ba27ef77e3755aa311a13bf6386adc9e26c650` |
+| Amount | 1 XLM |
+| Status | Successful (owner supplied) |
+| Ledger | 6475229 |
+| Processed | 2026-12-27 19:30:05 UTC |
+| Source account | `GAVZAL…JAUQFL` |
+| Destination | `GABF…JNL6` |
+| Fee charged | 0.00001 XLM |
+| Explorer | [Stellar Expert transaction](https://stellar.expert/explorer/testnet/tx/f3bce35ad1310a08e47e8a97d4ba27ef77e3755aa311a13bf6386adc9e26c650) |
+
+## Transfer 2
+
+| Field | Value |
+|---|---|
+| Transaction hash | `4c7196c9073cf7e74d8b86ee7ba3461b65191803a69031b8813691ef0f887414` |
+| Amount | 10 XLM |
+| Status | Successful (owner supplied) |
+| Ledger | 6475275 |
+| Processed | 2026-12-27 19:33:55 UTC |
+| Source account | `GAVZAL…JAUQFL` |
+| Destination | `GABFQIK63R2NETJM7T673EAMZN4RJLLGP3OFUEJU5SZVTGWUKULZJNL6` |
+| Sequence number | `27690551805476872` |
+| Fee charged | 0.00001 XLM |
+| Explorer | [Stellar Expert transaction](https://stellar.expert/explorer/testnet/tx/4c7196c9073cf7e74d8b86ee7ba3461b65191803a69031b8813691ef0f887414) |
+| Ledger explorer | [Ledger 6475275](https://stellar.expert/explorer/testnet/ledger/6475275) |
+
+## Transfer 3
 
 | Field | Value |
 |---|---|
 | Transaction hash | `cc25fab77b95e2225818a2467dc569c79b9e2499a7ba6daea728bce97da322b2` |
+| Amount | Not supplied |
 | Status | Successful (as shown in supplied Stellar Expert record) |
-| Ledger | [6475293](https://stellar.expert/explorer/testnet/ledger/6475293) |
+| Ledger | 6475293 |
 | Processed | 2026-12-27 19:35:25 UTC |
 | Source account | `GAVZAL…JAUQFL` |
 | Sequence number | `27690551805476873` |
-| Fee charged | `0.00001 XLM` |
-| Max fee | `0.000898 XLM` |
+| Fee charged | 0.00001 XLM |
+| Max fee | 0.000898 XLM |
 | Transaction size | 216 bytes |
 | Preconditions | Valid before 2026-12-27 19:38:20 (as shown in supplied record) |
+| Explorer | [Stellar Expert transaction](https://stellar.expert/explorer/testnet/tx/cc25fab77b95e2225818a2467dc569c79b9e2499a7ba6daea728bce97da322b2) |
+| Ledger explorer | [Ledger 6475293](https://stellar.expert/explorer/testnet/ledger/6475293) |
 
-**Explorer:** [View transaction on Stellar Expert Testnet](https://stellar.expert/explorer/testnet/tx/cc25fab77b95e2225818a2467dc569c79b9e2499a7ba6daea728bce97da322b2)
+## Evidence summary
+
+- Number of distinct successful transfers reported: **3**
+- Known transfer amounts: **1 XLM + 10 XLM**
+- Third transfer amount: **not supplied**
+- Known subtotal: **11 XLM**, excluding the third transfer
+- Known fees for these three records: **0.00003 XLM total**
 
 ## Evidence limitations
 
-- The owner reports three distinct successful transfers; the supplied record above documents one specific transaction. The other two transaction hashes and their corresponding details should be attached before treating all three as individually auditable records.
-- The transaction record demonstrates a successful Stellar Testnet transfer as represented by the supplied explorer evidence. It does **not**, by itself, prove that the transfer was initiated through the AION X governed flow.
-- This record does not establish completion of policy validation, two distinct human approvals, AION X pre-broadcast hash reservation, wallet-signature integrity checks, API reconciliation, or end-to-end Horizon receipt verification.
+- The project owner reports all three transfers as successful; the records above preserve the supplied transaction identifiers and details.
+- The third transfer's amount and destination were not included in the supplied record and are therefore not inferred.
+- These are Stellar Testnet transfer records. They do **not**, by themselves, prove that the transfers were initiated through AION X's governed payment flow.
+- This evidence does not establish completion of policy validation, two distinct human approvals, AION X pre-broadcast hash reservation, wallet-signature integrity checks, API reconciliation, or end-to-end Horizon receipt verification.
 - No production payment, mainnet transfer, certification, or independent security review is claimed.
 
-## Recommended evidence bundle for a governed-payment demonstration
+## Evidence required for a governed-payment demonstration
 
 For a complete AION X demonstration, retain linked evidence for: payment intent and policy decision; two distinct human approvals; wallet-linked signer and signed transaction; reserved transaction hash; matching Stellar Testnet transaction hash; Horizon confirmation; and AION X reconciliation/receipt.
