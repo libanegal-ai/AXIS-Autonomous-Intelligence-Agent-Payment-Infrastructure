@@ -388,8 +388,8 @@ executeButton.addEventListener("click", async () => {
     const destination = el<HTMLInputElement>("destination").value.trim();
     const amountText = el<HTMLInputElement>("amount").value.trim();
     const { amount } = validateIntent(destination, amountText);
-    setStep(1, "active", apiToken ? "Requesting server-side policy authorization" : "Checking local demo policy constraints");
-    setStep(1, "done", "Local demo rules passed; the current API supports account authentication and wallet identity linking only");
+    setStep(1, "active", "Checking local demo policy constraints");
+    setStep(1, "done", "Local browser-only Testnet demo rules passed; API authentication does not authorize payments");
 
     const fee = await server.fetchBaseFee();
     if (!Number.isFinite(fee) || fee > MAX_FEE_STROOPS) throw new Error("Network fee exceeds the demo policy ceiling.");
@@ -402,7 +402,6 @@ executeButton.addEventListener("click", async () => {
       .setTimeout(180)
       .build();
     const unsignedXdr = transaction.toXDR();
-    if (!apiToken) setStep(1, "done", "Amount, destination, fee and Testnet constraints passed locally");
     currentStep = 2;
     setStep(2, "active", "Waiting for explicit wallet approval");
     const signed = await signWalletTransaction(unsignedXdr, wallet.address);
@@ -447,7 +446,7 @@ executeButton.addEventListener("click", async () => {
     ) throw new Error("Independent ledger verification did not match the requested payment intent.");
     setStep(3, "done", "Horizon transaction and payment operation match the intent");
 
-    showSuccess({ hash: record.hash, ledger: record.ledger_attr, amount, destination, source: wallet.address, apiReconciled, apiReconciliationError });
+    showSuccess({ hash: record.hash, ledger: record.ledger_attr, amount, destination, source: wallet.address });
   } catch (error) {
     setStep(currentStep, "error", error instanceof Error ? error.message : "Execution stopped");
     showError(error instanceof Error ? error.message : "Payment flow failed. No success is claimed.");
