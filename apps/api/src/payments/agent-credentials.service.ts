@@ -30,7 +30,7 @@ export class AgentCredentialsService {
       select: { id: true, status: true },
     });
     if (!agent) throw new NotFoundException("Agent not found in this organization.");
-    if (agent.status === "REVOKED") throw new ForbiddenException("Credentials cannot be issued to a revoked agent.");
+    if (agent.status !== "ACTIVE") throw new ForbiddenException("Credentials can only be issued to an active agent.");
 
     const token = TOKEN_PREFIX + createOpaqueSecret(32);
     const tokenPrefix = token.slice(0, 20);
@@ -90,13 +90,21 @@ export class AgentCredentialsService {
         id: true, organizationId: true, agentId: true, createdByUserId: true,
         scopes: true, expiresAt: true, revokedAt: true,
         agent: { select: { status: true, organizationId: true } },
+        createdBy: {
+          select: {
+            status: true,
+            memberships: { where: { organizationId }, select: { role: true } },
+          },
+        },
       },
     });
     const now = new Date();
+    const sponsorStillAuthorized = credential?.createdBy.status === "ACTIVE" &&
+      credential.createdBy.memberships.some((membership) => membership.role === "OWNER" || membership.role === "ADMIN");
     if (!credential || credential.organizationId !== organizationId ||
         credential.revokedAt || credential.expiresAt <= now ||
         credential.agent.organizationId !== organizationId || credential.agent.status !== "ACTIVE" ||
-        !credential.scopes.includes("payments:intents:create")) {
+        !sponsorStillAuthorized || !credential.scopes.includes("payments:intents:create")) {
       throw new UnauthorizedException("Agent credential is invalid, expired, revoked, or inactive.");
     }
 
