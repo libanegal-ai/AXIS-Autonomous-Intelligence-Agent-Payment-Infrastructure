@@ -60,12 +60,19 @@ export class AuthController {
   @Post("mfa/disable")
   async disableMfa(
     @Headers("authorization") authorization: string | undefined,
-    @Body() body: { password?: unknown; code?: unknown },
+    @Body() body: { password?: unknown; code?: unknown; recoveryCode?: unknown },
   ) {
-    if (typeof body?.password !== "string" || typeof body?.code !== "string") {
-      throw new UnauthorizedException("Password and MFA code are required.");
+    const hasTotp = typeof body?.code === "string";
+    const hasRecovery = typeof body?.recoveryCode === "string";
+    if (typeof body?.password !== "string" || hasTotp === hasRecovery ||
+        (hasTotp && !/^\\d{6}$/u.test(body.code as string)) ||
+        (hasRecovery && !/^[A-Fa-f0-9]{32}$/u.test((body.recoveryCode as string).trim()))) {
+      throw new UnauthorizedException("Password and one valid MFA factor are required.");
     }
-    return this.auth.disableMfa(this.extractBearer(authorization), body.password, body.code);
+    return this.auth.disableMfa(
+      this.extractBearer(authorization), body.password,
+      body.code as string | undefined, body.recoveryCode as string | undefined,
+    );
   }
 
   @Get("me")
