@@ -98,6 +98,22 @@ app.innerHTML = `
           <button id="savePolicy" class="btn secondary" disabled>Save organization policy (Admin)</button>
           <div id="policyStatus" class="wallet-state">Authenticate an organization administrator to configure policy.</div>
         </div>
+        <section class="agent-management">
+          <div class="policy-title"><span>GOVERNED AGENT MANAGEMENT</span><span class="policy-state">ADMIN CONTROL</span></div>
+          <label for="newAgentName">New agent name</label>
+          <input id="newAgentName" maxlength="80" placeholder="e.g. Treasury Operations Agent" />
+          <label for="newAgentDescription">Description <span>optional</span></label>
+          <input id="newAgentDescription" maxlength="500" placeholder="Purpose and permitted workflow" />
+          <button id="createAgent" class="btn secondary" disabled>Create paused agent</button>
+          <div id="agentStatus" class="wallet-state">Authenticate an OWNER or ADMIN to manage agents.</div>
+          <div id="agentsList" class="agent-list">No agents loaded.</div>
+          <div class="agent-runtime">
+            <div class="policy-title"><span>AGENT RUNTIME REQUEST</span><span class="policy-state">NO SIGNING AUTHORITY</span></div>
+            <p class="fineprint">The selected agent credential can create a payment intent only. A separate human must approve; the wallet owner must sign and submit.</p>
+            <button id="agentRequest" class="btn primary" disabled>Submit current payment as agent <span>↗</span></button>
+            <div id="agentRuntimeStatus" class="wallet-state">Create an active agent and issue a credential first.</div>
+          </div>
+        </section>
         <button id="refreshIntents" class="btn secondary" disabled>Refresh payment requests</button>
         <div id="paymentIntents" class="wallet-state">Payment requests will appear here after API authentication.</div>
         <button id="connect" class="btn secondary">Connect Varial wallet</button>
@@ -130,6 +146,8 @@ let apiOrganizations: ApiOrganization[] = [];
 let walletLinked = false;
 let currentUserId: string | null = null;
 let busy = false;
+let selectedRuntimeAgentId: string | null = null;
+let runtimeAgentToken: string | null = null;
 
 const el = <T extends HTMLElement>(id: string) => {
   const node = document.getElementById(id);
@@ -154,6 +172,11 @@ const policyStatus = el<HTMLDivElement>("policyStatus");
 const paymentIntentsBox = el<HTMLDivElement>("paymentIntents");
 const savePolicyButton = el<HTMLButtonElement>("savePolicy");
 const refreshIntentsButton = el<HTMLButtonElement>("refreshIntents");
+const createAgentButton = el<HTMLButtonElement>("createAgent");
+const agentsListBox = el<HTMLDivElement>("agentsList");
+const agentStatusBox = el<HTMLDivElement>("agentStatus");
+const agentRequestButton = el<HTMLButtonElement>("agentRequest");
+const agentRuntimeStatus = el<HTMLDivElement>("agentRuntimeStatus");
 
 function setStep(index: number, state: "done" | "active" | "error", detail: string) {
   const names = ["Wallet identity", "Policy authorization", "Human signature", "Ledger verification"];
@@ -273,6 +296,7 @@ apiConnectButton.addEventListener("click", async () => {
     linkStatus.textContent = wallet ? "Ready to verify wallet ownership." : "Now connect your wallet to continue.";
     await loadPolicy();
     await refreshIntents();
+    await loadAgents();
     el<HTMLInputElement>("apiPassword").value = "";
     el<HTMLInputElement>("apiMfa").value = "";
   } catch (error) {
@@ -432,6 +456,123 @@ async function apiCall(path: string, method = "GET", body?: unknown): Promise<an
   return data;
 }
 
+async function loadAgents(): Promise<void> {
+  if (!apiToken) return;
+  agentsListBox.textContent = "Loading agents…";
+  try {
+    const agents = await apiCall("/agents");
+    if (!Array.isArray(agents)) throw new Error("Unexpected agent list response.");
+    agentsListBox.replaceChildren();
+    if (agents.length === 0) {
+      agentsListBox.textContent = "No agents yet. Create one; new agents start PAUSED.";
+      return;
+    }
+    const canAdmin = apiOrganizations.some((org) => org.id === organizationSelect.value && ["OWNER", "ADMIN"].includes(org.role));
+    createAgentButton.disabled = !canAdmin;
+    for (const agent of agents) {
+      const card = document.createElement("article");
+      card.className = "managed-agent";
+      const heading = document.createElement("div");
+      heading.className = "managed-agent-head";
+      const title = document.createElement("b");
+      title.textContent = agent.name;
+      const status = document.createElement("span");
+      status.className = "agent-status " + String(agent.status).toLowerCase();
+      status.textContent = agent.status;
+      heading.append(title, status);
+      const detail = document.createElement("small");
+      detail.textContent = (agent.description || "No description") + " · " + agent._count?.credentials + " credential(s) · " + agent._count?.paymentIntents + " payment request(s)";
+      card.append(heading, detail);
+      const actions = document.createElement("div");
+      actions.className = "credentials-grid";
+      const action = (label: string, run: () => Promise<void>, enabled: boolean) => {
+        const button = document.createElement("button");
+        button.className = "btn secondary";
+        button.textContent = label;
+        button.disabled = !enabled;
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try { await run(); await loadAgents(); }
+          catch (error) { agentStatusBox.textContent = error instanceof Error ? error.message : "Agent action failed."; button.disabled = false; }
+        });
+        actions.append(button);
+      };
+      action("Activate", async () => { await apiCall("/agents/" + encodeURIComponent(agent.id) + "/status", "PATCH", { status: "ACTIVE" }); }, canAdmin && agent.status === "PAUSED");
+      action("Pause", async () => { await apiCall("/agents/" + encodeURIComponent(agent.id) + "/status", "PATCH", { status: "PAUSED" }); if (selectedRuntimeAgentId === agent.id) { runtimeAgentToken = null; selectedRuntimeAgentId = null; agentRequestButton.disabled = true; } }, canAdmin && agent.status === "ACTIVE");
+      action("Revoke agent", async () => { if (!window.confirm("Permanently revoke this agent? This cannot be undone.")) return; await apiCall("/agents/" + encodeURIComponent(agent.id) + "/status", "PATCH", { status: "REVOKED" }); if (selectedRuntimeAgentId === agent.id) { runtimeAgentToken = null; selectedRuntimeAgentId = null; agentRequestButton.disabled = true; } }, canAdmin && agent.status !== "REVOKED");
+      action("Issue runtime credential", async () => {
+        const issued = await apiCall("/agents/" + encodeURIComponent(agent.id) + "/credentials", "POST", { label: "AION X browser demo", expiresInDays: 1 });
+        if (typeof issued.token !== "string") throw new Error("Credential issued but token was not returned.");
+        runtimeAgentToken = issued.token;
+        selectedRuntimeAgentId = agent.id;
+        agentRequestButton.disabled = false;
+        agentRuntimeStatus.textContent = "Credential issued for " + agent.name + ". Token is held in memory for this page only; copy it now if you need an external runtime. It cannot be recovered.";
+        const tokenBox = document.createElement("input");
+        tokenBox.type = "text";
+        tokenBox.readOnly = true;
+        tokenBox.value = issued.token;
+        tokenBox.setAttribute("aria-label", "New agent credential shown once");
+        tokenBox.addEventListener("focus", () => tokenBox.select());
+        agentRuntimeStatus.append(document.createElement("br"), tokenBox);
+        agentStatusBox.textContent = "Credential created. The token is shown once and is never stored by AION X in plaintext.";
+      }, canAdmin && agent.status === "ACTIVE");
+      action("Select for runtime", async () => {
+        const credentials = await apiCall("/agents/" + encodeURIComponent(agent.id) + "/credentials");
+        const active = Array.isArray(credentials) ? credentials.find((item: any) => !item.revokedAt && new Date(item.expiresAt).getTime() > Date.now()) : null;
+        if (!active) throw new Error("No active credential metadata found. Issue a new credential; existing token values cannot be recovered.");
+        if (selectedRuntimeAgentId !== agent.id || !runtimeAgentToken) throw new Error("The credential secret is only available immediately after issuance. Issue a new credential to use it in this browser session.");
+      }, agent.status === "ACTIVE");
+      card.append(actions);
+      agentsListBox.append(card);
+    }
+  } catch (error) {
+    agentsListBox.textContent = error instanceof Error ? error.message : "Could not load agents.";
+  }
+}
+
+createAgentButton.addEventListener("click", async () => {
+  createAgentButton.disabled = true;
+  try {
+    const name = el<HTMLInputElement>("newAgentName").value.trim();
+    const description = el<HTMLInputElement>("newAgentDescription").value.trim();
+    await apiCall("/agents", "POST", { name, ...(description ? { description } : {}) });
+    el<HTMLInputElement>("newAgentName").value = "";
+    el<HTMLInputElement>("newAgentDescription").value = "";
+    agentStatusBox.textContent = "Agent created in PAUSED state. Activate it before issuing a runtime credential.";
+    await loadAgents();
+  } catch (error) {
+    agentStatusBox.textContent = error instanceof Error ? error.message : "Agent creation failed.";
+  } finally {
+    createAgentButton.disabled = !apiToken || !apiOrganizations.some((org) => org.id === organizationSelect.value && ["OWNER", "ADMIN"].includes(org.role));
+  }
+});
+
+agentRequestButton.addEventListener("click", async () => {
+  if (!runtimeAgentToken || !selectedRuntimeAgentId || !apiToken) return;
+  agentRequestButton.disabled = true;
+  try {
+    const { amount } = validateIntent(el<HTMLInputElement>("destination").value.trim(), el<HTMLInputElement>("amount").value.trim());
+    const destination = el<HTMLInputElement>("destination").value.trim();
+    const response = await fetch(apiBaseUrl() + "/agent-runtime/agents/" + encodeURIComponent(selectedRuntimeAgentId) + "/payment-intents", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + runtimeAgentToken,
+        "X-Organization-Id": organizationSelect.value,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ assetCode: "XLM", amount, destination, idempotencyKey: "aionx-agent-demo-" + crypto.randomUUID() }),
+    });
+    const data = await response.json().catch(() => ({})) as Record<string, any>;
+    if (!response.ok) throw new Error(typeof data.message === "string" ? data.message : "Agent runtime request failed (" + response.status + ").");
+    agentRuntimeStatus.textContent = "Agent-originated intent created · " + data.id + " · " + data.status + ". It is now visible in the human approval queue.";
+    await refreshIntents();
+  } catch (error) {
+    agentRuntimeStatus.textContent = error instanceof Error ? error.message : "Agent runtime request failed.";
+  } finally {
+    agentRequestButton.disabled = !runtimeAgentToken || !selectedRuntimeAgentId;
+  }
+});
+
 async function loadPolicy(): Promise<void> {
   if (!apiToken) return;
   try {
@@ -577,7 +718,11 @@ organizationSelect.addEventListener("change", async () => {
   executeButton.disabled = true;
   linkWalletButton.disabled = !apiToken || !wallet;
   savePolicyButton.disabled = !apiOrganizations.some((org) => org.id === organizationSelect.value && ["OWNER", "ADMIN"].includes(org.role));
+  selectedRuntimeAgentId = null;
+  runtimeAgentToken = null;
+  agentRequestButton.disabled = true;
   await loadPolicy();
+  await loadAgents();
   paymentIntentsBox.textContent = "Refresh payment requests to load this organization's queue.";
 });
 
