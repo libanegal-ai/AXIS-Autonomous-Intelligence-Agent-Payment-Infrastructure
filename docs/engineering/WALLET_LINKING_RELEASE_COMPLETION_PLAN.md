@@ -1,20 +1,20 @@
 # AION X Wallet-Linking Release Completion Plan
 
 **Status:** Engineering work plan — not a release approval  
-**Scope:** PR #23 (SEP-53 wallet-linking API) and dependent PR #26 (WalletConnect v2 mobile demo)  
+**Scope:** PR #23 (SEP-53 wallet-linking API) and dependent PR #27 (WalletConnect v2 mobile demo)  
 **Network:** Stellar Testnet only  
 **Production data:** Must remain untouched until all release gates are approved.
 
 ## Current verified baseline
 
 - PR #23 is open and Draft. Its wallet-link service uses Stellar SDK SEP-53 `verifyMessage`, five-minute challenges, one-time challenge consumption, organization/user binding, transactional audit writes, and PostgreSQL-backed rate limiting.
-- PR #26 is the refreshed mobile candidate. Earlier mobile PRs #24 and #25 were superseded and closed; neither is the current merge candidate. PR #26 adds WalletConnect v2, XSS-safe rendering, environment configuration and a demo-build workflow. Its source build passed, but live desktop/mobile compatibility remains unverified.
-- PR #26 currently diverges from its base branch: its head is six commits behind the latest API branch. Refresh/rebase coordination is required before merge; do not force-push or merge as part of this work.
+- PR #27 is the refreshed mobile candidate. Earlier mobile PRs #24 and #25 were superseded and closed; neither is the current merge candidate. PR #27 adds WalletConnect v2, XSS-safe rendering, environment configuration and a demo-build workflow. Its source build passed, but live desktop/mobile compatibility remains unverified.
+- PR #27 is based directly on the latest observed API head `a19fea7039c33fe4edf8b2a41101ef96b674cbb0`; GitHub reports it ahead by 7 commits and behind by 0, with no divergence. Its own demo build workflow `52119035461` completed successfully on head `92af148670d67c947792be4b74cef65cacd7d6bf`. This proves dependency installation and TypeScript/Vite production build only, not live wallet compatibility.
 - **Real endpoint-to-PostgreSQL integration is verified on code commits:** workflow `52116205381` passed on `9aa6729e5aad003cfd2def53b5dd0ff6163bf4fc`; workflow `52117957662` passed on `3c2d91c7d7856b05c1ebb1d58d923d696b80d54c`; and workflow `52118054662` passed on `5485171903a656ae9420813e6d17e0a7dbeb233f`. Each successful run completed Prisma validation, isolated PostgreSQL migrations, rate-limit SQL verification, Prisma generation, API build, unit tests and the HTTP integration suite.
 - The latest PR #23 head observed during this review is `a19fea7039c33fe4edf8b2a41101ef96b674cbb0`. Its first workflow attempt `52118238306` was cancelled during container initialization before checkout; the job was rerun and completed successfully in the same run. All steps passed, including the PostgreSQL HTTP integration suite. This validates the latest observed PR #23 head.
 - The integration suite covers persisted challenge creation, real SEP-53 proof verification, wrong-key rejection, replay/concurrent verification, expiry, cross-organization access, PostgreSQL rate limiting, audit rollback on challenge creation/verification/revocation, and audit-chain integrity under concurrent events. Some negative-input and full concurrency edge cases in WP1/WP2 remain to be added; do not overstate the suite as covering every listed acceptance case.
-- The mobile demo build workflow `52116785126` passed for source commit `7dcfb58fd32dca8b26006c7b9545f6afe7b0fd44`. This confirms TypeScript/Vite compilation and bundling only, not live wallet sessions.
-- The demo-build workflow branch filters were corrected to include the actual API and refreshed mobile branch names. Confirm a new workflow run on the updated branch before relying on this correction.
+- The refreshed PR #27 demo build workflow `52119035461` passed on head `92af148670d67c947792be4b74cef65cacd7d6bf` (27 December 2026). Dependency installation and TypeScript/Vite production build passed; live wallet sessions remain unverified.
+- The PR #27 branch-specific demo-build workflow has now run successfully on the refreshed branch.
 - Render reports the existing demo deployment for commit `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` as `live` at https://aion-x-demo.onrender.com. This deployment predates the latest API/mobile work and is not proof of current end-to-end compatibility.
 - No production database migration is authorized by this plan.
 
@@ -84,7 +84,7 @@ All findings must be triaged; critical/high findings must be fixed and retested 
 1. Keep PR #23 Draft until WP1 and WP2 acceptance criteria are complete and independently reviewed.
 2. Review PR #23 migration/schema/code diff; ensure migration files are not duplicated or applied twice.
 3. Merge PR #23 only after CI and independent review gates are satisfied.
-4. Refresh PR #26 against the latest API branch; resolve divergence and verify its demo build again.
+4. Keep PR #27 based on the latest API branch; retain its passing build and complete code review and live-device tests before any merge.
 5. Complete WP3 live compatibility tests before promoting the demo beyond Testnet.
 6. Merge PR #26 only after desktop/mobile matrix and security review pass.
 7. Keep Render demo on Testnet. Do not run production migrations or enable payment execution as part of wallet-link completion.
@@ -102,11 +102,11 @@ All findings must be triaged; critical/high findings must be fixed and retested 
 - [ ] Wrong-network and cancelled-session test record
 - [ ] Independent security review and remediation record
 - [ ] PR #23 merge commit and post-merge CI
-- [x] PR #26 demo TypeScript/Vite build — workflow `52116785126` passed for source commit `7dcfb58fd32dca8b26006c7b9545f6afe7b0fd44`
-- [ ] Refresh PR #26 onto latest API branch and confirm clean comparison
-- [ ] PR #26 live device matrix and merge commit
+- [x] PR #27 demo TypeScript/Vite build — workflow `52119035461` passed on head `92af148670d67c947792be4b74cef65cacd7d6bf`
+- [ ] PR #27 clean base comparison — ahead 7, behind 0; build workflow passed
+- [ ] PR #27 live device matrix and merge commit
 - [x] Render deployment commit SHA verified: `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` is reported live
-- [ ] Render deployment reviewed against the final approved PR #23 + refreshed PR #26 code state
+- [ ] Render deployment reviewed against the final approved PR #23 + refreshed PR #27 code state
 
 ## Explicit non-goals
 
