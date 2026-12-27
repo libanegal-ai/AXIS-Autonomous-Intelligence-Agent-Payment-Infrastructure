@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { ForbiddenException } from "@nestjs/common";
 import { Keypair } from "@stellar/stellar-sdk";
+import { randomUUID } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../identity/audit.service";
 import { PaymentsService } from "./payments.service";
@@ -14,7 +15,7 @@ test("payment policy, idempotency, human approvals and Horizon reconciliation", 
   await prisma.$connect();
   const audit = new AuditService(prisma);
   const payments = new PaymentsService(prisma, audit);
-  const suffix = crypto.randomUUID();
+  const suffix = randomUUID();
   const organization = await prisma.organization.create({
     data: { name: "AION X payment integration test", slug: "aionx-pay-" + suffix },
   });
