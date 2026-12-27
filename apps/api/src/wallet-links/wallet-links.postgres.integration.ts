@@ -40,9 +40,15 @@ async function fixture(): Promise<Fixture> {
 }
 
 function api(f: Fixture) {
-  return request(app!.getHttpServer())
+  const server = app!.getHttpServer();
+  const authorize = (testRequest: any) => testRequest
     .set("Authorization", "Bearer " + f.token)
     .set("X-Organization-Id", f.organizationId);
+  return {
+    post: (path: string) => authorize(request(server).post(path)),
+    get: (path: string) => authorize(request(server).get(path)),
+    delete: (path: string) => authorize(request(server).delete(path)),
+  };
 }
 
 async function issueChallenge(f: Fixture, pair = Keypair.random()) {
