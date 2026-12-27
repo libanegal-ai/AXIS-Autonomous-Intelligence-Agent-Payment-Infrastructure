@@ -6,7 +6,7 @@
 
 ## Reported transfer activity
 
-The project owner confirms **three separate successful Testnet transfers**. The three records below are included as operational evidence. These transfers should not be represented as proof that the complete AION X governed-payment workflow was used unless linked intent, policy, approval, signing, reservation and reconciliation records are also retained.
+The project owner confirms **three separate successful Testnet transfers: 1 XLM, 10 XLM and 10 XLM**. The three records below are included as operational evidence. These transfers should not be represented as proof that the complete AION X governed-payment workflow was used unless linked intent, policy, approval, signing, reservation and reconciliation records are also retained.
 
 ## Transfer 1
 
@@ -43,7 +43,7 @@ The project owner confirms **three separate successful Testnet transfers**. The 
 | Field | Value |
 |---|---|
 | Transaction hash | `cc25fab77b95e2225818a2467dc569c79b9e2499a7ba6daea728bce97da322b2` |
-| Amount | Not supplied |
+| Amount | 10 XLM (confirmed by project owner) |
 | Status | Successful (as shown in supplied Stellar Expert record) |
 | Ledger | 6475293 |
 | Processed | 2026-12-27 19:35:25 UTC |
@@ -59,15 +59,14 @@ The project owner confirms **three separate successful Testnet transfers**. The 
 ## Evidence summary
 
 - Number of distinct successful transfers reported: **3**
-- Known transfer amounts: **1 XLM + 10 XLM**
-- Third transfer amount: **not supplied**
-- Known subtotal: **11 XLM**, excluding the third transfer
-- Known fees for these three records: **0.00003 XLM total**
+- Transfer amounts: **1 XLM + 10 XLM + 10 XLM**
+- Total transferred: **21 XLM**
+- Fees recorded for these three transactions: **0.00003 XLM total**
 
 ## Evidence limitations
 
 - The project owner reports all three transfers as successful; the records above preserve the supplied transaction identifiers and details.
-- The third transfer's amount and destination were not included in the supplied record and are therefore not inferred.
+- The amount for Transfer 3 (10 XLM) is confirmed by the project owner; the destination was not included in the supplied record and is therefore not inferred.
 - These are Stellar Testnet transfer records. They do **not**, by themselves, prove that the transfers were initiated through AION X's governed payment flow.
 - This evidence does not establish completion of policy validation, two distinct human approvals, AION X pre-broadcast hash reservation, wallet-signature integrity checks, API reconciliation, or end-to-end Horizon receipt verification.
 - No production payment, mainnet transfer, certification, or independent security review is claimed.
