@@ -67,10 +67,11 @@ const statusLabel: Record<ModuleStatus, string> = {
   PLANNED: "Planned — not yet built",
 };
 
+const htmlEscapeMap: Record<string, string> = {
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+};
 const escapeHtml = (value: string): string =>
-  value.replace(/[&<>"']/gu, (char) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[char] ?? char);
+  value.replace(/[&<>"']/gu, (char) => htmlEscapeMap[char] ?? char);
 
 export const moduleDashboardMarkup = `
   <section class="module-directory" aria-labelledby="moduleDirectoryTitle">
