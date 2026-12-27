@@ -89,6 +89,12 @@ All findings must be triaged; critical/high findings must be fixed and retested 
 6. Merge PR #26 only after desktop/mobile matrix and security review pass.
 7. Keep Render demo on Testnet. Do not run production migrations or enable payment execution as part of wallet-link completion.
 
+### WP7 — Reproducible demo dependencies (open)
+
+- `apps/demo/package.json` adds Wallets Kit with a semver range (`^2.8.0`), but the branch has no `apps/demo/package-lock.json` or npm shrinkwrap file.
+- The current workflow uses `npm install`, so dependency resolution is not pinned to a committed lockfile. The passing build proves the resolved dependency set at that run only.
+- Before merge, generate and commit the lockfile using the intended Node/npm version, then change CI to `npm ci` and rerun the demo build. Do not fabricate a lockfile or treat this as completed without an actual generated lockfile and passing clean-install CI.
+
 ## Evidence checklist
 
 - [x] PostgreSQL endpoint integration CI runs — `52116205381`, `52117957662`, `52118054662` on their recorded code commits
@@ -97,6 +103,7 @@ All findings must be triaged; critical/high findings must be fixed and retested 
 - [x] Shared PostgreSQL rate-limit integration test output — included in passing HTTP integration suite
 - [x] Fresh successful CI run on current PR #23 head `a19fea7039c33fe4edf8b2a41101ef96b674cbb0` — workflow `52118238306` completed successfully after rerun
 - [ ] Remaining WP1 negative-input and ownership edge-case matrix
+- [ ] Commit `apps/demo/package-lock.json` and use `npm ci` for deterministic demo dependency installation
 - [ ] iPhone Safari / Varial Mobile test record
 - [ ] Desktop Varial extension test record
 - [ ] Wrong-network and cancelled-session test record
