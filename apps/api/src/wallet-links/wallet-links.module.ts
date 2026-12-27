@@ -9,6 +9,6 @@ import { WalletLinksService } from "./wallet-links.service";
 @Module({
   imports: [PrismaModule, AuthModule],
   controllers: [WalletLinksController],
-  providers: [WalletLinksService, AuditService, OrganizationAccessGuard],
+  providers: [WalletLinksService, AuditService],
 })
 export class WalletLinksModule {}
