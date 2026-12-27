@@ -384,7 +384,6 @@ executeButton.addEventListener("click", async () => {
   executeButton.disabled = true;
   resultBox.classList.add("hidden");
   let currentStep = 1;
-  let apiAuthorizationId: string | null = null;
   try {
     const destination = el<HTMLInputElement>("destination").value.trim();
     const amountText = el<HTMLInputElement>("amount").value.trim();
