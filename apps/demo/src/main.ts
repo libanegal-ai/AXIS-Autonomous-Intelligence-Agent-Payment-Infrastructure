@@ -67,7 +67,7 @@ app.innerHTML = `
     <section class="workspace">
       <div class="panel request-panel">
         <div class="panel-head"><div><div class="eyebrow">PAYMENT INTENT</div><h2>Agent request</h2></div><span class="step">01</span></div>
-        <div class="agent-card"><div class="agent-icon">✳</div><div><b>Procurement Agent</b><small>Agent ID · AION-DEMO-001</small></div><span class="live-dot">DEMO</span></div>
+        <div class="agent-card"><div class="agent-icon">✳</div><div><b>Operator-triggered payment</b><small>Human-submitted · agent attribution not yet enabled</small></div><span class="live-dot">DEMO</span></div>
         <div class="backend-box">
           <div class="policy-title"><span>AION X ACCOUNT & WALLET LINK</span><span class="policy-state">WALLET IDENTITY API</span></div>
           <label for="apiBase">API base URL</label>
