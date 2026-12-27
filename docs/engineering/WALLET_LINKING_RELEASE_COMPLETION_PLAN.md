@@ -270,3 +270,19 @@ Dependency mitigation experiment:
 - Added a temporary candidate npm override `axios: ^1.22.0` in `apps/api/package.json` to retain Stellar SDK 17.5.0 while addressing the Axios advisories. This is a candidate mitigation only; compatibility and the new audit count must be validated by CI before acceptance.
 - Current package/override head is `778278f6022e593ab73b5c4792a4f40ec9360c51`. Identity run `52122888217` and PostgreSQL run `52122888144` are queued; results pending.
 - Do not accept a dependency remediation until the SDK build/tests pass and audit output confirms the relevant advisory is removed. Prisma transitive findings remain open pending a compatible update strategy.
+
+
+### WP16 — Axios override validation result (27 December 2026)
+
+- Candidate override `axios: ^1.22.0` resolved `@stellar/stellar-sdk@17.5.0` to `axios@1.23.0`; the SDK was not downgraded.
+- Identity workflow `52122888217` completed SUCCESS on package commit `778278f6022e593ab73b5c4792a4f40ec9360c51`: audit reporting, Prisma Client generation, API type-check and all 35 identity unit tests passed.
+- PostgreSQL workflow `52122888144` completed SUCCESS on the same package commit: migration, schema validation, API build, all 35 unit tests and all 11 HTTP integration tests passed against isolated PostgreSQL.
+- Audit count decreased from 6 high / 0 critical to 4 high / 0 critical. Both Axios advisories were removed without downgrading Stellar SDK 17.5.0.
+- Remaining 4 high findings are in Prisma's config toolchain: `deepmerge-ts@7.1.5` (GHSA-ggr8-5vv4-36mx) and `effect@3.21.0` (GHSA-7589-6fvf-x4pw), with parent findings reported against `@prisma/config@6.19.3` and `prisma@6.19.3`.
+- The dry-run plan reports these remaining findings can be addressed by non-force `npm audit fix`; however, exact updated versions and compatibility are not yet validated. No forced upgrade or Prisma major-version upgrade has been applied.
+- Current PR head after this documentation update is later than the tested package commit; the above successful workflows validate the exact package/code commit `778278f...`.
+
+Open dependency gates:
+- Determine and test a compatible semver-safe Prisma toolchain update for the remaining 4 high findings.
+- Generate and commit a real API package lockfile using the intended Node/npm toolchain; change CI to `npm ci` and validate a clean install.
+- Independent security review remains mandatory.
