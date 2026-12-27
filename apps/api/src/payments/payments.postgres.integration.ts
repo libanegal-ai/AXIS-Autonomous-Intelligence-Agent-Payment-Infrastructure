@@ -76,6 +76,18 @@ test("payment policy, idempotency, human approvals and Horizon reconciliation", 
       transactionHash, sourceAddress: sourceWallet,
     });
     assert.equal(submission.status, "RECORDED");
+    const replayedSubmission = await payments.recordSubmission({
+      organizationId: organization.id, userId: users[1]!.id, intentId: first.id,
+      transactionHash, sourceAddress: sourceWallet,
+    });
+    assert.equal(replayedSubmission.id, submission.id);
+    await assert.rejects(
+      payments.recordSubmission({
+        organizationId: organization.id, userId: users[1]!.id, intentId: first.id,
+        transactionHash: "b".repeat(64), sourceAddress: sourceWallet,
+      }),
+      (error: unknown) => error instanceof Error && error.message.includes("already recorded"),
+    );
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       const url = String(input);
       const payload = url.endsWith("/operations?limit=200&order=asc")
