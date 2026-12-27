@@ -108,3 +108,9 @@ jobs:
         env:
           DATABASE_URL: postgresql://aion_test:aion_test_password@localhost:5432/aion_test?schema=public
         run: npm run test:identity
+
+      - name: Run wallet-link HTTP integration tests against PostgreSQL
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgresql://aion_test:aion_test_password@localhost:5432/aion_test?schema=public
+        run: npm run test:wallet-links:integration
