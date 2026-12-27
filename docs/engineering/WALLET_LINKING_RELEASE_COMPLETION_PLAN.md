@@ -8,13 +8,14 @@
 ## Current verified baseline
 
 - PR #23 is open and Draft. Its wallet-link service uses Stellar SDK SEP-53 `verifyMessage`, five-minute challenges, one-time challenge consumption, organization/user binding, transactional audit writes, and PostgreSQL-backed rate limiting.
-- PR #24 is open and depends on PR #23. Its demo build previously passed, but live WalletConnect desktop/mobile compatibility has not been independently verified.
-- The migration workflow has passed against an isolated PostgreSQL 16 service. That workflow validates migrations and SQL behavior; its current API unit/route tests mock the service/Prisma layer and are **not** endpoint-to-PostgreSQL integration coverage.
+- PR #24 is open and depends on PR #23. Render reports the demo deployment for commit `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` as `live` at https://aion-x-demo.onrender.com. A live static deployment is not proof of successful wallet sessions; desktop/mobile compatibility remains unverified.
+- **Real endpoint-to-PostgreSQL integration is now verified:** GitHub Actions run `52116205381` completed successfully on code commit `9aa6729e5aad003cfd2def53b5dd0ff6163bf4fc` using an isolated PostgreSQL service. Prisma validation, migrations, rate-limit SQL, Prisma Client generation, API build, identity/wallet-link tests and the HTTP integration suite all passed.
+- The integration suite covers persisted challenge creation, real SEP-53 proof verification, wrong-key rejection, replay/concurrent verification, expiry, cross-organization access, PostgreSQL rate limiting, audit rollback on challenge creation/verification/revocation, and audit-chain integrity under concurrent events. Some negative-input and full concurrency edge cases in WP1/WP2 remain to be added; do not overstate the suite as covering every listed acceptance case.
 - No production database migration is authorized by this plan.
 
 ## Work packages and acceptance criteria
 
-### WP1 — Real PostgreSQL endpoint integration tests (release blocker)
+### WP1 — Real PostgreSQL endpoint integration tests (core suite passed; remaining edge cases open)
 
 Add an integration test suite that starts from a clean, disposable PostgreSQL database and exercises the NestJS HTTP routes through the real Prisma client and real database. Do not mock `WalletLinksService`, `PrismaService`, audit persistence, or rate-limit SQL in this suite.
 
@@ -33,9 +34,9 @@ Required cases:
 11. PostgreSQL rate limit is shared across independent service instances and returns HTTP 429 after the configured limit.
 12. Verify the organization/user composite foreign keys and uniqueness constraints under conflicting concurrent requests.
 
-Acceptance: test suite runs in CI using an ephemeral PostgreSQL 16 service, exits non-zero on any failed assertion, and reports the exact integration test count. The test must prove endpoint-to-database behavior, not only migration success.
+Verified evidence: workflow `52116205381` passed on 27 December 2026 against isolated PostgreSQL. The implemented HTTP suite exercises real NestJS routes and Prisma persistence, including the core challenge, signature, replay, expiry, tenant-isolation, rate-limit and audit-rollback cases. Remaining: add explicit PostgreSQL-backed tests for the other listed negative-input and ownership edge cases before calling the full WP1 matrix complete.
 
-### WP2 — Transaction and concurrency hardening (release blocker)
+### WP2 — Transaction and concurrency hardening (partially verified; remaining contention cases open)
 
 - Exercise Prisma serializable-transaction contention and bounded retry behavior. If retry is not implemented, document the observed safe failure response and prove no partial challenge/wallet/audit state remains.
 - Verify that simultaneous challenge verification consumes the challenge once only.
@@ -43,7 +44,7 @@ Acceptance: test suite runs in CI using an ephemeral PostgreSQL 16 service, exit
 - Verify rate-limit window rollover, cleanup behavior, and concurrent upsert correctness.
 - Confirm database indexes and constraints match the Prisma schema and migrations.
 
-### WP3 — WalletConnect compatibility matrix (release blocker)
+### WP3 — WalletConnect compatibility matrix (release blocker; no live device evidence yet)
 
 Run and record real user-approved tests using test wallets only:
 
@@ -67,7 +68,7 @@ For each successful case record browser/device/app versions, chain identifier (`
 - Confirm public address and verification state are displayed only for the authenticated organization member.
 - Add tests for malformed/non-canonical base64 and hex signatures, invalid lengths, expired challenges and wrong-wallet signatures.
 
-### WP5 — Independent security review (release blocker)
+### WP5 — Independent security review (release blocker; not yet performed)
 
 Review authentication and organization scoping, session handling, CSRF/CORS, rate limiting, challenge replay, signature verification, audit atomicity, SQL injection resistance, dependency vulnerabilities, XSS, WalletConnect deep links, logging/PII, secrets handling, and transaction authorization boundaries.
 
@@ -85,17 +86,19 @@ All findings must be triaged; critical/high findings must be fixed and retested 
 
 ## Evidence checklist
 
-- [ ] PostgreSQL endpoint integration CI run URL and passing job
-- [ ] Concurrent challenge-consumption test output
-- [ ] Audit rollback and audit-chain concurrency test output
-- [ ] Shared rate-limit integration test output
+- [x] PostgreSQL endpoint integration CI run URL and passing job — run `52116205381`, commit `9aa6729e5aad003cfd2def53b5dd0ff6163bf4fc`
+- [x] Concurrent challenge-consumption test output — included in passing HTTP integration suite
+- [x] Audit rollback and audit-chain concurrency test output — included in passing HTTP integration suite
+- [x] Shared PostgreSQL rate-limit integration test output — included in passing HTTP integration suite
+- [ ] Remaining WP1 negative-input and ownership edge-case matrix
 - [ ] iPhone Safari / Varial Mobile test record
 - [ ] Desktop Varial extension test record
 - [ ] Wrong-network and cancelled-session test record
 - [ ] Independent security review and remediation record
 - [ ] PR #23 merge commit and post-merge CI
 - [ ] PR #24 refreshed base, passing build and merge commit
-- [ ] Render deployment commit SHA verified against approved PR #24 head
+- [x] Render deployment commit SHA verified: `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` is reported live
+- [ ] Render deployment reviewed against the final approved PR #23 + refreshed PR #24 code state
 
 ## Explicit non-goals
 
