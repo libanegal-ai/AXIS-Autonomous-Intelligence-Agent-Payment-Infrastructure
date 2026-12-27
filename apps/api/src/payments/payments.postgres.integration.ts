@@ -36,9 +36,13 @@ test("payment policy, idempotency, human approvals and Horizon reconciliation", 
     });
     const request = {
       organizationId: organization.id, userId: users[0]!.id, assetCode: "XLM",
-      amount: "2.000000000000000001", destination, idempotencyKey: "payment-test-" + suffix,
+      amount: "2.0000001", destination, idempotencyKey: "payment-test-" + suffix,
     };
     const first = await payments.createIntent(request);
+    await assert.rejects(
+      payments.createIntent({ ...request, idempotencyKey: "payment-precision-" + suffix, amount: "1.00000001" }),
+      (error: unknown) => error instanceof Error && error.message.includes("7 fractional digits"),
+    );
     const replay = await payments.createIntent(request);
     assert.equal(first.id, replay.id);
     await assert.rejects(
