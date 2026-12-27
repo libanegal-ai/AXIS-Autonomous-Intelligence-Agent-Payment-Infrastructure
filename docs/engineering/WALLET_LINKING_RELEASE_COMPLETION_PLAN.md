@@ -324,3 +324,12 @@ The refreshed branch compared to current API base: ahead 5, behind 0, no diverge
 - Demo workflow `52123576028` was queued on commit `0395e932d7418406c9120506df91e22ef015aa37`; result pending.
 - PR #27 remains open Draft but its description now marks it superseded; do not merge PR #27.
 - Demo package lockfile remains absent. Live desktop/mobile wallet testing and independent security review remain open.
+
+
+### WP18 demo build result — 27 December 2026
+
+- PR #28 demo workflow `52123576028` completed SUCCESS on `0395e932d7418406c9120506df91e22ef015aa37`.
+- Dependency installation and TypeScript/Vite production build passed.
+- PR #28 remains Draft, open, unmerged and currently mergeable according to GitHub metadata.
+- This is a compile/build result only. No live desktop/mobile wallet session, message signing, transaction signing or WalletConnect return-to-app test is claimed.
+- Demo lockfile remains absent; `npm ci` reproducibility remains open.
