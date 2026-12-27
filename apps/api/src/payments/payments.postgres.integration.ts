@@ -1,0 +1,104 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { ForbiddenException } from "@nestjs/common";
+import { Keypair } from "@stellar/stellar-sdk";
+import { PrismaService } from "../prisma/prisma.service";
+import { AuditService } from "../identity/audit.service";
+import { PaymentsService } from "./payments.service";
+
+test("payment policy, idempotency, human approvals and Horizon reconciliation", async () => {
+  if (!process.env.DATABASE_URL) {
+    throw new Error("DATABASE_URL is required for payment PostgreSQL integration tests.");
+  }
+  const prisma = new PrismaService();
+  await prisma.$connect();
+  const audit = new AuditService(prisma);
+  const payments = new PaymentsService(prisma, audit);
+  const suffix = crypto.randomUUID();
+  const organization = await prisma.organization.create({
+    data: { name: "AION X payment integration test", slug: "aionx-pay-" + suffix },
+  });
+  const users = await Promise.all([0, 1, 2].map((index) => prisma.user.create({
+    data: { email: "aionx-pay-" + index + "-" + suffix + "@example.invalid", passwordHash: "test-only", status: "ACTIVE" },
+  })));
+  await prisma.membership.createMany({
+    data: users.map((user) => ({ organizationId: organization.id, userId: user.id, role: "OPERATOR" })),
+  });
+  const sourceWallet = Keypair.random().publicKey();
+  const destination = Keypair.random().publicKey();
+  const transactionHash = "a".repeat(64);
+  const originalFetch = globalThis.fetch;
+  try {
+    await payments.upsertPolicy({
+      organizationId: organization.id, userId: users[0]!.id, assetCode: "XLM",
+      maxPerTransaction: "5", maxDailyTotal: "6", approvalCount: 2, enabled: true,
+    });
+    const request = {
+      organizationId: organization.id, userId: users[0]!.id, assetCode: "XLM",
+      amount: "2.000000000000000001", destination, idempotencyKey: "payment-test-" + suffix,
+    };
+    const first = await payments.createIntent(request);
+    const replay = await payments.createIntent(request);
+    assert.equal(first.id, replay.id);
+    await assert.rejects(
+      payments.createIntent({ ...request, amount: "3" }),
+      (error: unknown) => error instanceof Error && error.message.includes("different payment payload"),
+    );
+    await assert.rejects(
+      payments.createIntent({ ...request, idempotencyKey: "payment-cap-" + suffix, amount: "5" }),
+      (error: unknown) => error instanceof ForbiddenException,
+    );
+    await assert.rejects(
+      payments.approve({ organizationId: organization.id, userId: users[0]!.id, intentId: first.id, decision: "APPROVE" }),
+      (error: unknown) => error instanceof ForbiddenException,
+    );
+    const approval1 = await payments.approve({
+      organizationId: organization.id, userId: users[1]!.id, intentId: first.id, decision: "APPROVE",
+    });
+    assert.equal(approval1.status, "PENDING_APPROVAL");
+    const approval2 = await payments.approve({
+      organizationId: organization.id, userId: users[2]!.id, intentId: first.id, decision: "APPROVE",
+    });
+    assert.equal(approval2.status, "APPROVED");
+    await prisma.connectedWallet.create({
+      data: {
+        organizationId: organization.id, userId: users[1]!.id, network: "stellar-testnet",
+        publicAddress: sourceWallet, status: "VERIFIED", verifiedAt: new Date(),
+      },
+    });
+    const submission = await payments.recordSubmission({
+      organizationId: organization.id, userId: users[1]!.id, intentId: first.id,
+      transactionHash, sourceAddress: sourceWallet,
+    });
+    assert.equal(submission.status, "RECORDED");
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      const payload = url.endsWith("/operations?limit=200&order=asc")
+        ? { _embedded: { records: [{
+            type: "payment", source_account: sourceWallet, to: destination,
+            amount: "2.000000000000000001", asset_type: "native",
+          }] } }
+        : { successful: true, source_account: sourceWallet, memo_type: "none" };
+      return new Response(JSON.stringify(payload), { status: 200, headers: { "content-type": "application/json" } });
+    }) as typeof fetch;
+    const reconciled = await payments.reconcile({ organizationId: organization.id, userId: users[1]!.id, intentId: first.id });
+    assert.equal(reconciled.status, "CONFIRMED");
+    const replayedReconciliation = await payments.reconcile({ organizationId: organization.id, userId: users[1]!.id, intentId: first.id });
+    assert.equal(replayedReconciliation.status, "CONFIRMED");
+    const auditCheck = await audit.verify(organization.id);
+    assert.equal(auditCheck.verified, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+    await prisma.paymentExecution.deleteMany({ where: { intent: { organizationId: organization.id } } });
+    await prisma.paymentApproval.deleteMany({ where: { intent: { organizationId: organization.id } } });
+    await prisma.paymentIntent.deleteMany({ where: { organizationId: organization.id } });
+    await prisma.paymentPolicy.deleteMany({ where: { organizationId: organization.id } });
+    await prisma.connectedWallet.deleteMany({ where: { organizationId: organization.id } });
+    await prisma.auditEvent.deleteMany({ where: { organizationId: organization.id } });
+    await prisma.auditChainHead.deleteMany({ where: { organizationId: organization.id } });
+    await prisma.membership.deleteMany({ where: { organizationId: organization.id } });
+    await prisma.user.deleteMany({ where: { id: { in: users.map((user) => user.id) } } });
+    await prisma.organization.delete({ where: { id: organization.id } });
+    await prisma.$disconnect();
+  }
+});
