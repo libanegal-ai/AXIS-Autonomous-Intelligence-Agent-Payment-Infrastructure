@@ -118,3 +118,15 @@ All findings must be triaged; critical/high findings must be fixed and retested 
 ## Explicit non-goals
 
 This work does not authorize XLM transfers, agent-controlled spending, custody, mainnet use, USDC support, Soroban deployment, or production database migration. Wallet connection and wallet identity verification are not payment authorization.
+
+
+### WP8 — Wallet session and identity lifecycle review (open)
+
+Static review of the current demo source identified additional live-test and hardening cases that must be recorded before merge:
+
+- The UI stores the connected wallet address/provider in module state. No explicit WalletConnect disconnect, session-expiry, account-change or network-change handler is currently visible in the demo source. Test these transitions and ensure a stale address cannot remain enabled for linking or payment after the wallet session changes.
+- The SEP-53 message-link path currently requires `signerAddress === wallet.address`. Confirm that the selected WalletConnect wallet returns this field for `signMessage`; if the SDK/wallet omits it, use a documented cryptographic verification path or a safe SDK-supported identity field. Do not weaken message-signature verification by simply making it optional without an independent proof.
+- Test rejected/cancelled WalletConnect modal, wallet app unavailable, browser return-to-app, session restoration, account switch during a pending signature, and Testnet-to-other-network switch.
+- The transaction path independently parses and checks the signed XDR and reads the Horizon transaction/operation back. Live device tests must still prove the actual wallet's returned XDR matches the expected envelope and signer.
+
+These are open acceptance tests, not claims of observed defects in a live wallet session.
