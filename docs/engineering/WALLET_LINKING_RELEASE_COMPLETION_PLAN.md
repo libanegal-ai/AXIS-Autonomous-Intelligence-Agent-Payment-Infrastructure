@@ -142,3 +142,22 @@ Static review of the current demo source identified two additional control requi
 2. **Authorization freshness:** the browser requests API payment authorization before the wallet prompt, then submits the wallet-signed XDR and reconciles with `verify-testnet` after Horizon confirmation. The reviewed flow does not visibly revalidate that the authorization remains active and unexpired immediately before submission. For any production or real-value path, require a backend-controlled, single-use execution authorization bound to the exact transaction intent and source address, with expiry and atomic state transition before broadcast (or a documented equivalent coordinator flow). If current authorization cannot be established, do not broadcast. A post-broadcast reconciliation failure must never be presented as proof that the payment was blocked or rolled back. Keep the current demo Testnet-only and human-wallet-approved.
 
 Acceptance evidence: tests for disconnect/account/network changes during each pending step; tests for expired, revoked, consumed and mismatched authorizations; proof that no transaction is broadcast when the final authorization check fails; and independent security review of the complete sequence.
+
+
+### WP10 — API capability and demo integration scope alignment (open; code/docs correction committed)
+
+Repository-tree and module review on PR #27 head `34cc4a9019a094202c64d6c782ccbf6f6819ecef` found that the API application currently imports Prisma, Auth and WalletLinks modules only. The API source tree contains no payment-authorization module, spending-policy controller/service, approval workflow, isolated signing coordinator, or `verify-testnet` reconciliation route. The prior demo source attempted to call payment-authorization and reconciliation routes that are not implemented in this branch; the prior README overstated backend policy capabilities.
+
+Correction committed on the PR #27 branch:
+- Demo payment flow now uses explicitly local browser-only Testnet demo constraints and no longer calls missing payment-authorization or reconciliation routes.
+- Optional API integration is limited to implemented account authentication, organization membership lookup, and SEP-53 wallet identity linking.
+- `apps/demo/README.md` and `apps/api/README.md` now distinguish implemented identity features from unimplemented payment controls.
+
+Required before any claim of backend-governed or agent-originated payment execution:
+1. Implement and test the payment authorization and spending-policy API, including agent/organization scope, recipient/network/asset allowlists, amount and fee limits, idempotency, expiry, revocation, approval states, and atomic single-use execution authorization.
+2. Implement a backend execution coordinator with explicit user authorization/signing boundary; never expose private keys to an AI agent or browser backend.
+3. Implement independent Testnet reconciliation and prove transaction intent matches the authorization before marking an authorization executed.
+4. Add PostgreSQL integration tests for authorization creation, approval/rejection, expiry, revocation, replay, concurrency, transaction binding, and audit rollback.
+5. Update architecture, API docs, demo, and investor/hackathon claims only after the routes exist and tests pass.
+
+This WP10 is a scope correction, not an assertion that payment authorization is already implemented. Keep the current demo Testnet-only, with human wallet signing and local browser-only payment checks.
