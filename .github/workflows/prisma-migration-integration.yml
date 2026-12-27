@@ -5,6 +5,14 @@ on:
     branches:
       - feat/aion-x-wallet-linking-data-layer
       - feat/aion-x-wallet-linking-api
+    paths:
+      - "apps/api/prisma/**"
+      - "apps/api/src/wallet-links/**"
+      - "apps/api/src/identity/**"
+      - "apps/api/package.json"
+      - "apps/api/src/wallet-links/**"
+      - "apps/api/src/identity/**"
+      - ".github/workflows/prisma-migration-integration.yml"
   pull_request:
     branches:
       - main
