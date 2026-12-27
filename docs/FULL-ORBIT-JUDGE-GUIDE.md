@@ -166,7 +166,7 @@ This is not a production custody service. Do not use real funds. Production read
 | Market fit | 25 | Defined developer, merchant, platform, and operations users with a clear governance problem | Conduct target-user interviews; document pilot demand, pricing hypothesis, and measurable use cases |
 | Code quality | 20 | TypeScript/NestJS, Prisma migrations, unit/integration workflows, explicit security boundaries | Ensure exact-head CI is green; dependency and threat-model review; independent security review; resolve stale documentation |
 
-No numerical score is claimed. Judges determine the score, and only work they can run or independently verify should be counted.
+No numerical score is claimed. Judges determine the score, and only work they can run or independently verify should be counted. The [Market Fit and Pilot Validation Plan](MARKET-FIT-AND-PILOT-PLAN.md) defines customer hypotheses and a discovery plan; it is not evidence of completed interviews, pilots, revenue, or customer commitments.
 
 ## 7. Submission checklist
 
