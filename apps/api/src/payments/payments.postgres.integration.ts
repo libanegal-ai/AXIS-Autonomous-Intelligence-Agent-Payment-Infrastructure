@@ -81,7 +81,7 @@ test("payment policy, idempotency, human approvals and Horizon reconciliation", 
       const payload = url.endsWith("/operations?limit=200&order=asc")
         ? { _embedded: { records: [{
             type: "payment", source_account: sourceWallet, to: destination,
-            amount: "2.000000000000000001", asset_type: "native",
+            amount: "2.0000001", asset_type: "native",
           }] } }
         : { successful: true, source_account: sourceWallet, memo_type: "none" };
       return new Response(JSON.stringify(payload), { status: 200, headers: { "content-type": "application/json" } });
