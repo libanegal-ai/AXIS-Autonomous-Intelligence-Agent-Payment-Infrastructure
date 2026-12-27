@@ -82,7 +82,7 @@ The payment PostgreSQL integration test covers policy enforcement, idempotent in
 
 ## 4. Published Stellar Testnet transaction evidence
 
-The consolidated register is maintained in [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md). It currently itemises **six distinct successful Testnet transaction hashes**, with a documented subtotal of **42 XLM** and recorded fees of **0.00006 XLM**. Each hash has a direct Stellar Expert or Horizon explorer link.
+The consolidated register is maintained in [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md). It currently itemises **six distinct successful Testnet transaction hashes**, with five known amounts totalling **32 XLM**, one transaction amount not supplied, and recorded fees of **0.00006 XLM**. Each hash has a direct Stellar Expert or Horizon explorer link.
 
 The project owner reports seven successful payments. The seventh hash and transaction details are not present in the evidence reviewed for this runbook and must be appended when supplied; the runbook does not invent missing evidence. The reported 73 XLM balance difference is an owner-reported aggregate, not a reconciled transaction ledger.
 
