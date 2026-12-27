@@ -76,3 +76,8 @@ Create the project ID in the WalletConnect Dashboard and allow the exact demo or
 On an iPhone, open the HTTPS demo URL in Safari (or open the URL in Varial's in-app browser), choose WalletConnect in the wallet selector, and approve the connection in Varial. The demo requests only the Stellar Testnet chain (`stellar:testnet`). For account linking, AION X issues a short-lived one-time challenge and asks the wallet to sign it using SEP-53; the API verifies the signature and signer address. For the Testnet payment demo, the same connected wallet also reviews and signs the unsigned XLM transaction through WalletConnect before AION X submits the signed envelope and independently verifies the ledger result. This account-link message signature alone does not authorize spending.
 
 The browser-extension path remains available on desktop. Mobile WalletConnect requires a configured project ID and a real Varial Mobile approval; a successful local build does not prove a live wallet session. See the [Varial mobile connection guide](https://help.varialwallet.com/article/y848tzczm2-how-do-i-connect-to-dapps) and [Stellar Wallets Kit WalletConnect docs](https://stellarwalletskit.dev/wallets/wallet-connect.html).
+
+
+## CI verification
+
+The `AION X demo build` GitHub Actions workflow installs the demo dependencies and runs the TypeScript/Vite production build for changes to this demo.
