@@ -302,3 +302,51 @@ test("login endpoint enforces account failure throttling with PostgreSQL persist
     await prisma.user.delete({ where: { id: user.id } });
   }
 });
+
+
+test("HTTP challenge endpoint rejects malformed address payloads without persistence", async () => {
+  const f = await fixture();
+  const response = await api(f).post("/v1/wallet-links/challenges")
+    .send({ publicAddress: 42, network: NETWORK });
+  assert.equal(response.status, 400, JSON.stringify(response.body));
+  assert.equal(await prisma.walletLinkChallenge.count({ where: { organizationId: f.organizationId } }), 0);
+});
+
+test("HTTP challenge endpoint rejects non-Testnet networks without persistence", async () => {
+  const f = await fixture();
+  const pair = Keypair.random();
+  const response = await api(f).post("/v1/wallet-links/challenges")
+    .send({ publicAddress: pair.publicKey(), network: "stellar:pubnet" });
+  assert.equal(response.status, 400, JSON.stringify(response.body));
+  assert.equal(await prisma.walletLinkChallenge.count({ where: { organizationId: f.organizationId } }), 0);
+});
+
+test("HTTP verification endpoint rejects malformed proof payloads", async () => {
+  const f = await fixture();
+  const response = await api(f).post("/v1/wallet-links/verify")
+    .send({ message: 7, signature: null });
+  assert.equal(response.status, 400, JSON.stringify(response.body));
+  assert.equal(await prisma.connectedWallet.count({ where: { organizationId: f.organizationId } }), 0);
+});
+
+test("HTTP verification rejects a valid signature over a forged wallet address", async () => {
+  const f = await fixture();
+  const { pair, message } = await issueChallenge(f);
+  const attacker = Keypair.random();
+  const forgedMessage = message.replace(pair.publicKey(), attacker.publicKey());
+  const response = await api(f).post("/v1/wallet-links/verify")
+    .send({ message: forgedMessage, signature: signature(attacker, forgedMessage) });
+  assert.equal(response.status, 401, JSON.stringify(response.body));
+  assert.equal(await prisma.connectedWallet.count({ where: { organizationId: f.organizationId } }), 0);
+  assert.equal((await prisma.walletLinkChallenge.findFirst({ where: { organizationId: f.organizationId } }))?.consumedAt, null);
+});
+
+test("HTTP verification rejects a challenge presented by a different authenticated user", async () => {
+  const owner = await fixture();
+  const otherUser = await fixture();
+  const { pair, message } = await issueChallenge(owner);
+  const response = await api(otherUser).post("/v1/wallet-links/verify")
+    .send({ message, signature: signature(pair, message) });
+  assert.equal(response.status, 401, JSON.stringify(response.body));
+  assert.equal(await prisma.connectedWallet.count({ where: { userId: otherUser.userId } }), 0);
+});
