@@ -44,7 +44,7 @@ Verified evidence: workflow `52116205381` passed on 27 December 2026 against iso
 - Verify rate-limit window rollover, cleanup behavior, and concurrent upsert correctness.
 - Confirm database indexes and constraints match the Prisma schema and migrations.
 
-### WP3 — WalletConnect compatibility matrix (release blocker; no live device evidence yet)
+### WP3 — WalletConnect compatibility matrix (release blocker; build passed, no live device evidence yet)
 
 Run and record real user-approved tests using test wallets only:
 
@@ -96,7 +96,8 @@ All findings must be triaged; critical/high findings must be fixed and retested 
 - [ ] Wrong-network and cancelled-session test record
 - [ ] Independent security review and remediation record
 - [ ] PR #23 merge commit and post-merge CI
-- [ ] PR #26 refreshed mobile branch build, live device matrix and merge commit
+- [x] PR #26 demo TypeScript/Vite build — workflow `52116785126` passed
+- [ ] PR #26 live device matrix and merge commit
 - [x] Render deployment commit SHA verified: `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` is reported live
 - [ ] Render deployment reviewed against the final approved PR #23 + refreshed PR #26 code state
 
