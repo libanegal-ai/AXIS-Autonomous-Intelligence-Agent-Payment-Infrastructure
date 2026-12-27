@@ -173,3 +173,11 @@ Still open:
 - Live desktop/mobile wallet compatibility, including WalletConnect mobile return-to-app.
 - Reproducible demo lockfile and clean `npm ci` build.
 - Independent security review.
+
+
+### WP13 strict-TypeScript correction — 27 December 2026
+
+- Identity workflow `52121734197` on commit `4c4927c9b80bba1169b34e957665b5548770aed3` failed at API type-check because the Nest CORS origin callback parameters were implicitly typed as `any`.
+- Corrected the callback signature explicitly in `apps/api/src/main.ts` (commit `67eeaf75832214e0bae9729c2cee4262b1d67258`).
+- New identity workflow `52121893493` was queued on that correction commit. Its result is pending; do not claim the CORS bootstrap passes until it completes.
+- The failed workflow's dependency installation reported six high-severity npm audit findings. Their dependency paths and exploitability have not yet been reviewed; record as a separate dependency-security investigation item, do not run `npm audit fix --force` or upgrade dependencies blindly.
