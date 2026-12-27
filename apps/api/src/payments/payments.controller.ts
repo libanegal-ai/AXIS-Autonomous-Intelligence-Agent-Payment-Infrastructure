@@ -36,14 +36,13 @@ export class PaymentsController {
   ) {
     if (typeof body.assetCode !== "string" || typeof body.amount !== "string" ||
         typeof body.destination !== "string" || typeof body.idempotencyKey !== "string" ||
-        (body.memo !== undefined && typeof body.memo !== "string") ||
-        (body.agentId !== undefined && typeof body.agentId !== "string")) {
+        (body.memo !== undefined && typeof body.memo !== "string")) {
       throw new BadRequestException("Invalid payment intent payload.");
     }
     return this.payments.createIntent({
       ...req.organizationContext, assetCode: body.assetCode, amount: body.amount,
       destination: body.destination, idempotencyKey: body.idempotencyKey,
-      memo: body.memo as string | undefined, agentId: body.agentId as string | undefined, ipAddress,
+      memo: body.memo as string | undefined, ipAddress,
     });
   }
 
