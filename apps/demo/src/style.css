@@ -21,3 +21,19 @@ footer{display:flex;justify-content:space-between;gap:12px;padding:20px 0 28px;b
 select{width:100%;padding:12px;background:#091522;border:1px solid #2b4054;border-radius:7px;color:#eef5ff;font:11px 'DM Mono',monospace}
 select:disabled{opacity:.45}
 @media(max-width:520px){.credentials-grid{grid-template-columns:1fr}}
+
+.agent-management{margin:18px 0;padding:15px;background:#0a1724;border:1px solid #36516a;border-radius:8px}
+.agent-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.managed-agent{padding:13px;background:#102236;border:1px solid #2a4258;border-radius:8px}
+.managed-agent-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.managed-agent b{font-size:11px}
+.managed-agent small{display:block;margin-top:7px;color:#91a6ba;font:9px 'DM Mono',monospace;line-height:1.6;overflow-wrap:anywhere}
+.agent-status{font:8px 'DM Mono',monospace;letter-spacing:.1em;padding:5px 7px;border-radius:4px;background:#26384a;color:#c2d0dc}
+.agent-status.active{background:#123c34;color:#71e2c3}
+.agent-status.paused{background:#493a20;color:#e5c27c}
+.agent-status.revoked{background:#48252d;color:#ff9da5}
+.managed-agent .credentials-grid{margin-top:10px}
+.managed-agent .btn{padding:10px 7px;font-size:9px}
+.agent-runtime{margin-top:18px;padding-top:15px;border-top:1px solid #263b4e}
+.agent-runtime input{margin-top:10px;color:#8ee8ce}
+.agent-runtime .fineprint{margin:0 0 12px}
