@@ -286,3 +286,12 @@ Open dependency gates:
 - Determine and test a compatible semver-safe Prisma toolchain update for the remaining 4 high findings.
 - Generate and commit a real API package lockfile using the intended Node/npm toolchain; change CI to `npm ci` and validate a clean install.
 - Independent security review remains mandatory.
+
+
+### WP16 semver-safe Prisma remediation experiment — 27 December 2026
+
+- Ran `npm audit fix` (without `--force`) in a disposable GitHub Actions runner after the Axios override.
+- The post-fix audit remained at 4 high / 0 critical. Resolved tree remained `prisma@6.19.3`, `@prisma/config@6.19.3`, `deepmerge-ts@7.1.5`, and `effect@3.21.0`; the non-forced operation did not remediate the Prisma advisories.
+- Identity workflow `52123126473` completed SUCCESS on experimental workflow commit `9b34821472b7cb862bbdbdb9cc06016792bbea31`; Prisma Client generation, type-check and 35 identity tests passed after the non-forced audit-fix trial.
+- The temporary experiment step has been removed from the normal identity workflow in commit `ae8bc3d320463d78ecd31329211b77f3fd02ab54`; regular CI no longer mutates dependencies using `npm audit fix`.
+- Conclusion: no semver-compatible automatic remediation was demonstrated for the remaining Prisma findings. Do not force-upgrade Prisma or override Prisma's internal dependencies without compatibility testing. A deliberate Prisma upgrade plan, lockfile and full migration/integration validation are required.
