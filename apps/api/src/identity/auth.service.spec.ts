@@ -39,7 +39,11 @@ function harness(recoveryCode: string) {
     authSession: {
       updateMany: async () => { sessionsRevoked = true; return { count: 2 }; },
     },
-    $transaction: async (operations: Promise<unknown>[]) => Promise.all(operations),
+    $transaction: async (operation: (tx: any) => Promise<unknown>) => operation({
+      mfaRecoveryCode: prisma.mfaRecoveryCode,
+      mfaCredential: prisma.mfaCredential,
+      authSession: prisma.authSession,
+    }),
   };
   const audit: any = { recordForUserOrganizations: async () => undefined };
   const service = new AuthService(prisma, audit);
