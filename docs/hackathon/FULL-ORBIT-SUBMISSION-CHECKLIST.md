@@ -12,7 +12,7 @@ The hackathon listing requires a public source repository with a clear README, a
 ## 2. Evidence currently available
 
 - Public repository: https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure
-- Browser demo code: `apps/demo`, using Stellar SDK and Varial SDK.
+- Browser demo code: `apps/demo`, using Stellar SDK and wallet SDK integrations.
 - Network in the demo: Stellar Testnet; native XLM only.
 - Demo payment flow: local demo checks, connected wallet, human wallet signature, Testnet submission and Horizon verification.
 - Wallet linking API: SEP-53 challenge/signature verification, account/organization binding, one-time challenges, audit events and database-backed rate limits are implemented on an open pull request.
@@ -21,15 +21,16 @@ The hackathon listing requires a public source repository with a clear README, a
 
 ## 3. Outstanding technical release gates
 
-Items below are tracked against the latest verified engineering state. Completed items have fresh CI evidence; remaining items still require human/device access or independent review:
+Items below are tracked against the latest verified engineering state. Completed items have CI evidence tied to the exact commits named; remaining items still require human/device access or independent review:
 
-- [x] Pass the real HTTP-to-PostgreSQL wallet-link integration suite on the code commit. Workflow `52116205381` completed successfully on commit `9aa6729e5aad003cfd2def53b5dd0ff6163bf4fc` on 27 December 2026. Prisma validation, migrations on isolated PostgreSQL, rate-limit SQL, Prisma Client generation, API build, identity/wallet-link tests and the HTTP integration suite all passed.
-- [x] Confirm challenge persistence, SEP-53 proof verification, replay/concurrency handling, expiry, organization boundary checks, rate limiting, audit rollback and audit-chain integrity in the PostgreSQL integration suite.
+- [x] Real HTTP-to-PostgreSQL wallet-link integration suite passed on commits `9aa6729e5aad003cfd2def53b5dd0ff6163bf4fc`, `3c2d91c7d7856b05c1ebb1d58d923d696b80d54c`, `5485171903a656ae9420813e6d17e0a7dbeb233f` and latest PR #23 head `a19fea7039c33fe4edf8b2a41101ef96b674cbb0` (workflow runs `52116205381`, `52117957662`, `52118054662`, `52118238306`). The latest run completed successfully after rerunning a job that had been cancelled before checkout.
+- [x] Confirm core challenge persistence, SEP-53 proof verification, replay/concurrency handling, expiry, organization boundary checks, rate limiting, audit rollback and audit-chain integrity in the PostgreSQL integration suite.
 - [ ] Complete live desktop Varial wallet signing test, with reproducible evidence.
 - [ ] Complete live iPhone/Varial Mobile WalletConnect connect, sign-message, transaction-sign and return-to-app test.
-- [x] Add service-level validation tests for unsupported network, malformed Stellar address and oversized wallet-proof payloads in commit `3c2d91c7d7856b05c1ebb1d58d923d696b80d54c`; awaiting CI result. These do not complete the remaining PostgreSQL-backed negative-input/ownership matrix.
-- [x] Created refreshed mobile PR #26 on the latest API branch, porting WalletConnect v2, XSS-safe rendering, environment example and mobile documentation. PRs #24 and #25 are superseded and closed.
-- [ ] Demo build workflow `52116785126` passed for refreshed PR #26 source commit `7dcfb58fd32dca8b26006c7b9545f6afe7b0fd44`. This proves TypeScript/Vite compilation only; no live mobile compatibility result is claimed.
+- [x] Refreshed mobile PR #26 created on the API branch with WalletConnect v2, XSS-safe rendering, environment example and mobile documentation. Earlier mobile PRs #24 and #25 were superseded and closed; PR #26 is the active candidate.
+- [x] Demo build workflow `52116785126` passed for mobile source commit `7dcfb58fd32dca8b26006c7b9545f6afe7b0fd44` (27 December 2026). TypeScript/Vite build succeeded; a non-fatal large WalletConnect bundle warning remains.
+- [ ] Refresh PR #26 against the latest API branch and rerun its build; current comparison shows the mobile branch is behind/diverged from its base.
+- [ ] Complete live desktop and iPhone/Varial Mobile WalletConnect compatibility tests, including message signing, transaction signing and return-to-app. No live mobile compatibility result is claimed.
 - [x] Verify that a public Testnet demo deployment is live: https://aion-x-demo.onrender.com, Render deployment `dep-dcognsmc6qcc7385ouu0`, commit `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` (Render status `live`, 27 December 2026).
 - [ ] Deploy the final reviewed PR #23 + refreshed PR #26 combined code state. The current live commit predates the latest API integration-test fixes and does not prove end-to-end compatibility with the updated API.
 - [ ] Perform independent security review before any production use. Keep production database untouched and do not apply migrations to it as part of hackathon testing.
