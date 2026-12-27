@@ -123,6 +123,7 @@ export class PaymentsService {
           organizationId: input.organizationId, network: NETWORK, assetCode: "XLM",
           createdAt: { gte: dayStart },
           status: { in: ["PENDING_APPROVAL", "APPROVED", "SUBMITTED", "CONFIRMED"] },
+          expiresAt: { gt: new Date() },
         },
         _sum: { amount: true },
       });
@@ -157,7 +158,15 @@ export class PaymentsService {
       const intent = await tx.paymentIntent.findFirst({ where: { id: input.intentId, organizationId: input.organizationId } });
       if (!intent) throw new NotFoundException("Payment intent not found.");
       if (intent.requestedByUserId === input.userId) throw new ForbiddenException("The requester cannot approve their own payment.");
-      if (intent.status !== "PENDING_APPROVAL" || intent.expiresAt <= new Date()) throw new ConflictException("Payment is not awaiting approval or has expired.");
+      if (intent.status === "PENDING_APPROVAL" && intent.expiresAt <= new Date()) {
+        await tx.paymentIntent.update({ where: { id: intent.id }, data: { status: "EXPIRED" } });
+        await this.audit.recordInTransaction(tx, {
+          organizationId: input.organizationId, actorUserId: input.userId,
+          action: "PAYMENT_INTENT_EXPIRED", resourceType: "PAYMENT_INTENT", resourceId: intent.id,
+        });
+        return { intentId: intent.id, status: "EXPIRED" };
+      }
+      if (intent.status !== "PENDING_APPROVAL") throw new ConflictException("Payment is not awaiting approval.");
       const member = await tx.membership.findUnique({
         where: { organizationId_userId: { organizationId: input.organizationId, userId: input.userId } },
         select: { role: true },
@@ -201,7 +210,15 @@ export class PaymentsService {
     return this.prisma.$transaction(async (tx) => {
       const intent = await tx.paymentIntent.findFirst({ where: { id: input.intentId, organizationId: input.organizationId } });
       if (!intent) throw new NotFoundException("Payment intent not found.");
-      if (intent.status !== "APPROVED" || intent.expiresAt <= new Date()) throw new ConflictException("Payment has not been approved or has expired.");
+      if (intent.status === "APPROVED" && intent.expiresAt <= new Date()) {
+        await tx.paymentIntent.update({ where: { id: intent.id }, data: { status: "EXPIRED" } });
+        await this.audit.recordInTransaction(tx, {
+          organizationId: input.organizationId, actorUserId: input.userId,
+          action: "PAYMENT_INTENT_EXPIRED", resourceType: "PAYMENT_INTENT", resourceId: intent.id,
+        });
+        return { expired: true, intentId: intent.id, status: "EXPIRED" };
+      }
+      if (intent.status !== "APPROVED") throw new ConflictException("Payment has not been approved.");
       const prior = await tx.paymentExecution.findUnique({ where: { intentId: intent.id } });
       if (prior) {
         if (prior.transactionHash === input.transactionHash && prior.sourceAddress === input.sourceAddress) return prior;
@@ -222,9 +239,12 @@ export class PaymentsService {
 
   async reconcile(input: { organizationId: string; userId: string; intentId: string }) {
     const intent = await this.prisma.paymentIntent.findFirst({
-      where: { id: input.intentId, organizationId: input.organizationId, status: "SUBMITTED" },
+      where: { id: input.intentId, organizationId: input.organizationId, status: { in: ["SUBMITTED", "CONFIRMED"] } },
       include: { execution: true },
     });
+    if (intent?.status === "CONFIRMED" && intent.execution?.transactionHash) {
+      return { intentId: intent.id, status: "CONFIRMED", transactionHash: intent.execution.transactionHash, verificationSource: intent.execution.verificationSource };
+    }
     if (!intent?.execution?.transactionHash || !intent.execution.sourceAddress) throw new NotFoundException("Submitted payment execution not found.");
     const hash = intent.execution.transactionHash;
     const txResponse = await fetch(HORIZON + "/transactions/" + encodeURIComponent(hash), { headers: { accept: "application/json" } });
