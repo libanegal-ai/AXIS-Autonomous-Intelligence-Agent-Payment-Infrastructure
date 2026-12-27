@@ -139,3 +139,32 @@ test("enforces the shared per-user challenge creation rate limit", async () => {
     publicAddress: pair.publicKey(), network: "stellar-testnet",
   }), /Wallet-link request limit exceeded/u);
 });
+
+test("rejects unsupported networks before issuing a wallet challenge", async () => {
+  const { service } = harness();
+  const pair = Keypair.random();
+  await assert.rejects(() => service.createChallenge({
+    userId: "user-1", organizationId: "org-1",
+    publicAddress: pair.publicKey(), network: "stellar:pubnet",
+  }), /Only Stellar Testnet is enabled/u);
+});
+
+test("rejects malformed Stellar public addresses", async () => {
+  const { service } = harness();
+  await assert.rejects(() => service.createChallenge({
+    userId: "user-1", organizationId: "org-1",
+    publicAddress: "not-a-stellar-address", network: "stellar-testnet",
+  }), /valid Stellar public address/u);
+});
+
+test("rejects oversized wallet proof payloads before database verification", async () => {
+  const { service } = harness();
+  await assert.rejects(() => service.verifyChallenge({
+    userId: "user-1", organizationId: "org-1",
+    message: "x".repeat(2049), signature: "A".repeat(64),
+  }), /Invalid wallet proof payload/u);
+  await assert.rejects(() => service.verifyChallenge({
+    userId: "user-1", organizationId: "org-1",
+    message: "valid-sized-placeholder", signature: "A".repeat(257),
+  }), /Invalid wallet proof payload/u);
+});
