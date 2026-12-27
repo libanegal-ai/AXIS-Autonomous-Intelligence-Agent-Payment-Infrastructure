@@ -329,3 +329,13 @@ model WalletLinkRateLimit {
   @@index([windowStart])
   @@map("wallet_link_rate_limits")
 }
+
+model AuthLoginRateLimit {
+  bucketHash   String   @map("bucket_hash") @db.VarChar(64)
+  windowStart  DateTime @map("window_start") @db.Timestamptz(6)
+  attemptCount Int      @default(0) @map("attempt_count")
+
+  @@id([bucketHash, windowStart])
+  @@index([windowStart])
+  @@map("auth_login_rate_limits")
+}
