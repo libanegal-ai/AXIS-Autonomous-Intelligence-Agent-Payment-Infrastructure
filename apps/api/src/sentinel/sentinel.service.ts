@@ -6,7 +6,9 @@ function parseLimit(value?: string): number {
   if (!/^[1-9][0-9]{0,2}$/u.test(value)) {
     throw new BadRequestException("limit must be an integer from 1 to 100.");
   }
-  return Math.min(Number(value), 100);
+  const parsed = Number(value);
+  if (parsed > 100) throw new BadRequestException("limit must be an integer from 1 to 100.");
+  return parsed;
 }
 
 function parseBeforeSequence(value?: string): bigint | undefined {
