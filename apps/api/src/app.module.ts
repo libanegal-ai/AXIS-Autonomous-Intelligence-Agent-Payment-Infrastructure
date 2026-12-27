@@ -5,9 +5,10 @@ import { AuthModule } from "./identity/auth.module";
 import { WalletLinksModule } from "./wallet-links/wallet-links.module";
 import { PaymentsModule } from "./payments/payments.module";
 import { AgentsModule } from "./agents/agents.module";
+import { TreasuryModule } from "./treasury/treasury.module";
 
 @Module({
-  imports: [PrismaModule, AuthModule, WalletLinksModule, PaymentsModule, AgentsModule],
+  imports: [PrismaModule, AuthModule, WalletLinksModule, PaymentsModule, AgentsModule, TreasuryModule],
   controllers: [HealthController],
 })
 export class AppModule {}
