@@ -105,3 +105,30 @@ All findings must be triaged; critical/high findings must be fixed and retested 
 ## Explicit non-goals
 
 This work does not authorize XLM transfers, agent-controlled spending, custody, mainnet use, USDC support, Soroban deployment, or production database migration. Wallet connection and wallet identity verification are not payment authorization.
+
+
+### WP12 — MFA disable recovery-code parity with approved policy (27 December 2026)
+
+A source review found that the approved MFA change policy allows a security-sensitive MFA change to be reauthenticated with the current password plus either a fresh TOTP or one unused recovery code, but the API's MFA-disable endpoint accepted only TOTP. This was an implementation gap.
+
+Changes committed to the API PR branch:
+- `AuthService.disableMfa` now accepts exactly one second factor: a six-digit TOTP or a 32-character hexadecimal recovery code.
+- Current password remains mandatory.
+- Recovery codes are normalized to uppercase and hashed before lookup; the database update requires `usedAt: null` and must affect exactly one row.
+- Recovery-code consumption, MFA credential deletion and revocation of all active sessions now occur inside the same Prisma transaction. If any step fails, the transaction rolls back, preventing a code from being burned without completing the security change.
+- The controller validates that exactly one supported factor is supplied and rejects malformed values.
+- Added `apps/api/src/identity/auth.service.spec.ts` tests for successful one-time recovery-code use, replay rejection, and rejection when both/neither factors are supplied.
+- Updated the identity workflow push branch filter so commits on `feat/aion-x-wallet-linking-api` trigger the identity checks directly.
+
+Commits:
+- Service recovery-code support: `a24d962f79d7ba16a8f6bbe679dd28a8ec8db31e`
+- Controller validation: `cb49864f322062ab672630ecec7b895250a77972`
+- New tests: `c1289e60cf5600900765cd605b149dbc7f233104`
+- Atomic recovery-code consumption correction: `b4e4635f2dc5eaf512c4e4b7adbbca18a54618cd`
+- Test transaction mock correction: `c755303c346020d98bc241ff47a5f34dfae944bc`
+- CI branch trigger correction: `48f74a97e8223c45096c8a74f8dcea852f19d4c7`
+
+Validation state at documentation update:
+- Workflow `52121418577` is queued on head `48f74a97e8223c45096c8a74f8dcea852f19d4c7`; no pass or failure is claimed yet.
+- This is code-level remediation plus unit tests, not live authentication testing or independent security approval.
+- Keep PR #23 Draft and unmerged until the workflow passes and all other release gates (PostgreSQL endpoint tests, CORS allowlist, login abuse protection, wallet device compatibility and independent security review) are closed.
