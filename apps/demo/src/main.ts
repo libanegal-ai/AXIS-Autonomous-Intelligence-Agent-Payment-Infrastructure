@@ -8,7 +8,8 @@ const MAX_DEMO_AMOUNT = 1;
 const MAX_FEE_STROOPS = 10_000;
 const runtimeEnv = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env;
 const walletConnectProjectId = runtimeEnv.VITE_WALLETCONNECT_PROJECT_ID?.trim() ?? "";
-const isMobileBrowser = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+const isIPadOS = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+const isMobileBrowser = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || isIPadOS;
 let walletProvider: "varial-extension" | "wallet-kit" | null = null;
 let walletConnectKitInitialized = false;
 
@@ -324,7 +325,7 @@ linkWalletButton.addEventListener("click", async () => {
     }
     linkStatus.textContent = "Review the account-link message and approve its signature in your wallet. This does not move funds.";
     const signed = await signWalletLinkMessage(challenge.message, wallet.address);
-    if (!signed.signedMessage || signed.signerAddress !== wallet.address) {
+    if (!signed.signedMessage || (signed.signerAddress && signed.signerAddress !== wallet.address)) {
       throw new Error("Wallet message signature identity mismatch.");
     }
     const verifyResponse = await fetch(base + "/wallet-links/verify", {
