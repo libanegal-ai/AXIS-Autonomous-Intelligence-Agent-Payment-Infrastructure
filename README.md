@@ -137,7 +137,7 @@ npm run dev
 
 Open the local Vite URL. Authenticate with an existing AION X account, select an organisation, configure its XLM Testnet policy as OWNER/ADMIN, connect and SEP-53-link a Varial wallet, create a payment intent, and obtain the required approvals from distinct authorised members. The linked wallet owner then reviews and signs; the API records the transaction hash before broadcast and independently reconciles the payment against Stellar Horizon.
 
-For a remote API, set `VITE_API_BASE_URL` to an HTTPS API URL ending in `/v1`. The browser demo remains operator-triggered. The API now also exposes scoped agent credential issuance and an agent-originated payment-intent endpoint; the complete agent-management/runtime workflow is not yet exposed in the demo UI.
+For a remote API, set `VITE_API_BASE_URL` to an HTTPS API URL ending in `/v1`. After authentication, an OWNER/ADMIN can create a PAUSED agent, activate it, issue a one-time short-lived credential, and submit an agent-originated payment intent from the Agent Management panel. The request is attributed to the sponsoring user and agent, then enters the same human approval queue. A separate authorized human must approve; the wallet owner explicitly signs and submits; AION X independently reconciles against Stellar Testnet Horizon.
 
 ### Automated checks
 ```bash
@@ -149,7 +149,7 @@ npm run build
 The API's PostgreSQL integration checks are run from `apps/api` using the dedicated disposable test database configured for CI. See [the Full Orbit judge guide](docs/FULL-ORBIT-JUDGE-GUIDE.md) and [the demo runbook](apps/demo/README.md) for the full walkthrough.
 
 ### Current integration boundary
-The browser demo is connected to the backend payment-governance lifecycle: organisation policy, payment intents, distinct human approvals, verified wallet linking, pre-broadcast transaction-hash reservation, and server-side Horizon reconciliation. The human-controlled wallet remains the signing boundary; AION X never receives the user's secret key. Separately, the API candidate implements organization/agent-bound credentials and an agent-originated payment-intent endpoint. The browser demo does not yet expose the complete agent-management/runtime workflow. Agent credentials cannot approve, sign, broadcast or reconcile payments. No production custody, Mainnet readiness, security certification, or independent security audit is claimed.
+The browser demo exposes the organization-scoped agent lifecycle and credential workflow as well as the backend payment-governance lifecycle: organisation policy, agent creation and status, credential issue/list/revoke, agent-originated payment intents, distinct human approvals, verified wallet linking, pre-broadcast transaction-hash reservation, and server-side Horizon reconciliation. The human-controlled wallet remains the signing boundary; AION X never receives the user's secret key. Agent credentials cannot approve, sign, broadcast or reconcile payments. No production custody, Mainnet readiness, security certification, or independent security audit is claimed.
 
 ## Transaction lifecycle
 
