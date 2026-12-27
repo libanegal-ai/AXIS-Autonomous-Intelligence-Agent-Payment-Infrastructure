@@ -1,0 +1,75 @@
+import { Body, ConflictException, Controller, Get, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
+import { PaymentAuthorizationDecision } from "@prisma/client";
+import { OrganizationAccessGuard } from "../identity/organization-access.guard";
+import { MinimumOrganizationRole } from "../identity/organization-role.decorator";
+import { MembershipRole } from "../identity/role-policy";
+import { FinancialPolicyService } from "./financial-policy.service";
+
+type PolicyRequest = { organizationContext: { organizationId: string; userId: string; role: MembershipRole } };
+
+@Controller("organizations/current")
+@UseGuards(OrganizationAccessGuard)
+export class FinancialPolicyController {
+  constructor(private readonly policies: FinancialPolicyService) {}
+
+  @Get("payment-policies")
+  @MinimumOrganizationRole("ADMIN")
+  listPolicies(@Req() request: PolicyRequest) {
+    return this.policies.listPolicies(request.organizationContext.organizationId);
+  }
+
+  @Put("payment-policies")
+  @MinimumOrganizationRole("ADMIN")
+  configurePolicy(@Req() request: PolicyRequest, @Body() body: Record<string, unknown>) {
+    return this.policies.configurePolicy(request.organizationContext.organizationId, request.organizationContext.userId, {
+      agentId: typeof body.agentId === "string" ? body.agentId : undefined,
+      assetCode: String(body.assetCode ?? ""), perTransactionLimit: String(body.perTransactionLimit ?? ""),
+      dailyLimit: String(body.dailyLimit ?? ""), monthlyLimit: String(body.monthlyLimit ?? ""),
+      approvalThreshold: String(body.approvalThreshold ?? ""),
+      allowedRecipients: body.allowedRecipients as string[], allowedNetworks: body.allowedNetworks as string[],
+    });
+  }
+
+  @Get("payment-control")
+  @MinimumOrganizationRole("ADMIN")
+  getControl(@Req() request: PolicyRequest) {
+    return this.policies.getEmergencyControl(request.organizationContext.organizationId);
+  }
+
+  @Post("payment-control/freeze")
+  @MinimumOrganizationRole("ADMIN")
+  freeze(@Req() request: PolicyRequest, @Body() body: Record<string, unknown>) {
+    return this.policies.setEmergencyFreeze(request.organizationContext.organizationId, request.organizationContext.userId, true,
+      typeof body.reason === "string" ? body.reason : undefined);
+  }
+
+  @Post("payment-control/unfreeze")
+  @MinimumOrganizationRole("OWNER")
+  unfreeze(@Req() request: PolicyRequest) {
+    return this.policies.setEmergencyFreeze(request.organizationContext.organizationId, request.organizationContext.userId, false);
+  }
+
+  @Post("payment-authorizations")
+  @MinimumOrganizationRole("OPERATOR")
+  requestPayment(@Req() request: PolicyRequest, @Body() body: Record<string, unknown>) {
+    return this.policies.requestAuthorization(request.organizationContext.organizationId, request.organizationContext.userId, {
+      agentId: String(body.agentId ?? ""), idempotencyKey: String(body.idempotencyKey ?? ""),
+      amount: String(body.amount ?? ""), assetCode: String(body.assetCode ?? ""),
+      network: String(body.network ?? ""), recipient: String(body.recipient ?? ""),
+    });
+  }
+
+  @Get("payment-authorizations/:id")
+  @MinimumOrganizationRole("OPERATOR")
+  getAuthorization(@Req() request: PolicyRequest, @Param("id") id: string) {
+    return this.policies.getAuthorization(request.organizationContext.organizationId, id);
+  }
+
+  @Post("payment-authorizations/:id/decision")
+  @MinimumOrganizationRole("ADMIN")
+  decide(@Req() request: PolicyRequest, @Param("id") id: string, @Body() body: Record<string, unknown>) {
+    if (body.decision !== "APPROVE" && body.decision !== "REJECT") throw new ConflictException("decision must be APPROVE or REJECT.");
+    return this.policies.decide(request.organizationContext.organizationId, request.organizationContext.userId, id,
+      body.decision as PaymentAuthorizationDecision, typeof body.reason === "string" ? body.reason : undefined);
+  }
+}

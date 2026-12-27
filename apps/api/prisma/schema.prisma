@@ -70,6 +70,20 @@ enum EntryDirection {
   CREDIT
 }
 
+enum PaymentAuthorizationStatus {
+  PENDING_APPROVAL
+  AUTHORIZED
+  REJECTED
+  EXECUTED
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentAuthorizationDecision {
+  APPROVE
+  REJECT
+}
+
 model Organization {
   id          String       @id @default(uuid()) @db.Uuid
   name        String
@@ -83,6 +97,9 @@ model Organization {
   journals    LedgerJournal[]
   auditEvents AuditEvent[]
   auditChainHead AuditChainHead?
+  spendingPolicies AgentSpendingPolicy[]
+  paymentAuthorizations PaymentAuthorizationRequest[]
+  paymentControl OrganizationPaymentControl?
 }
 
 model User {
@@ -97,6 +114,9 @@ model User {
   auditEvents  AuditEvent[]
   sessions     AuthSession[]
   mfaCredential MfaCredential?
+  requestedPaymentAuthorizations PaymentAuthorizationRequest[] @relation("PaymentAuthorizationRequester")
+  approvedPaymentAuthorizations PaymentAuthorizationRequest[] @relation("PaymentAuthorizationApprover")
+  updatedPaymentControls OrganizationPaymentControl[]
 }
 
 model Membership {
@@ -125,8 +145,11 @@ model Agent {
   createdBy      User?        @relation("AgentCreator", fields: [createdById], references: [id], onDelete: SetNull)
   permissions    AgentPermission[]
   auditEvents    AuditEvent[]
+  spendingPolicies AgentSpendingPolicy[]
+  paymentAuthorizations PaymentAuthorizationRequest[]
 
   @@index([organizationId, status])
+  @@unique([organizationId, id])
 }
 
 model AgentPermission {
@@ -204,6 +227,72 @@ model LedgerEntry {
 
   @@index([journalId])
   @@index([accountId, assetCode])
+}
+
+
+model AgentSpendingPolicy {
+  id                    String       @id @default(uuid()) @db.Uuid
+  organizationId        String       @db.Uuid
+  agentId               String?      @db.Uuid
+  scopeKey              String
+  assetCode             String
+  perTransactionLimit   Decimal      @db.Decimal(36, 18)
+  dailyLimit            Decimal      @db.Decimal(36, 18)
+  monthlyLimit          Decimal      @db.Decimal(36, 18)
+  approvalThreshold     Decimal      @db.Decimal(36, 18)
+  allowedRecipients     String[]     @default([])
+  allowedNetworks       String[]     @default([])
+  enabled               Boolean      @default(true)
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+  organization          Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  agent                 Agent?       @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  authorizations        PaymentAuthorizationRequest[]
+
+  @@unique([organizationId, scopeKey, assetCode])
+  @@unique([organizationId, id])
+  @@index([organizationId, agentId, enabled])
+}
+
+model PaymentAuthorizationRequest {
+  id                 String                      @id @default(uuid()) @db.Uuid
+  organizationId     String                      @db.Uuid
+  agentId            String                      @db.Uuid
+  policyId           String                      @db.Uuid
+  requestedByUserId  String                      @db.Uuid
+  approvedByUserId   String?                     @db.Uuid
+  idempotencyKey     String
+  amount             Decimal                     @db.Decimal(36, 18)
+  assetCode          String
+  network            String
+  recipient          String
+  status             PaymentAuthorizationStatus @default(PENDING_APPROVAL)
+  decision           PaymentAuthorizationDecision?
+  decisionReason     String?
+  expiresAt          DateTime
+  createdAt          DateTime                    @default(now())
+  updatedAt          DateTime                    @updatedAt
+  decidedAt          DateTime?
+  executedAt         DateTime?
+  organization       Organization                @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  agent              Agent                       @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  policy             AgentSpendingPolicy         @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  requestedBy        User                        @relation("PaymentAuthorizationRequester", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  approvedBy         User?                       @relation("PaymentAuthorizationApprover", fields: [approvedByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, agentId, status, createdAt])
+  @@index([organizationId, status, expiresAt])
+}
+
+model OrganizationPaymentControl {
+  organizationId String       @id @db.Uuid
+  frozen         Boolean      @default(false)
+  freezeReason   String?
+  updatedById    String?      @db.Uuid
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  updatedBy      User?        @relation(fields: [updatedById], references: [id], onDelete: Restrict)
 }
 
 model AuditEvent {
