@@ -132,3 +132,11 @@ Validation state at documentation update:
 - Workflow `52121418577` is queued on head `48f74a97e8223c45096c8a74f8dcea852f19d4c7`; no pass or failure is claimed yet.
 - This is code-level remediation plus unit tests, not live authentication testing or independent security approval.
 - Keep PR #23 Draft and unmerged until the workflow passes and all other release gates (PostgreSQL endpoint tests, CORS allowlist, login abuse protection, wallet device compatibility and independent security review) are closed.
+
+
+### WP12 CI result — 27 December 2026
+
+- Identity workflow `52121418577` completed with conclusion `success` on code commit `48f74a97e8223c45096c8a74f8dcea852f19d4c7`.
+- Verified steps: dependency installation, Prisma Client generation, API TypeScript type-check, and the complete identity security test command including the new MFA recovery-code tests.
+- The current PR #23 head after the follow-up documentation update is `e56d97fc880dd3f010c8451b7837a5f6f8bda1b6`; that commit is documentation-only. The successful workflow validates the immediately preceding code/CI commit, not a fresh execution on the documentation-only head.
+- CI success does not close CORS, login rate limiting, remaining PostgreSQL endpoint edge cases, live wallet device compatibility, or independent security review.
