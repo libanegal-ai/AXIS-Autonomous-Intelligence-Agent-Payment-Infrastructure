@@ -209,7 +209,7 @@ export class PaymentsService {
       select: { id: true },
     });
     if (!linked) throw new ForbiddenException("Link and verify this wallet before recording a submission.");
-    return this.prisma.$transaction(async (tx) => {
+    return this.withSerializableRetry(async (tx) => {
       const intent = await tx.paymentIntent.findFirst({ where: { id: input.intentId, organizationId: input.organizationId } });
       if (!intent) throw new NotFoundException("Payment intent not found.");
       if (intent.status === "APPROVED" && intent.expiresAt <= new Date()) {
@@ -221,6 +221,12 @@ export class PaymentsService {
         return { expired: true, intentId: intent.id, status: "EXPIRED" };
       }
       if (intent.status !== "APPROVED") throw new ConflictException("Payment has not been approved.");
+      const policy = await tx.paymentPolicy.findUnique({
+        where: { organizationId_network_assetCode: { organizationId: input.organizationId, network: NETWORK, assetCode: intent.assetCode } },
+      });
+      if (!policy?.enabled || intent.amount.gt(policy.maxPerTransaction)) {
+        throw new ForbiddenException("Payment policy is disabled or the approved amount is no longer permitted.");
+      }
       const prior = await tx.paymentExecution.findUnique({ where: { intentId: intent.id } });
       if (prior) {
         if (prior.transactionHash === input.transactionHash && prior.sourceAddress === input.sourceAddress) return prior;
@@ -236,7 +242,7 @@ export class PaymentsService {
         metadata: { transactionHash: input.transactionHash, network: NETWORK },
       });
       return execution;
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    });
   }
 
   async reconcile(input: { organizationId: string; userId: string; intentId: string }) {
