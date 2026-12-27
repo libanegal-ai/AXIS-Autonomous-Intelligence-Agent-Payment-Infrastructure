@@ -134,6 +134,7 @@ model Agent {
   permissions    AgentPermission[]
   auditEvents    AuditEvent[]
   paymentIntents PaymentIntent[]
+  credentials    AgentCredential[]
 
   @@index([organizationId, status])
 }
