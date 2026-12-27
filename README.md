@@ -98,52 +98,58 @@ A second successful **1 XLM native payment on Stellar Testnet** is documented in
 
 **Scope clarification:** These records demonstrate successful payments signed through a human-controlled wallet and verified on Stellar Testnet. They do not demonstrate autonomous AI-agent signing, unrestricted agent control of funds, or production payment readiness. They do not constitute a security audit, certification or regulatory approval.
 
-## How to run the Stellar Testnet demo
+## How to run the integrated Stellar Testnet demo
 
 ### Prerequisites
 - Node.js 22 or later and npm.
-- A Stellar Testnet account with a small amount of test XLM.
-- The Varial browser wallet extension for the current desktop demo.
-- PostgreSQL only if you want to run the optional API identity and wallet-linking services.
+- A dedicated disposable PostgreSQL database for AION X.
+- An existing AION X user account with organisation membership.
+- Two distinct authorised organisation members if the policy requires two approvals.
+- Varial wallet (formerly Freighter) configured for Stellar Testnet and funded with test XLM.
 
-### Run the browser demo
-```bash
-cd apps/demo
-npm install
-npm run dev
-```
-Open the local Vite URL printed in the terminal. Connect a Stellar Testnet wallet, review the displayed transaction details, and approve the transaction in the wallet. The demo enforces a small amount cap and requires a human wallet signature; it does not let an AI agent sign or control private keys.
+### Start the API
+Copy `apps/api/.env.example` to `apps/api/.env`. Configure `DATABASE_URL` for a dedicated AION X database, generate a secure `MFA_ENCRYPTION_KEY` with `openssl rand -base64 32`, set `CORS_ALLOWED_ORIGINS` to the exact browser origin, and set `WALLET_LINK_DOMAIN` to the local host.
 
-### Run the optional API
-In a separate terminal:
 ```bash
 cd apps/api
-npm install
-cp .env.example .env
-```
-Set `DATABASE_URL` to a **disposable, non-production PostgreSQL database**. Generate a local MFA key with `openssl rand -base64 32` and set it as `MFA_ENCRYPTION_KEY`. Set `CORS_ALLOWED_ORIGINS` to the exact local frontend origin, for example `http://localhost:5173`.
-```bash
+npm ci
 npx prisma validate
 npx prisma generate
 npx prisma migrate deploy
 npm run build
+npm run typecheck
+npm run test:identity
+npm run test:payments
+npm run test:wallet-links:integration
 npm run start:dev
 ```
-The API listens on `http://localhost:3000/v1` by default. Never point local tests or a hackathon demo at a production database.
+
+The API listens on `http://localhost:3000/v1` by default. Never point local tests or a hackathon demo at a production database or the AXIS Battery database.
+
+### Start the browser demo
+In a second terminal:
+
+```bash
+cd apps/demo
+npm ci
+npm run dev
+```
+
+Open the local Vite URL. Authenticate with an existing AION X account, select an organisation, configure its XLM Testnet policy as OWNER/ADMIN, connect and SEP-53-link a Varial wallet, create a payment intent, and obtain the required approvals from distinct authorised members. The linked wallet owner then reviews and signs; the API records the transaction hash before broadcast and independently reconciles the payment against Stellar Horizon.
+
+For a remote API, set `VITE_API_BASE_URL` to an HTTPS API URL ending in `/v1`. The current demo is operator-triggered; it does not yet demonstrate an autonomous agent runtime originating the request.
 
 ### Automated checks
 ```bash
-cd apps/api
-npm run typecheck
-npm run test:identity
-```
-The PostgreSQL wallet-link integration suite requires a separate disposable test database and may create/drop a test trigger:
-```bash
-DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/aion_x_test?schema=public" npm run test:wallet-links:integration
+cd apps/demo
+npm ci
+npm run build
 ```
 
+The API's PostgreSQL integration checks are run from `apps/api` using the dedicated disposable test database configured for CI. See [the Full Orbit judge guide](docs/FULL-ORBIT-JUDGE-GUIDE.md) and [the demo runbook](apps/demo/README.md) for the full walkthrough.
+
 ### Current integration boundary
-The API implements authentication, organisation access, MFA, audit events, login throttling, SEP-53 wallet identity linking, and a server-side Stellar Testnet payment-governance core. The payment core includes organization-scoped policies, exact-decimal limits, idempotent payment intents, distinct human approvals, verified-wallet submission recording, Horizon transaction/operation reconciliation and audit events. It does not sign or broadcast transactions on behalf of users: a human-controlled wallet remains the signing boundary. These capabilities are implemented on the payment-governance branch and remain subject to the open real-device test matrix, isolated staging validation and independent security review. See [Payment Governance and External Validation](docs/AION-X-EXTERNAL-VALIDATION-AND-RELEASE-PACK.md) and [Local Staging Guide](docs/AION-X-LOCAL-STAGING.md). No autonomous agent signing, production custody, Mainnet readiness, security certification or independent security audit is claimed.
+The browser demo is connected to the backend payment-governance lifecycle: organisation policy, payment intents, distinct human approvals, verified wallet linking, pre-broadcast transaction-hash reservation, and server-side Horizon reconciliation. The human-controlled wallet remains the signing boundary; AION X never receives the user's secret key. The demo is currently operator-triggered and does not yet provide an autonomous agent runtime, agent credential issuance, or an agent-originated tool-call lifecycle. These capabilities are not claimed as complete. No production custody, Mainnet readiness, security certification, or independent security audit is claimed.
 
 ## Transaction lifecycle
 
@@ -209,6 +215,8 @@ Wallet custody choices (non-custodial, custodial or hybrid) require a deliberate
 - [Stellar Testnet 1 XLM transaction evidence](docs/evidence/STELLAR-TESTNET-TRANSACTION-95770F22.md)
 - [Consolidated Stellar Testnet payment evidence — six transactions, 32 XLM known subtotal](docs/AION-X-TESTNET-EVIDENCE.md)
 - [Working Product judge runbook](docs/AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
+- [Full Orbit judge guide](docs/FULL-ORBIT-JUDGE-GUIDE.md)
+- [Market Fit and Pilot Validation Plan](docs/MARKET-FIT-AND-PILOT-PLAN.md)
 
 ## Project status and evidence discipline
 
