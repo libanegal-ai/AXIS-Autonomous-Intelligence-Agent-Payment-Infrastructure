@@ -1,0 +1,98 @@
+name: AION X lockfile reproducibility
+
+on:
+  push:
+    branches:
+      - integration/aion-x-walletconnect-mobile
+    paths:
+      - ".github/workflows/aion-lockfile-reproducibility.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aion-x-lockfiles-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate-verify-commit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: aion_test
+          POSTGRES_PASSWORD: aion_test_password
+          POSTGRES_DB: aion_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aion_test -d aion_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://aion_test:aion_test_password@localhost:5432/aion_test?schema=public
+    steps:
+      - name: Checkout integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: integration/aion-x-walletconnect-mobile
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Record toolchain
+        run: |
+          node --version
+          npm --version
+      - name: Generate API lockfile without running install scripts
+        working-directory: apps/api
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund --lockfile-version=3
+      - name: Generate demo lockfile without running install scripts
+        working-directory: apps/demo
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund --lockfile-version=3
+      - name: Verify API clean install
+        working-directory: apps/api
+        run: npm ci --no-audit --no-fund
+      - name: Verify demo clean install
+        working-directory: apps/demo
+        run: npm ci --no-audit --no-fund
+      - name: Validate Prisma schema
+        working-directory: apps/api
+        run: npx prisma validate
+      - name: Apply migrations to isolated PostgreSQL
+        working-directory: apps/api
+        run: npx prisma migrate deploy
+      - name: Generate Prisma Client
+        working-directory: apps/api
+        run: npx prisma generate
+      - name: Build and type-check API
+        working-directory: apps/api
+        run: |
+          npm run build
+          npm run typecheck
+      - name: Run API identity and wallet-link tests
+        working-directory: apps/api
+        run: npm run test:identity
+      - name: Run wallet-link PostgreSQL HTTP integration tests
+        working-directory: apps/api
+        run: npm run test:wallet-links:integration
+      - name: Build mobile demo
+        working-directory: apps/demo
+        run: npm run build
+      - name: Commit verified lockfiles to this integration branch only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/api/package-lock.json apps/demo/package-lock.json
+          if git diff --cached --quiet; then
+            echo "Lockfiles already match the package manifests."
+            exit 0
+          fi
+          git commit -m "build: add reproducible npm lockfiles"
+          git push origin HEAD:integration/aion-x-walletconnect-mobile
