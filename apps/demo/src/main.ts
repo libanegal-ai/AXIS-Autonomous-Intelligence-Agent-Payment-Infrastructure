@@ -433,7 +433,7 @@ executeButton.addEventListener("click", async () => {
     currentStep = 2;
     setStep(2, "active", "Waiting for explicit wallet approval");
     const signed = await signWalletTransaction(unsignedXdr, wallet.address);
-    if (!signed.signedTxXdr || signed.signerAddress !== wallet.address) throw new Error("Wallet signature identity mismatch.");
+    if (!signed.signedTxXdr || (signed.signerAddress && signed.signerAddress !== wallet.address)) throw new Error("Wallet signature identity mismatch.");
     setStep(2, "done", "Signed by the connected wallet; no secret key exposed");
     const signedTransaction = TransactionBuilder.fromXDR(signed.signedTxXdr, NETWORK_PASSPHRASE);
     if ("innerTransaction" in signedTransaction) throw new Error("Fee-bump envelopes are not permitted by the demo policy.");
