@@ -30,6 +30,14 @@ The Testnet payment demo applies browser-local validation rules. These rules are
 - A browser with the Varial wallet extension installed
 - A Stellar Testnet account with test XLM
 
+## API endpoint configuration
+
+The account and wallet-link panel reads its API base URL from the Vite build-time variable `VITE_API_BASE_URL`. Include the API version path (for example, `/v1`). If the variable is unset, local development defaults to `http://localhost:3000/v1`.
+
+For local development, copy `.env.example` to `.env.local` and set the URL if your API runs somewhere other than the default. For a deployed static site, configure `VITE_API_BASE_URL` in that site's build environment and rebuild/redeploy; Vite embeds `VITE_*` values into the public browser bundle, so this value must be a public URL and must never contain credentials or secrets. Remote API URLs must use HTTPS. Configure the API's exact CORS origin separately.
+
+Do not point a staging frontend at a production API. AION X staging requires its own API deployment and isolated database; until those exist, leave the staging API variable unset rather than reusing another project's or production database.
+
 ## Run locally
 
 ```bash
