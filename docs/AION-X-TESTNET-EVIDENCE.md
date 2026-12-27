@@ -10,17 +10,17 @@
 
 - **Six distinct transaction hashes** are currently itemised in repository evidence.
 - All six are recorded as **Successful** in the supplied/repository explorer records.
-- Documented amounts total **42 XLM**.
+- Five transactions have known amounts totalling **32 XLM**; the amount for transaction `cb325c84…a88137be` was not included in the supplied summary and is marked unknown rather than assumed.
 - Recorded network fees total **0.00006 XLM** (six × 0.00001 XLM).
 - The project owner has reported seven successful payments. The seventh transaction hash and its transaction details have not yet been supplied or located in the reviewed repository snapshot, so it is deliberately not invented or counted here.
-- A previously reported balance difference of 73 XLM (10,000 XLM initial allocation less 9,927 XLM remaining) is an owner-reported aggregate, not a transaction-level reconciliation. With 42 XLM itemised here, **31 XLM remains unitemised** against that reported aggregate.
+- A previously reported balance difference of 73 XLM (10,000 XLM initial allocation less 9,927 XLM remaining) is an owner-reported aggregate, not a transaction-level reconciliation. Against the five known amounts (32 XLM), **41 XLM of the reported 73 XLM difference is not explained by the currently itemised known amounts**; the amount for transaction `cb325c84…a88137be` is also unknown and must be established before reconciling the aggregate.
 
 ## Transaction register
 
 | # | Amount | Ledger | Processed (UTC) | Fee | Sequence | Transaction hash | Explorer |
 |---:|---:|---:|---|---:|---:|---|---|
 | 1 | 10 XLM | 6447384 | 2026-12-26 04:49:40 | 0.00001 XLM | 27690551805476865 | `d60b7eb73a8367064ad5379c21c0c367ade48475f73e842cba0d08ed509d5099` | [Stellar Expert](https://stellar.expert/explorer/testnet/tx/d60b7eb73a8367064ad5379c21c0c367ade48475f73e842cba0d08ed509d5099) |
-| 2 | 10 XLM | 6470858 | 2026-12-27 13:25:50 | 0.00001 XLM | 27690551805476866 | `cb325c84f4f0e5ced6cefbb6896a8a2a634e59d989162376b7a008e3a88137be` | [Stellar Expert](https://stellar.expert/explorer/testnet/tx/cb325c84f4f0e5ced6cefbb6896a8a2a634e59d989162376b7a008e3a88137be) |
+| 2 | Not supplied | 6470858 | 2026-12-27 13:25:50 | 0.00001 XLM | 27690551805476866 | `cb325c84f4f0e5ced6cefbb6896a8a2a634e59d989162376b7a008e3a88137be` | [Stellar Expert](https://stellar.expert/explorer/testnet/tx/cb325c84f4f0e5ced6cefbb6896a8a2a634e59d989162376b7a008e3a88137be) |
 | 3 | 1 XLM | 6473392 | 2026-12-27 16:57:00 | 0.00001 XLM | 27690551805476870 | `95770f22ea674018da21c92ca7a60b28a8135b696dde541a840a3162da574a3b` | [Stellar Expert](https://stellar.expert/explorer/testnet/tx/95770f22ea674018da21c92ca7a60b28a8135b696dde541a840a3162da574a3b) · [Horizon](https://horizon-testnet.stellar.org/transactions/95770f22ea674018da21c92ca7a60b28a8135b696dde541a840a3162da574a3b) |
 | 4 | 1 XLM | 6475229 | 2026-12-27 19:30:05 | 0.00001 XLM | 27690551805476871 | `f3bce35ad1310a08e47e8a97d4ba27ef77e3755aa311a13bf6386adc9e26c650` | [Stellar Expert](https://stellar.expert/explorer/testnet/tx/f3bce35ad1310a08e47e8a97d4ba27ef77e3755aa311a13bf6386adc9e26c650) |
 | 5 | 10 XLM | 6475275 | 2026-12-27 19:33:55 | 0.00001 XLM | 27690551805476872 | `4c7196c9073cf7e74d8b86ee7ba3461b65191803a69031b8813691ef0f887414` | [Stellar Expert](https://stellar.expert/explorer/testnet/tx/4c7196c9073cf7e74d8b86ee7ba3461b65191803a69031b8813691ef0f887414) |
@@ -78,7 +78,7 @@
 
 ## What these records establish
 
-These records establish that six distinct Stellar Testnet transactions are individually identified in the evidence reviewed and are recorded as successful in the supplied/repository explorer summaries. The amounts and fees above are transcribed from the user-supplied records or the existing repository evidence. A judge can open each transaction hash using the explorer links.
+These records establish that six distinct Stellar Testnet transactions are individually identified in the evidence reviewed and are recorded as successful in the supplied/repository explorer summaries. Amounts are shown only where they are present in the supplied records or existing repository evidence; the amount for transaction 2 was not provided and is intentionally left unknown. Fees are transcribed from the supplied/repository summaries. A judge can open each transaction hash using the explorer links.
 
 ## What these records do not establish
 
