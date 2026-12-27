@@ -11,7 +11,7 @@
 - PR #26 is the refreshed mobile candidate. Earlier mobile PRs #24 and #25 were superseded and closed; neither is the current merge candidate. PR #26 adds WalletConnect v2, XSS-safe rendering, environment configuration and a demo-build workflow. Its source build passed, but live desktop/mobile compatibility remains unverified.
 - PR #26 currently diverges from its base branch: its head is six commits behind the latest API branch. Refresh/rebase coordination is required before merge; do not force-push or merge as part of this work.
 - **Real endpoint-to-PostgreSQL integration is verified on code commits:** workflow `52116205381` passed on `9aa6729e5aad003cfd2def53b5dd0ff6163bf4fc`; workflow `52117957662` passed on `3c2d91c7d7856b05c1ebb1d58d923d696b80d54c`; and workflow `52118054662` passed on `5485171903a656ae9420813e6d17e0a7dbeb233f`. Each successful run completed Prisma validation, isolated PostgreSQL migrations, rate-limit SQL verification, Prisma generation, API build, unit tests and the HTTP integration suite.
-- The latest PR #23 head observed during this review is `a19fea7039c33fe4edf8b2a41101ef96b674cbb0`. Its workflow run `52118238306` was cancelled during container initialization, before checkout or test execution. A rerun was requested; its final result must be checked before treating this exact head as CI-validated.
+- The latest PR #23 head observed during this review is `a19fea7039c33fe4edf8b2a41101ef96b674cbb0`. Its first workflow attempt `52118238306` was cancelled during container initialization before checkout; the job was rerun and completed successfully in the same run. All steps passed, including the PostgreSQL HTTP integration suite. This validates the latest observed PR #23 head.
 - The integration suite covers persisted challenge creation, real SEP-53 proof verification, wrong-key rejection, replay/concurrent verification, expiry, cross-organization access, PostgreSQL rate limiting, audit rollback on challenge creation/verification/revocation, and audit-chain integrity under concurrent events. Some negative-input and full concurrency edge cases in WP1/WP2 remain to be added; do not overstate the suite as covering every listed acceptance case.
 - The mobile demo build workflow `52116785126` passed for source commit `7dcfb58fd32dca8b26006c7b9545f6afe7b0fd44`. This confirms TypeScript/Vite compilation and bundling only, not live wallet sessions.
 - The demo-build workflow branch filters were corrected to include the actual API and refreshed mobile branch names. Confirm a new workflow run on the updated branch before relying on this correction.
@@ -95,7 +95,7 @@ All findings must be triaged; critical/high findings must be fixed and retested 
 - [x] Concurrent challenge-consumption test output — included in passing HTTP integration suite
 - [x] Audit rollback and audit-chain concurrency test output — included in passing HTTP integration suite
 - [x] Shared PostgreSQL rate-limit integration test output — included in passing HTTP integration suite
-- [ ] Fresh successful CI run on current PR #23 head `a19fea7039c33fe4edf8b2a41101ef96b674cbb0`
+- [x] Fresh successful CI run on current PR #23 head `a19fea7039c33fe4edf8b2a41101ef96b674cbb0` — workflow `52118238306` completed successfully after rerun
 - [ ] Remaining WP1 negative-input and ownership edge-case matrix
 - [ ] iPhone Safari / Varial Mobile test record
 - [ ] Desktop Varial extension test record
