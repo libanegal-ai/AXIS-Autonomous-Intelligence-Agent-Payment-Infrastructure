@@ -1,6 +1,7 @@
 import { Asset, Horizon, Memo, Networks, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
 import { isConnected, requestAccess, signMessage as varialSignMessage, signTransaction } from "@stellar/varial-sdk";
 import "./style.css";
+import { bindModuleDashboard, moduleDashboardMarkup } from "./module-dashboard";
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const NETWORK_PASSPHRASE = Networks.TESTNET;
@@ -64,6 +65,7 @@ app.innerHTML = `
       <p>AION X puts a verifiable control layer between AI agents and blockchain payments. Your wallet keeps the keys. You keep the final say.</p>
       <div class="hero-tags"><span>01 / IDENTIFY</span><span>02 / AUTHORIZE</span><span>03 / SIGN</span><span>04 / VERIFY</span></div>
     </section>
+    ${moduleDashboardMarkup}
     <section class="workspace">
       <div class="panel request-panel">
         <div class="panel-head"><div><div class="eyebrow">PAYMENT INTENT</div><h2>Agent request</h2></div><span class="step">01</span></div>
@@ -138,6 +140,8 @@ app.innerHTML = `
     <footer><span>© AXIS LEDGER LAB LTD · AION X</span><span>OPEN SOURCE · TESTNET DEMO · NOT FOR REAL FUNDS</span></footer>
   </main>
 `;
+
+bindModuleDashboard();
 
 const server = new Horizon.Server(HORIZON_URL);
 let wallet: WalletState = null;
