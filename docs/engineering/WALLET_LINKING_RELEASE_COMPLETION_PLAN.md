@@ -140,3 +140,36 @@ Validation state at documentation update:
 - Verified steps: dependency installation, Prisma Client generation, API TypeScript type-check, and the complete identity security test command including the new MFA recovery-code tests.
 - The current PR #23 head after the follow-up documentation update is `e56d97fc880dd3f010c8451b7837a5f6f8bda1b6`; that commit is documentation-only. The successful workflow validates the immediately preceding code/CI commit, not a fresh execution on the documentation-only head.
 - CI success does not close CORS, login rate limiting, remaining PostgreSQL endpoint edge cases, live wallet device compatibility, or independent security review.
+
+
+### WP13 — CORS allowlist and TOTP validation correction (27 December 2026)
+
+Changes committed:
+- Added `apps/api/src/cors-config.ts` with an exact-origin allowlist parser. Production startup fails closed if `CORS_ALLOWED_ORIGINS` is absent; wildcard and non-HTTP(S) entries are rejected. Development defaults only to localhost Vite origins.
+- Enabled the policy in the NestJS API bootstrap. Only GET, POST and OPTIONS are exposed; only Content-Type and Authorization headers are allowed; credentialed CORS is disabled. Requests without an Origin header remain available to non-browser clients.
+- Added unit tests for local development origins, explicit production allowlists, blocked origins, wildcard rejection and non-browser requests.
+- Added `CORS_ALLOWED_ORIGINS` guidance to `apps/api/.env.example` and deployment instructions to `apps/api/README.md`.
+- Corrected a double-escaped six-digit TOTP regular expression in both MFA-disable service validation and controller validation. The previous pattern could reject valid six-digit TOTP values.
+
+Commits:
+- CORS policy helper: `4276b115fe06b04a9b3c7260a0906f56e182ec55`
+- CORS policy tests: `35eafe26e38308d0545093c8a347bd470fd28c7c`
+- Test import correction: `b8bd8a359cc60c3d28a9a237e87d60a2a333f24c`
+- API bootstrap CORS enforcement: `4c4927c9b80bba1169b34e957665b5548770aed3`
+- Environment template: `b8631f5a87fddd198ca20efc5a8fc95eb47fd2f1`
+- API scope/deployment README: `636a5b82be497c2be90417d0e507a01736e81bc1`
+- TOTP regex service correction: `96db401ab24227186511c6645f0061ea9e8352f6`
+- TOTP regex controller correction: `aec1772daf996b877b8154d79dbc7ef6784a00e6`
+
+Validation:
+- Identity workflow `52121704879` passed on `b8bd8a359cc60c3d28a9a237e87d60a2a333f24c`, including compilation and identity tests. This includes the CORS helper tests but predates bootstrap integration and the TOTP regex correction.
+- Identity workflow `52121734197` is running on `4c4927c9b80bba1169b34e957665b5548770aed3`; no result is claimed yet.
+- PostgreSQL migration/integration workflow `52121704931` is running on `b8bd8a359cc60c3d28a9a237e87d60a2a333f24c`; no result is claimed yet.
+- Current PR #23 head includes later documentation updates; these do not imply a fresh test on the final head.
+
+Still open:
+- Login endpoint abuse throttling/backoff with trusted proxy configuration and PostgreSQL concurrency tests.
+- Full negative-input and ownership edge-case matrix for wallet-link HTTP endpoints.
+- Live desktop/mobile wallet compatibility, including WalletConnect mobile return-to-app.
+- Reproducible demo lockfile and clean `npm ci` build.
+- Independent security review.
