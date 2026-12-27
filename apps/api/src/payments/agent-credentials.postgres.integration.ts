@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../identity/audit.service";
 import { AgentCredentialsService } from "./agent-credentials.service";
+import { AgentsService } from "../agents/agents.service";
 import { PaymentsService } from "./payments.service";
 
 test("agent credentials are scoped, rate-limited, revocable and cannot approve payments", async () => {
@@ -14,6 +15,7 @@ test("agent credentials are scoped, rate-limited, revocable and cannot approve p
   await prisma.$connect();
   const audit = new AuditService(prisma);
   const credentials = new AgentCredentialsService(prisma, audit);
+  const agents = new AgentsService(prisma, audit);
   const payments = new PaymentsService(prisma, audit);
   const suffix = randomUUID();
   const organization = await prisma.organization.create({
@@ -34,6 +36,27 @@ test("agent credentials are scoped, rate-limited, revocable and cannot approve p
   });
   const destination = Keypair.random().publicKey();
   try {
+    const managed = await agents.create({
+      organizationId: organization.id, userId: sponsor.id,
+      name: "Lifecycle integration agent", description: "Exercises agent lifecycle endpoints.",
+    });
+    assert.equal(managed.status, "PAUSED");
+    assert.equal((await agents.list(organization.id)).some((item) => item.id === managed.id), true);
+    const activated = await agents.setStatus({
+      organizationId: organization.id, userId: sponsor.id, agentId: managed.id, status: "ACTIVE",
+    });
+    assert.equal(activated.status, "ACTIVE");
+    const paused = await agents.setStatus({
+      organizationId: organization.id, userId: sponsor.id, agentId: managed.id, status: "PAUSED",
+    });
+    assert.equal(paused.status, "PAUSED");
+    await agents.setStatus({
+      organizationId: organization.id, userId: sponsor.id, agentId: managed.id, status: "REVOKED",
+    });
+    await assert.rejects(agents.setStatus({
+      organizationId: organization.id, userId: sponsor.id, agentId: managed.id, status: "ACTIVE",
+    }));
+
     await payments.upsertPolicy({
       organizationId: organization.id, userId: sponsor.id, assetCode: "XLM",
       maxPerTransaction: "2", maxDailyTotal: "5", approvalCount: 1, enabled: true,
