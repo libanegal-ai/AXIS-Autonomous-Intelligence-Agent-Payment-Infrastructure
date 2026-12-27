@@ -181,3 +181,33 @@ Still open:
 - Corrected the callback signature explicitly in `apps/api/src/main.ts` (commit `67eeaf75832214e0bae9729c2cee4262b1d67258`).
 - New identity workflow `52121893493` was queued on that correction commit. Its result is pending; do not claim the CORS bootstrap passes until it completes.
 - The failed workflow's dependency installation reported six high-severity npm audit findings. Their dependency paths and exploitability have not yet been reviewed; record as a separate dependency-security investigation item, do not run `npm audit fix --force` or upgrade dependencies blindly.
+
+
+### WP14 — CORS method coverage and dependency vulnerability triage (27 December 2026)
+
+Further route review found the wallet-links controller exposes `DELETE /v1/wallet-links/:id` for revocation. The initial CORS method list omitted DELETE, which would prevent a browser frontend on a different origin from completing the preflight for wallet revocation. The CORS policy now allows GET, POST, DELETE and OPTIONS. A recursive API controller inventory found no PUT or PATCH routes in the current API controllers.
+
+CORS allowlist hardening:
+- Allowlist entries must now be canonical exact origins: URL origin must equal the configured string; paths, trailing slashes and embedded credentials are rejected.
+- Added unit tests for those malformed entries.
+- The existing exact-origin policy remains fail-closed in production, rejects wildcard entries and disables credentialed CORS.
+
+Dependency audit evidence:
+- Workflow `52122035770` completed SUCCESS on commit `6cac0de2d1039ed745f3c7e3d8d5b8bfbff556e9`; identity TypeScript check and all 31 identity/wallet-link unit tests passed.
+- Its npm audit reported 6 high, 0 critical vulnerabilities:
+  - `@stellar/stellar-sdk` (direct) — high via Axios.
+  - `axios` (transitive) — two advisories: GHSA-6746-99mh-37fc and GHSA-26pv-57r2-4g6r.
+  - `@prisma/config` (transitive) — high via `deepmerge-ts` and `effect`.
+  - `deepmerge-ts` — GHSA-ggr8-5vv4-36mx (stack exhaustion).
+  - `effect` — GHSA-7589-6fvf-x4pw (ReDoS).
+  - `prisma` (direct) — high through `@prisma/config`.
+- npm reported a semver-major SDK downgrade as its suggested Axios fix. Do not accept that automated recommendation without checking Stellar SDK compatibility. No dependency downgrade, forced upgrade or production dependency mutation has been made.
+- The identity workflow now records the resolved dependency tree and runs `npm audit fix --dry-run` to expose a non-mutating remediation plan. The dry-run output is pending.
+- API package lockfile is absent, so resolved versions may change between installs. Reproducible dependency resolution remains a separate open gate.
+
+Current validation:
+- Identity workflow `52122201925` is running on commit `719f1dca3ff294d3a0ad8a6d6b97f7a88e4ff490` (includes dependency-tree and dry-run reporting); no result claimed yet.
+- PostgreSQL workflow `52122201954` is running on the same commit; no result claimed yet.
+- CORS canonical-origin tests and DELETE method update are included in this latest code line; await current identity workflow before marking them validated.
+
+Open gates remain login abuse throttling, complete PostgreSQL endpoint edge cases, live desktop/mobile wallet compatibility, lockfile plus clean `npm ci`, dependency remediation and independent security review.
