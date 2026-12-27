@@ -20,7 +20,7 @@ type HorizonOperation = {
   type?: string; source_account?: string; to?: string; amount?: string; asset_type?: string;
 };
 
-function parseAmount(value: string): Prisma.Decimal {
+export function parseAmount(value: string): Prisma.Decimal {
   if (typeof value !== "string" || !/^(0|[1-9][0-9]{0,17})(\.[0-9]{1,18})?$/u.test(value)) {
     throw new BadRequestException("Amount must be a positive decimal string with at most 18 fractional digits.");
   }
@@ -34,7 +34,7 @@ function validPublicKey(value: string): boolean {
   catch { return false; }
 }
 
-function sameAmount(a: string, b: string): boolean {
+export function sameAmount(a: string, b: string): boolean {
   try { return new Prisma.Decimal(a).eq(new Prisma.Decimal(b)); }
   catch { return false; }
 }
@@ -163,6 +163,10 @@ export class PaymentsService {
         select: { role: true },
       });
       if (!member || !["OWNER", "ADMIN", "OPERATOR"].includes(member.role)) throw new ForbiddenException("An authorized human operator is required.");
+      const priorApproval = await tx.paymentApproval.findUnique({
+        where: { intentId_approverUserId: { intentId: intent.id, approverUserId: input.userId } },
+      });
+      if (priorApproval) throw new ConflictException("This user has already made an approval decision for this payment.");
       await tx.paymentApproval.create({
         data: { intentId: intent.id, approverUserId: input.userId, decision: input.decision, reason: input.reason },
       });
