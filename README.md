@@ -158,11 +158,11 @@ cd apps/api
 npm run prisma:validate
 npm run build
 npm run test:identity
-``
+```
 For the real HTTP-to-PostgreSQL wallet-link suite, use a separate disposable PostgreSQL database with all migrations applied and run:
 ```bash
 DATABASE_URL="postgresql://..." npm run test:wallet-links:integration
-``
+```
 Do not use a production database for tests. The integration suite intentionally creates and drops a test trigger in the database to verify transaction rollback.
 
 ### Demo scope and limitations
