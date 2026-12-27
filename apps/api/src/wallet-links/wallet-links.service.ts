@@ -19,6 +19,20 @@ function sha256(value: string): string {
 export class WalletLinksService {
   constructor(private readonly prisma: PrismaService, private readonly audit: AuditService) {}
 
+  private async withSerializableRetry<T>(operation: (tx: PrismaClientTypes.TransactionClient) => Promise<T>): Promise<T> {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        return await this.prisma.$transaction(operation, {
+          isolationLevel: PrismaClientTypes.TransactionIsolationLevel.Serializable,
+        });
+      } catch (error) {
+        if ((error as { code?: string }).code !== "P2034" || attempt === 2) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 20 * (attempt + 1)));
+      }
+    }
+    throw new Error("Serializable transaction retry limit reached.");
+  }
+
   private async enforceRateLimit(userId: string, organizationId: string, action: string, limit: number): Promise<void> {
     const keyHash = sha256([userId, organizationId, action].join(":"));
     const windowStart = new Date(Math.floor(Date.now() / 60_000) * 60_000);
@@ -67,7 +81,7 @@ export class WalletLinksService {
       "Purpose: Prove control of this wallet address. This is not a payment authorization."
     ].join("\n");
 
-    await this.prisma.$transaction(async (tx) => {
+    await this.withSerializableRetry(async (tx) => {
       await tx.walletLinkChallenge.create({
         data: {
           organizationId: input.organizationId, userId: input.userId, network: NETWORK,
@@ -80,7 +94,7 @@ export class WalletLinksService {
         metadata: { network: NETWORK, publicAddress: input.publicAddress, expiresAt: expiresAt.toISOString() },
         ipAddress: input.ipAddress, userAgent: input.userAgent,
       });
-    }, { isolationLevel: PrismaClientTypes.TransactionIsolationLevel.Serializable });
+    });
 
     return { message, network: NETWORK, publicAddress: input.publicAddress, expiresAt: expiresAt.toISOString() };
   }
@@ -122,7 +136,7 @@ export class WalletLinksService {
     const challengeHash = sha256(input.message);
     const now = new Date();
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      return await this.withSerializableRetry(async (tx) => {
         const consumed = await tx.walletLinkChallenge.updateMany({
           where: {
             challengeHash, userId: input.userId, organizationId: input.organizationId,
@@ -157,7 +171,7 @@ export class WalletLinksService {
           metadata: { network: NETWORK, publicAddress }, ipAddress: input.ipAddress, userAgent: input.userAgent,
         });
         return linked;
-      }, { isolationLevel: PrismaClientTypes.TransactionIsolationLevel.Serializable });
+      });
     } catch (error) {
       if (error instanceof UnauthorizedException || error instanceof HttpException) throw error;
       if ((error as { code?: string }).code === "P2002") throw new ConflictException("This wallet address is already linked.");
@@ -174,7 +188,7 @@ export class WalletLinksService {
   }
 
   async revoke(userId: string, organizationId: string, id: string) {
-    return this.prisma.$transaction(async (tx) => {
+    return this.withSerializableRetry(async (tx) => {
       const result = await tx.connectedWallet.updateMany({
         where: { id, userId, organizationId, status: "VERIFIED" },
         data: { status: "REVOKED", revokedAt: new Date() },
@@ -185,6 +199,6 @@ export class WalletLinksService {
         resourceType: "CONNECTED_WALLET", resourceId: id,
       });
       return { revoked: true };
-    }, { isolationLevel: PrismaClientTypes.TransactionIsolationLevel.Serializable });
+    });
   }
 }
