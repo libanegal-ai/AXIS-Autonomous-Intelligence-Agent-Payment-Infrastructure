@@ -492,7 +492,7 @@ async function loadAgents(): Promise<void> {
         button.disabled = !enabled;
         button.addEventListener("click", async () => {
           button.disabled = true;
-          try { await run(); await loadAgents(); }
+          try { await run(); if (label !== "Manage credentials") await loadAgents(); }
           catch (error) { agentStatusBox.textContent = error instanceof Error ? error.message : "Agent action failed."; button.disabled = false; }
         });
         actions.append(button);
