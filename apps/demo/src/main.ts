@@ -45,7 +45,6 @@ async function connectMobileWallet(): Promise<string> {
 type WalletState = { address: string } | null;
 type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string; apiReconciled?: boolean; apiReconciliationError?: string };
 type ApiOrganization = { id: string; name: string; slug: string; role: string };
-type ApiAuthorization = { id: string; status: string; expiresAt: string };
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("App root not found");
@@ -67,7 +66,7 @@ app.innerHTML = `
         <div class="panel-head"><div><div class="eyebrow">PAYMENT INTENT</div><h2>Agent request</h2></div><span class="step">01</span></div>
         <div class="agent-card"><div class="agent-icon">✳</div><div><b>Procurement Agent</b><small>Agent ID · AION-DEMO-001</small></div><span class="live-dot">DEMO</span></div>
         <div class="backend-box">
-          <div class="policy-title"><span>AION X POLICY API</span><span class="policy-state">OPTIONAL LIVE BACKEND</span></div>
+          <div class="policy-title"><span>AION X ACCOUNT & WALLET LINK</span><span class="policy-state">WALLET IDENTITY API</span></div>
           <label for="apiBase">API base URL</label>
           <input id="apiBase" value="http://localhost:3000/v1" spellcheck="false" />
           <div class="credentials-grid">
@@ -79,9 +78,7 @@ app.innerHTML = `
           <button id="connectApi" class="btn secondary">Authenticate with AION X API</button>
           <label for="organization">Organization</label>
           <select id="organization" disabled><option value="">Connect API first</option></select>
-          <label for="agentId">Active agent UUID</label>
-          <input id="agentId" spellcheck="false" placeholder="UUID of an ACTIVE agent" />
-          <div id="apiStatus" class="wallet-state">Not connected — local demo rules only</div>
+          <div id="apiStatus" class="wallet-state">Optional account API — not connected</div>
         </div>
         <label for="destination">Recipient Stellar address</label>
         <input id="destination" autocomplete="off" spellcheck="false" placeholder="G... destination public key" />
@@ -393,30 +390,7 @@ executeButton.addEventListener("click", async () => {
     const amountText = el<HTMLInputElement>("amount").value.trim();
     const { amount } = validateIntent(destination, amountText);
     setStep(1, "active", apiToken ? "Requesting server-side policy authorization" : "Checking local demo policy constraints");
-    if (apiToken) {
-      const organizationId = organizationSelect.value;
-      const agentId = el<HTMLInputElement>("agentId").value.trim();
-      if (!organizationId || !apiOrganizations.some((org) => org.id === organizationId)) throw new Error("Select a valid organization.");
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(agentId)) throw new Error("Enter the UUID of an ACTIVE AION X agent.");
-      const base = apiBaseUrl();
-      const policyResponse = await fetch(base + "/organizations/current/payment-authorizations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationId },
-        body: JSON.stringify({
-          agentId, idempotencyKey: "aion-demo-" + crypto.randomUUID(),
-          amount, assetCode: "XLM", network: "stellar-testnet", recipient: destination, sourceAddress: wallet.address,
-        }),
-      });
-      const authorization = await policyResponse.json() as ApiAuthorization & { message?: string };
-      if (!policyResponse.ok) throw new Error(authorization.message ?? "AION X policy engine rejected the request.");
-      apiAuthorizationId = authorization.id;
-      if (authorization.status !== "AUTHORIZED") {
-        throw new Error("AION X authorization status: " + authorization.status + ". Obtain separate approval in the AION X API before retrying.");
-      }
-      setStep(1, "done", "AION X API authorized source wallet, recipient, amount and Testnet policy");
-    } else {
-      setStep(1, "done", "Local demo rules passed; no backend authorization was requested");
-    }
+    setStep(1, "done", "Local demo rules passed; the current API supports account authentication and wallet identity linking only");
 
     const fee = await server.fetchBaseFee();
     if (!Number.isFinite(fee) || fee > MAX_FEE_STROOPS) throw new Error("Network fee exceeds the demo policy ceiling.");
@@ -473,22 +447,7 @@ executeButton.addEventListener("click", async () => {
       payment.asset_type !== "native"
     ) throw new Error("Independent ledger verification did not match the requested payment intent.");
     setStep(3, "done", "Horizon transaction and payment operation match the intent");
-    let apiReconciled = false;
-    let apiReconciliationError: string | undefined;
-    if (apiToken && apiAuthorizationId) {
-      try {
-        const reconciliationResponse = await fetch(apiBaseUrl() + "/organizations/current/payment-authorizations/" + encodeURIComponent(apiAuthorizationId) + "/verify-testnet", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationSelect.value },
-          body: JSON.stringify({ transactionHash: record.hash }),
-        });
-        const reconciliation = await reconciliationResponse.json() as { status?: string; message?: string };
-        if (!reconciliationResponse.ok || reconciliation.status !== "EXECUTED") throw new Error(reconciliation.message ?? "Backend did not confirm EXECUTED status.");
-        apiReconciled = true;
-      } catch (error) {
-        apiReconciliationError = error instanceof Error ? error.message : "Backend reconciliation failed.";
-      }
-    }
+
     showSuccess({ hash: record.hash, ledger: record.ledger_attr, amount, destination, source: wallet.address, apiReconciled, apiReconciliationError });
   } catch (error) {
     setStep(currentStep, "error", error instanceof Error ? error.message : "Execution stopped");
