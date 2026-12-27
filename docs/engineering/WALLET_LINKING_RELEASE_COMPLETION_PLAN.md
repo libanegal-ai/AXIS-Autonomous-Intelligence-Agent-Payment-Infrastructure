@@ -1,16 +1,16 @@
 # AION X Wallet-Linking Release Completion Plan
 
 **Status:** Engineering work plan — not a release approval  
-**Scope:** PR #23 (SEP-53 wallet-linking API) and dependent PR #24 (WalletConnect v2 mobile demo)  
+**Scope:** PR #23 (SEP-53 wallet-linking API) and dependent refreshed PR #26 (WalletConnect v2 mobile demo)  
 **Network:** Stellar Testnet only  
 **Production data:** Must remain untouched until all release gates are approved.
 
 ## Current verified baseline
 
 - PR #23 is open and Draft. Its wallet-link service uses Stellar SDK SEP-53 `verifyMessage`, five-minute challenges, one-time challenge consumption, organization/user binding, transactional audit writes, and PostgreSQL-backed rate limiting.
-- Original PR #24 is the old stacked mobile branch and is no longer the preferred merge candidate. Refreshed Draft PR #25 ports its WalletConnect v2 changes onto the latest API branch and adds a demo-build workflow; the build is pending. Render reports the existing demo deployment for commit `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` as `live` at https://aion-x-demo.onrender.com. A live static deployment is not proof of successful wallet sessions; desktop/mobile compatibility remains unverified.
+- PR #24 and PR #25 are superseded and closed. Refreshed Draft PR #26 is based on the latest API branch and carries the WalletConnect v2 mobile demo; its TypeScript/Vite build passed in workflow `52116785126` for source commit `7dcfb58fd32dca8b26006c7b9545f6afe7b0fd44`. The current Render deployment is still on the older mobile branch and is not evidence that PR #26 has been deployed. Render reports the existing demo deployment for commit `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` as `live` at https://aion-x-demo.onrender.com. A live static deployment is not proof of successful wallet sessions; desktop/mobile compatibility remains unverified.
 - **Real endpoint-to-PostgreSQL integration is now verified:** GitHub Actions run `52116205381` completed successfully on code commit `9aa6729e5aad003cfd2def53b5dd0ff6163bf4fc` using an isolated PostgreSQL service. Prisma validation, migrations, rate-limit SQL, Prisma Client generation, API build, identity/wallet-link tests and the HTTP integration suite all passed.
-- The integration suite covers persisted challenge creation, real SEP-53 proof verification, wrong-key rejection, replay/concurrent verification, expiry, cross-organization access, PostgreSQL rate limiting, audit rollback on challenge creation/verification/revocation, and audit-chain integrity under concurrent events. Some negative-input and full concurrency edge cases in WP1/WP2 remain to be added; do not overstate the suite as covering every listed acceptance case.
+- The integration suite covers persisted challenge creation, real SEP-53 proof verification, wrong-key rejection, replay/concurrent verification, expiry, cross-organization access, PostgreSQL rate limiting, audit rollback on challenge creation/verification/revocation, and audit-chain integrity under concurrent events. Additional service-level tests for unsupported network, malformed Stellar address, and oversized proof payloads were added in commit `3c2d91c7d7856b05c1ebb1d58d923d696b80d54c`; CI has not yet been observed for that commit. These do not replace the remaining PostgreSQL-backed negative-input and ownership tests.
 - No production database migration is authorized by this plan.
 
 ## Work packages and acceptance criteria
@@ -34,7 +34,7 @@ Required cases:
 11. PostgreSQL rate limit is shared across independent service instances and returns HTTP 429 after the configured limit.
 12. Verify the organization/user composite foreign keys and uniqueness constraints under conflicting concurrent requests.
 
-Verified evidence: workflow `52116205381` passed on 27 December 2026 against isolated PostgreSQL. The implemented HTTP suite exercises real NestJS routes and Prisma persistence, including the core challenge, signature, replay, expiry, tenant-isolation, rate-limit and audit-rollback cases. Remaining: add explicit PostgreSQL-backed tests for the other listed negative-input and ownership edge cases before calling the full WP1 matrix complete.
+Verified evidence: workflow `52116205381` passed on 27 December 2026 against isolated PostgreSQL. The implemented HTTP suite exercises real NestJS routes and Prisma persistence, including the core challenge, signature, replay, expiry, tenant-isolation, rate-limit and audit-rollback cases. Remaining: add explicit PostgreSQL-backed tests for malformed address, wrong network, malformed payload, challenge ownership/address/network mismatch, and composite-constraint conflict cases before calling the full WP1 matrix complete. The newly added service-level validation tests in commit `3c2d91c7d7856b05c1ebb1d58d923d696b80d54c` are not a substitute for those endpoint/database tests.
 
 ### WP2 — Transaction and concurrency hardening (partially verified; remaining contention cases open)
 
@@ -44,7 +44,7 @@ Verified evidence: workflow `52116205381` passed on 27 December 2026 against iso
 - Verify rate-limit window rollover, cleanup behavior, and concurrent upsert correctness.
 - Confirm database indexes and constraints match the Prisma schema and migrations.
 
-### WP3 — WalletConnect compatibility matrix (release blocker; no live device evidence yet)
+### WP3 — WalletConnect compatibility matrix (release blocker; build passed, no live device evidence yet)
 
 Run and record real user-approved tests using test wallets only:
 
@@ -79,9 +79,9 @@ All findings must be triaged; critical/high findings must be fixed and retested 
 1. Keep PR #23 Draft until WP1 and WP2 pass.
 2. Review PR #23 migration/schema/code diff; ensure migration files are not duplicated or applied twice.
 3. Merge PR #23 only after CI and independent review gates are satisfied.
-4. Review refreshed PR #25 on the current API branch, ensure its demo build passes, then refresh it again after PR #23 merges if needed.
+4. Review refreshed PR #26 on the current API branch, keep its demo build green, then refresh it again after PR #23 merges if needed.
 5. Complete WP3 live compatibility tests before promoting the demo beyond Testnet.
-6. Merge PR #24 only after desktop/mobile matrix and security review pass.
+6. Merge PR #26 only after desktop/mobile matrix and security review pass.
 7. Keep Render demo on Testnet. Do not run production migrations or enable payment execution as part of wallet-link completion.
 
 ## Evidence checklist
@@ -90,15 +90,17 @@ All findings must be triaged; critical/high findings must be fixed and retested 
 - [x] Concurrent challenge-consumption test output — included in passing HTTP integration suite
 - [x] Audit rollback and audit-chain concurrency test output — included in passing HTTP integration suite
 - [x] Shared PostgreSQL rate-limit integration test output — included in passing HTTP integration suite
-- [ ] Remaining WP1 negative-input and ownership edge-case matrix
+- [ ] Remaining WP1 PostgreSQL-backed negative-input and ownership edge-case matrix
+- [ ] CI result for service-level validation tests in commit `3c2d91c7d7856b05c1ebb1d58d923d696b80d54c`
 - [ ] iPhone Safari / Varial Mobile test record
 - [ ] Desktop Varial extension test record
 - [ ] Wrong-network and cancelled-session test record
 - [ ] Independent security review and remediation record
 - [ ] PR #23 merge commit and post-merge CI
-- [ ] PR #25 refreshed mobile branch build, live device matrix and merge commit
+- [x] PR #26 refreshed mobile branch build — workflow `52116785126` passed
+- [ ] PR #26 live device matrix and merge commit
 - [x] Render deployment commit SHA verified: `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` is reported live
-- [ ] Render deployment reviewed against the final approved PR #23 + refreshed PR #24 code state
+- [ ] Render deployment reviewed against the final approved PR #23 + refreshed PR #26 code state
 
 ## Explicit non-goals
 
