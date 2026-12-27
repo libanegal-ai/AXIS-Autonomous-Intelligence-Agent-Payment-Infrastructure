@@ -20,7 +20,9 @@ To use account and wallet linking, start the API with PostgreSQL, apply migratio
 
 ## Important security boundary
 
-This is a hackathon prototype, not a production payment service. If the optional API is connected, the backend enforces its configured organization policy and binds the authorization to the connected source address, destination, amount and Testnet network. If the API is not connected, only local demo rules are used and can be modified by the user. The browser demo does not yet call the backend isolated signing coordinator. When the API path is used, it attempts to reconcile a Horizon-confirmed Testnet payment to the API authorization record; a failed reconciliation is shown separately from ledger verification. The connected wallet retains its private keys; AION X never requests or receives a secret key. Use Testnet funds only.
+This is a hackathon prototype, not a production payment service. The optional NestJS API currently supports account authentication, organization membership lookup, and SEP-53 wallet identity linking only. It does **not** enforce payment spending policies, authorize payment intents, run an approval workflow, operate an isolated signing coordinator, broadcast payments, or reconcile Testnet payments to a backend authorization record.
+
+The Testnet payment demo applies browser-local validation rules. These rules are demonstration controls, not trusted server-side authorization, and must not be treated as a security boundary against a modified client. A connected wallet retains its private keys and requires explicit human review and signature; AION X never requests or receives a secret key. The demo submits the signed transaction to Stellar Testnet through Horizon and reads back the transaction and payment operation for ledger verification. This does not demonstrate autonomous agent spending or backend-authorized payment execution. Use Testnet funds only.
 
 ## Requirements
 
