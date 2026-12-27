@@ -215,6 +215,8 @@ Wallet custody choices (non-custodial, custodial or hybrid) require a deliberate
 - [Stellar Testnet 1 XLM transaction evidence](docs/evidence/STELLAR-TESTNET-TRANSACTION-95770F22.md)
 - [Consolidated Stellar Testnet payment evidence — six transactions, 32 XLM known subtotal](docs/AION-X-TESTNET-EVIDENCE.md)
 - [Working Product judge runbook](docs/AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
+- [Full Orbit judge guide](docs/FULL-ORBIT-JUDGE-GUIDE.md)
+- [Market Fit and Pilot Validation Plan](docs/MARKET-FIT-AND-PILOT-PLAN.md)
 
 ## Project status and evidence discipline
 
