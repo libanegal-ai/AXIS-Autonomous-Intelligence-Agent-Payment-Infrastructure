@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getCorsAllowedOrigins, isCorsOriginAllowed } from "./cors-config";
+import { getCorsAllowedOrigins, isCorsOriginAllowed } from "../cors-config";
 
 test("development uses only explicit localhost demo origins by default", () => {
   const allowed = getCorsAllowedOrigins(undefined, "development");
