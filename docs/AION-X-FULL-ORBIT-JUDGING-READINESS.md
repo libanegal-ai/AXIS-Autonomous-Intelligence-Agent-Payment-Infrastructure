@@ -141,3 +141,8 @@ No unresolved Critical or High finding may pass the release gate. Do not describ
 ## 9. Security and scope boundary
 
 AION X remains a Testnet demonstration. Agent credentials cannot approve, sign, broadcast, reconcile, link wallets or access private keys. No Mainnet, real-money custody, autonomous signing, production readiness, regulatory approval or security certification is claimed. Any such expansion requires a separate explicit decision and appropriate engineering, legal and security validation.
+
+
+## Execution pack
+
+See [FULL-ORBIT-98-EXECUTION-PACK.md](FULL-ORBIT-98-EXECUTION-PACK.md) for the operational evidence checklist and evidence ledger.
