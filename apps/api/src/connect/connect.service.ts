@@ -12,6 +12,13 @@ const ENDPOINTS = [
   { module: "sentinel", method: "GET", path: "/v1/sentinel/audit/events", access: "organization-member", purpose: "Read paginated audit evidence." },
   { module: "sentinel", method: "GET", path: "/v1/sentinel/audit/verify", access: "organization-member", purpose: "Verify the organisation audit chain." },
   { module: "intelligence", method: "GET", path: "/v1/intelligence/payment-overview", access: "organization-member", purpose: "Read a 30-day payment-intent overview." },
+  { module: "commerce", method: "GET", path: "/v1/commerce/merchant", access: "organization-member", purpose: "Read the organisation merchant profile." },
+  { module: "commerce", method: "POST", path: "/v1/commerce/merchant", access: "organization-admin", purpose: "Create a draft merchant profile." },
+  { module: "commerce", method: "PATCH", path: "/v1/commerce/merchant/status", access: "organization-admin", purpose: "Activate or suspend a merchant profile." },
+  { module: "commerce", method: "POST", path: "/v1/commerce/invoices", access: "organization-operator", purpose: "Create an idempotent draft invoice from validated line items." },
+  { module: "commerce", method: "GET", path: "/v1/commerce/invoices", access: "organization-member", purpose: "List organisation invoices." },
+  { module: "commerce", method: "POST", path: "/v1/commerce/invoices/{invoiceId}/issue", access: "organization-operator", purpose: "Issue a draft invoice." },
+  { module: "commerce", method: "POST", path: "/v1/commerce/invoices/{invoiceId}/void", access: "organization-admin", purpose: "Void an invoice." },
 ] as const;
 
 @Injectable()
