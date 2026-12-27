@@ -96,3 +96,16 @@ The CI baseline passed for the exact commit recorded above, and the Render front
 
 ---
 *Evidence discipline: this report records automated checks and deployment state observed for the stated commits and timestamps. It does not claim external certification, independent security assurance, regulatory approval, production readiness, or autonomous custody of funds.*
+
+
+## Latest branch validation before this report update
+
+The exact pre-audit demo commit `caf74634221d380daa9722fd85190e5f4cd8dbf4` also passed all three relevant GitHub Actions workflows:
+
+| Workflow | Result | Evidence |
+|---|---|---|
+| AION X demo build | PASS | [Run 52181010102](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52181010102) |
+| AION X API identity checks | PASS | [Run 52181010145](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52181010145) |
+| AION X Validation | PASS — `api-postgres`, `staging-image`, `staging-runtime` | [Run 52181010129](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52181010129) |
+
+These workflow results apply to commit `caf74634221d380daa9722fd85190e5f4cd8dbf4`, not to the subsequent documentation-only audit commit. The report update itself does not change application code or trigger a Render deployment.
