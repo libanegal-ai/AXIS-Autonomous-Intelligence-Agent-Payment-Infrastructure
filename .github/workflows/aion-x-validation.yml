@@ -78,6 +78,8 @@ jobs:
         run: npm run test:intelligence
       - name: Connect API catalog unit tests
         run: npm run test:connect
+      - name: Commerce merchant and invoice unit tests
+        run: npm run test:commerce
       - name: Wallet-link PostgreSQL integration tests
         run: npm run test:wallet-links:integration
 
