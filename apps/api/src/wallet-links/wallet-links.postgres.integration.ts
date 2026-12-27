@@ -8,7 +8,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { AppModule } from "../app.module";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../identity/audit.service";
-import { createOpaqueSecret, hashOpaqueSecret } from "../identity/credential-security";
+import { createOpaqueSecret, hashOpaqueSecret, hashPassword } from "../identity/credential-security";
 
 const NETWORK = "stellar-testnet";
 let app: Awaited<ReturnType<typeof NestFactory.create>> | undefined;
@@ -259,5 +259,46 @@ test("challenge and audit event roll back together when audit persistence fails"
   } finally {
     await prisma.$executeRawUnsafe('DROP TRIGGER IF EXISTS aion_test_fail_wallet_link_audit ON "AuditEvent"');
     await prisma.$executeRawUnsafe("DROP FUNCTION IF EXISTS aion_test_fail_wallet_link_audit()");
+  }
+});
+
+
+test("login endpoint enforces account failure throttling with PostgreSQL persistence", async () => {
+  const id = randomUUID();
+  const email = `login-throttle-${id}@aion-integration.invalid`;
+  const passwordHash = await hashPassword("correct horse battery staple");
+  const user = await prisma.user.create({
+    data: { email, passwordHash, status: "ACTIVE" },
+  });
+
+  try {
+    const statuses: number[] = [];
+    for (let i = 0; i < 10; i += 1) {
+      const response = await request(app!.getHttpServer())
+        .post("/v1/auth/login")
+        .send({ email, password: "incorrect password attempt" });
+      statuses.push(response.status);
+    }
+    assert.deepEqual(statuses, Array(10).fill(401));
+
+    const throttled = await request(app!.getHttpServer())
+      .post("/v1/auth/login")
+      .send({ email, password: "incorrect password attempt" });
+    assert.equal(throttled.status, 429, JSON.stringify(throttled.body));
+
+    const bucketHash = (await import("node:crypto")).createHash("sha256")
+      .update(`aion-x-login:account:${email}`, "utf8").digest("hex");
+    const rows = await prisma.$queryRaw<Array<{ attempt_count: number }>>`
+      SELECT "attempt_count" FROM "auth_login_rate_limits"
+      WHERE "bucket_hash" = ${bucketHash}
+      ORDER BY "window_start" DESC LIMIT 1
+    `;
+    assert.equal(Number(rows[0]?.attempt_count), 10);
+  } finally {
+    await prisma.authLoginRateLimit.deleteMany({
+      where: { bucketHash: (await import("node:crypto")).createHash("sha256")
+        .update(`aion-x-login:account:${email}`, "utf8").digest("hex") },
+    });
+    await prisma.user.delete({ where: { id: user.id } });
   }
 });
