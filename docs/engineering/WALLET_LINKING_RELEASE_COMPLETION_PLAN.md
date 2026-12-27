@@ -13,8 +13,8 @@
 - **Real endpoint-to-PostgreSQL integration is verified on code commits:** workflow `52116205381` passed on `9aa6729e5aad003cfd2def53b5dd0ff6163bf4fc`; workflow `52117957662` passed on `3c2d91c7d7856b05c1ebb1d58d923d696b80d54c`; and workflow `52118054662` passed on `5485171903a656ae9420813e6d17e0a7dbeb233f`. Each successful run completed Prisma validation, isolated PostgreSQL migrations, rate-limit SQL verification, Prisma generation, API build, unit tests and the HTTP integration suite.
 - The latest PR #23 head observed during this review is `a19fea7039c33fe4edf8b2a41101ef96b674cbb0`. Its first workflow attempt `52118238306` was cancelled during container initialization before checkout; the job was rerun and completed successfully in the same run. All steps passed, including the PostgreSQL HTTP integration suite. This validates the latest observed PR #23 head.
 - The integration suite covers persisted challenge creation, real SEP-53 proof verification, wrong-key rejection, replay/concurrent verification, expiry, cross-organization access, PostgreSQL rate limiting, audit rollback on challenge creation/verification/revocation, and audit-chain integrity under concurrent events. Some negative-input and full concurrency edge cases in WP1/WP2 remain to be added; do not overstate the suite as covering every listed acceptance case.
-- The refreshed PR #27 demo build workflow `52119035461` passed on head `92af148670d67c947792be4b74cef65cacd7d6bf` (27 December 2026). Dependency installation and TypeScript/Vite production build passed; live wallet sessions remain unverified.
-- The PR #27 branch-specific demo-build workflow has now run successfully on the refreshed branch.
+- The refreshed PR #27 demo build workflow `52119035461` passed on source head `92af148670d67c947792be4b74cef65cacd7d6bf` (27 December 2026). A subsequent code change adjusted handling of the optional WalletConnect signerAddress; that new code requires a fresh build before merge. Live wallet sessions remain unverified.
+- The PR #27 branch-specific demo-build workflow passed for the earlier source revision; rerun CI for the latest code head after the signerAddress guard change.
 - Render reports the existing demo deployment for commit `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` as `live` at https://aion-x-demo.onrender.com. This deployment predates the latest API/mobile work and is not proof of current end-to-end compatibility.
 - No production database migration is authorized by this plan.
 
@@ -39,7 +39,7 @@ Required cases:
 11. PostgreSQL rate limit is shared across independent service instances and returns HTTP 429 after the configured limit.
 12. Verify the organization/user composite foreign keys and uniqueness constraints under conflicting concurrent requests.
 
-Verified evidence: the successful workflow runs listed above passed against isolated PostgreSQL. The implemented HTTP suite exercises real NestJS routes and Prisma persistence, including the core challenge, signature, replay, expiry, tenant-isolation, rate-limit and audit-rollback cases. Remaining: add explicit PostgreSQL-backed tests for the other listed negative-input and ownership edge cases before calling the full WP1 matrix complete. The latest observed run on PR #23 head `a19fea7039c33fe4edf8b2a41101ef96b674cbb0` was cancelled before tests started; a rerun was requested.
+Verified evidence: the successful workflow runs listed above passed against isolated PostgreSQL. The implemented HTTP suite exercises real NestJS routes and Prisma persistence, including the core challenge, signature, replay, expiry, tenant-isolation, rate-limit and audit-rollback cases. Remaining: add explicit PostgreSQL-backed tests for the other listed negative-input and ownership edge cases before calling the full WP1 matrix complete. The latest observed run on PR #23 head `a19fea7039c33fe4edf8b2a41101ef96b674cbb0` completed successfully after its initial job was cancelled during container initialization.
 
 ### WP2 — Transaction and concurrency hardening (partially verified; remaining contention cases open)
 
@@ -86,7 +86,7 @@ All findings must be triaged; critical/high findings must be fixed and retested 
 3. Merge PR #23 only after CI and independent review gates are satisfied.
 4. Keep PR #27 based on the latest API branch; retain its passing build and complete code review and live-device tests before any merge.
 5. Complete WP3 live compatibility tests before promoting the demo beyond Testnet.
-6. Merge PR #26 only after desktop/mobile matrix and security review pass.
+6. Merge PR #27 only after desktop/mobile matrix, dependency-lockfile CI, code review and security review pass.
 7. Keep Render demo on Testnet. Do not run production migrations or enable payment execution as part of wallet-link completion.
 
 ### WP7 — Reproducible demo dependencies (open)
@@ -110,7 +110,7 @@ All findings must be triaged; critical/high findings must be fixed and retested 
 - [ ] Independent security review and remediation record
 - [ ] PR #23 merge commit and post-merge CI
 - [x] PR #27 demo TypeScript/Vite build — workflow `52119035461` passed on head `92af148670d67c947792be4b74cef65cacd7d6bf`
-- [ ] PR #27 clean base comparison — ahead 7, behind 0; build workflow passed
+- [ ] PR #27 clean base comparison — ahead 12, behind 0; build workflow passed on the earlier source commit
 - [ ] PR #27 live device matrix and merge commit
 - [x] Render deployment commit SHA verified: `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` is reported live
 - [ ] Render deployment reviewed against the final approved PR #23 + refreshed PR #27 code state
