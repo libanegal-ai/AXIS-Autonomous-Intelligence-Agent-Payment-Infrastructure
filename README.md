@@ -98,6 +98,53 @@ A second successful **1 XLM native payment on Stellar Testnet** is documented in
 
 **Scope clarification:** These records demonstrate successful payments signed through a human-controlled wallet and verified on Stellar Testnet. They do not demonstrate autonomous AI-agent signing, unrestricted agent control of funds, or production payment readiness. They do not constitute a security audit, certification or regulatory approval.
 
+## How to run the Stellar Testnet demo
+
+### Prerequisites
+- Node.js 22 or later and npm.
+- A Stellar Testnet account with a small amount of test XLM.
+- The Varial browser wallet extension for the current desktop demo.
+- PostgreSQL only if you want to run the optional API identity and wallet-linking services.
+
+### Run the browser demo
+```bash
+cd apps/demo
+npm install
+npm run dev
+```
+Open the local Vite URL printed in the terminal. Connect a Stellar Testnet wallet, review the displayed transaction details, and approve the transaction in the wallet. The demo enforces a small amount cap and requires a human wallet signature; it does not let an AI agent sign or control private keys.
+
+### Run the optional API
+In a separate terminal:
+```bash
+cd apps/api
+npm install
+cp .env.example .env
+```
+Set `DATABASE_URL` to a **disposable, non-production PostgreSQL database**. Generate a local MFA key with `openssl rand -base64 32` and set it as `MFA_ENCRYPTION_KEY`. Set `CORS_ALLOWED_ORIGINS` to the exact local frontend origin, for example `http://localhost:5173`.
+```bash
+npx prisma validate
+npx prisma generate
+npx prisma migrate deploy
+npm run build
+npm run start:dev
+```
+The API listens on `http://localhost:3000/v1` by default. Never point local tests or a hackathon demo at a production database.
+
+### Automated checks
+```bash
+cd apps/api
+npm run typecheck
+npm run test:identity
+```
+The PostgreSQL wallet-link integration suite requires a separate disposable test database and may create/drop a test trigger:
+```bash
+DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/aion_x_test?schema=public" npm run test:wallet-links:integration
+```
+
+### Current integration boundary
+The API implements authentication, organisation access, MFA, audit events, login throttling and SEP-53 wallet identity linking. The demo's optional API panel can exercise supported identity and wallet-linking routes. **Server-side payment authorization, spending-policy evaluation, approval orchestration and backend payment reconciliation are not implemented in this branch.** Browser-local demo checks are not a substitute for server-side authorization. Payments are human-wallet-signed Stellar Testnet demonstrations only. No autonomous agent signing, production custody, Mainnet readiness, security certification or independent security audit is claimed.
+
 ## Transaction lifecycle
 
 ```text
