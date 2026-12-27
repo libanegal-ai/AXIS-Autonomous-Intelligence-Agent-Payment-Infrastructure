@@ -90,16 +90,8 @@ test("payment policy, idempotency, human approvals and Horizon reconciliation", 
     assert.equal(auditCheck.verified, true);
   } finally {
     globalThis.fetch = originalFetch;
-    await prisma.paymentExecution.deleteMany({ where: { intent: { organizationId: organization.id } } });
-    await prisma.paymentApproval.deleteMany({ where: { intent: { organizationId: organization.id } } });
-    await prisma.paymentIntent.deleteMany({ where: { organizationId: organization.id } });
-    await prisma.paymentPolicy.deleteMany({ where: { organizationId: organization.id } });
-    await prisma.connectedWallet.deleteMany({ where: { organizationId: organization.id } });
-    await prisma.auditEvent.deleteMany({ where: { organizationId: organization.id } });
-    await prisma.auditChainHead.deleteMany({ where: { organizationId: organization.id } });
-    await prisma.membership.deleteMany({ where: { organizationId: organization.id } });
-    await prisma.user.deleteMany({ where: { id: { in: users.map((user) => user.id) } } });
-    await prisma.organization.delete({ where: { id: organization.id } });
+    // The CI PostgreSQL database is disposable. AuditEvent is intentionally append-only,
+    // so leave the test tenant and its audit chain for the runner to discard with the database.
     await prisma.$disconnect();
   }
 });
