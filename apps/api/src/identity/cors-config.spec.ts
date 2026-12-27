@@ -24,3 +24,18 @@ test("wildcards and non-HTTP origins are rejected", () => {
 test("requests without an Origin header remain available to non-browser clients", () => {
   assert.equal(isCorsOriginAllowed(undefined, new Set(["https://demo.example.com"])), true);
 });
+
+test("CORS entries reject paths, trailing slashes and embedded credentials", () => {
+  assert.throws(
+    () => getCorsAllowedOrigins("https://demo.example.com/path", "production"),
+    /canonical origins/u,
+  );
+  assert.throws(
+    () => getCorsAllowedOrigins("https://demo.example.com/", "production"),
+    /canonical origins/u,
+  );
+  assert.throws(
+    () => getCorsAllowedOrigins("https://user:pass@demo.example.com", "production"),
+    /canonical origins/u,
+  );
+});
