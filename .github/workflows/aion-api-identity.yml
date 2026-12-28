@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - "apps/api/**"
+      - "apps/demo/**"
       - ".github/workflows/aion-api-identity.yml"
   push:
     branches:
@@ -66,3 +67,9 @@ jobs:
         run: npm run test:identity
       - name: Run wallet-link PostgreSQL HTTP integration tests
         run: npm run test:wallet-links:integration
+      - name: Install demo dependencies
+        working-directory: apps/demo
+        run: npm install
+      - name: Build desktop and mobile wallet demo
+        working-directory: apps/demo
+        run: npm run build
