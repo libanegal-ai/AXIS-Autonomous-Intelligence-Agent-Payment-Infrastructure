@@ -12,6 +12,7 @@ const context = { organizationId: "", userId: "", role: "OWNER" as const };
 const recipient = "G" + "A".repeat(55);
 let organizationId = "";
 let userId = "";
+let approverUserId = "";
 let activeAgentId = "";
 
 before(async () => {
@@ -26,6 +27,13 @@ before(async () => {
   userId = user.id;
   await prisma.membership.create({
     data: { organizationId, userId, role: "OWNER" },
+  });
+  const approver = await prisma.user.create({
+    data: { email: `payment-approver-${suffix}@example.invalid`, passwordHash: "test-only-not-a-real-credential", status: "ACTIVE" },
+  });
+  approverUserId = approver.id;
+  await prisma.membership.create({
+    data: { organizationId, userId: approverUserId, role: "OWNER" },
   });
   const agent = await prisma.agent.create({
     data: { organizationId, createdById: userId, name: "Integration Test Agent", status: "ACTIVE" },
@@ -70,9 +78,17 @@ test("threshold crossing requires human approval and owner decision is persisted
     agentId: activeAgentId, amount: "10", assetId: "native", recipient,
   }, "integration-intent-002");
   assert.equal(intent.status, "PENDING_HUMAN_APPROVAL");
-  const approved = await engine.decideIntent(context, intent.id, "APPROVE");
+  await assert.rejects(
+    engine.decideIntent(context, intent.id, "APPROVE"),
+    /requester cannot approve their own payment intent/,
+  );
+  const approved = await engine.decideIntent(
+    { ...context, userId: approverUserId },
+    intent.id,
+    "APPROVE",
+  );
   assert.equal(approved.status, "OWNER_APPROVED");
-  assert.equal(approved.approvedByUserId, userId);
+  assert.equal(approved.approvedByUserId, approverUserId);
 });
 
 test("policy denies a recipient outside the allowlist", async () => {
