@@ -124,7 +124,7 @@ npm run test:wallet-links:integration
 npm run start:dev
 ```
 
-The API listens on `http://localhost:3000/v1` by default. Never point local tests or a hackathon demo at a production database or the AXIS Battery database.
+The API listens on `http://localhost:3000/v1` by default. Never point local tests or a hackathon demo at a production database or any database used by another project.
 
 ### Start the browser demo
 In a second terminal:
