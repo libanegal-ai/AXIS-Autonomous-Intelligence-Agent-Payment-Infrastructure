@@ -11,6 +11,12 @@ CREATE UNIQUE INDEX "PaymentPolicy_organizationId_id_key"
 CREATE UNIQUE INDEX "PaymentPolicy_organizationId_agentId_id_key"
   ON "PaymentPolicy" ("organizationId", "agentId", "id");
 
+ALTER TABLE "AgentCredential"
+  ADD CONSTRAINT "AgentCredential_organizationId_agentId_fkey"
+  FOREIGN KEY ("organizationId", "agentId")
+  REFERENCES "Agent" ("organizationId", "id")
+  ON DELETE CASCADE ON UPDATE CASCADE;
+
 ALTER TABLE "PaymentPolicy"
   ADD CONSTRAINT "PaymentPolicy_organizationId_agentId_fkey"
   FOREIGN KEY ("organizationId", "agentId")
