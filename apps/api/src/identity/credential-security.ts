@@ -141,14 +141,16 @@ function hotp(secret: Buffer, counter: bigint): string {
 
 /** Verify six-digit RFC 6238 TOTP with a 30-second step and ±1 step drift. */
 export function verifyTotp(base32Secret: string, candidate: string, nowMs = Date.now()): boolean {
-  if (!/^\\d{6}$/u.test(candidate) || !Number.isFinite(nowMs)) return false;
+  if (!/^\\d{6}$/u.test(candidate) || !Number.isSafeInteger(nowMs) || nowMs < 0) return false;
 
   const secret = decodeBase32(base32Secret);
   if (!secret || secret.length < 10) return false;
 
   const counter = BigInt(Math.floor(nowMs / 30_000));
   for (const drift of [-1n, 0n, 1n]) {
-    const expected = Buffer.from(hotp(secret, counter + drift));
+    const candidateCounter = counter + drift;
+    if (candidateCounter < 0n) continue;
+    const expected = Buffer.from(hotp(secret, candidateCounter));
     const supplied = Buffer.from(candidate);
     if (timingSafeEqual(expected, supplied)) return true;
   }
