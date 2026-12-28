@@ -1,6 +1,6 @@
-# AION X — 50 Stellar Testnet Transaction Evidence Tracker
+# AION X — 28 Stellar Testnet Transaction Evidence Tracker
 
-**Target:** 50 successful Stellar Testnet transactions  
+**Target:** 28 successful Stellar Testnet transactions  
 **Network:** Stellar Testnet  
 **Asset scope:** Native XLM only for the current demo  
 **Rule:** Count a transaction only after its hash is recorded and its successful result is independently checked against Stellar Horizon. A transaction record alone does not prove the complete AION X governed-payment workflow.
@@ -34,8 +34,8 @@ The following seven transaction records have been added to the repository eviden
 
 ## Progress
 
-- Evidence records listed: **7 / 50**
-- Remaining target: **43**
+- Evidence records listed: **7 / 28**
+- Remaining target: **21**
 - Fully independently rechecked in this tracker: **Not yet established**
 - Complete governed AION X lifecycle demonstrated for every row: **Not established**
 
@@ -66,28 +66,6 @@ Do not treat the seven listed rows as independently verified until each record h
 | 26 | — | — | Pending | Not yet submitted |
 | 27 | — | — | Pending | Not yet submitted |
 | 28 | — | — | Pending | Not yet submitted |
-| 29 | — | — | Pending | Not yet submitted |
-| 30 | — | — | Pending | Not yet submitted |
-| 31 | — | — | Pending | Not yet submitted |
-| 32 | — | — | Pending | Not yet submitted |
-| 33 | — | — | Pending | Not yet submitted |
-| 34 | — | — | Pending | Not yet submitted |
-| 35 | — | — | Pending | Not yet submitted |
-| 36 | — | — | Pending | Not yet submitted |
-| 37 | — | — | Pending | Not yet submitted |
-| 38 | — | — | Pending | Not yet submitted |
-| 39 | — | — | Pending | Not yet submitted |
-| 40 | — | — | Pending | Not yet submitted |
-| 41 | — | — | Pending | Not yet submitted |
-| 42 | — | — | Pending | Not yet submitted |
-| 43 | — | — | Pending | Not yet submitted |
-| 44 | — | — | Pending | Not yet submitted |
-| 45 | — | — | Pending | Not yet submitted |
-| 46 | — | — | Pending | Not yet submitted |
-| 47 | — | — | Pending | Not yet submitted |
-| 48 | — | — | Pending | Not yet submitted |
-| 49 | — | — | Pending | Not yet submitted |
-| 50 | — | — | Pending | Not yet submitted |
 
 ## Evidence file template
 
