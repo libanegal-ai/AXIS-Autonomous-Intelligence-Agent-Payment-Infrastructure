@@ -9,6 +9,7 @@ import { PaymentIntentStatus, Prisma } from "@prisma/client";
 import { AuditService } from "../identity/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { evaluatePaymentPolicy } from "./payment-policy";
+import { validateSignedPaymentXdr } from "./stellar-payment-execution";
 
 type OrganizationContext = { organizationId: string; userId: string; role: "OWNER" | "ADMIN" | "OPERATOR" | "VIEWER" };
 type PolicyInput = {
@@ -180,6 +181,7 @@ export class PaymentEngineService {
                 PaymentIntentStatus.PENDING_HUMAN_APPROVAL,
                 PaymentIntentStatus.READY_FOR_OWNER_SIGNATURE,
                 PaymentIntentStatus.OWNER_APPROVED,
+                PaymentIntentStatus.SIGNED,
                 PaymentIntentStatus.SUBMITTED,
                 PaymentIntentStatus.CONFIRMED,
               ] },
@@ -294,6 +296,112 @@ export class PaymentEngineService {
       });
       return tx.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  }
+
+  async reserveSignedTransaction(context: OrganizationContext, intentId: string, signedTxXdr: string) {
+    if (typeof signedTxXdr !== "string" || signedTxXdr.length === 0 || signedTxXdr.length > 64 * 1024) {
+      throw new BadRequestException("A bounded signed transaction XDR is required.");
+    }
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const intent = await tx.paymentIntent.findFirst({
+          where: { id: intentId, organizationId: context.organizationId },
+        });
+        if (!intent) throw new NotFoundException("Payment intent not found.");
+        if (intent.status !== PaymentIntentStatus.READY_FOR_OWNER_SIGNATURE &&
+            intent.status !== PaymentIntentStatus.OWNER_APPROVED &&
+            intent.status !== PaymentIntentStatus.SIGNED) {
+          throw new ConflictException("Only a policy-cleared or owner-approved intent can reserve a wallet signature.");
+        }
+
+        const policy = await tx.paymentPolicy.findFirst({
+          where: { id: intent.policyId, organizationId: context.organizationId },
+          select: { enabled: true, version: true },
+        });
+        if (!policy || !policy.enabled || policy.version !== intent.policyVersion) {
+          throw new ConflictException("The payment policy is disabled or changed; this intent cannot be signed.");
+        }
+
+        const linkedWallets = await tx.connectedWallet.findMany({
+          where: {
+            organizationId: context.organizationId,
+            userId: context.userId,
+            network: "stellar-testnet",
+            status: "VERIFIED",
+          },
+          select: { publicAddress: true },
+        });
+        if (linkedWallets.length === 0) {
+          throw new ForbiddenException("The authenticated user has no verified Stellar Testnet wallet linked to this organization.");
+        }
+
+        let validated: ReturnType<typeof validateSignedPaymentXdr> | null = null;
+        let validationError: unknown;
+        for (const wallet of linkedWallets) {
+          try {
+            validated = validateSignedPaymentXdr(signedTxXdr, {
+              source: wallet.publicAddress,
+              recipient: intent.recipient,
+              amount: intent.amount.toString(),
+              assetId: intent.assetId,
+              memo: intent.memo,
+            });
+            break;
+          } catch (error) {
+            validationError = error;
+          }
+        }
+        if (!validated) {
+          if (validationError instanceof BadRequestException) throw validationError;
+          throw new ForbiddenException("The signed transaction was not authorised by one of this user's verified linked wallets.");
+        }
+
+        if (intent.status === PaymentIntentStatus.SIGNED) {
+          if (intent.transactionHash === validated.transactionHash) return intent;
+          throw new ConflictException("A different transaction hash is already reserved for this payment intent.");
+        }
+        if (intent.transactionHash) {
+          throw new ConflictException("This payment intent already has a transaction hash reserved.");
+        }
+
+        const updated = await tx.paymentIntent.updateMany({
+          where: {
+            id: intent.id,
+            organizationId: context.organizationId,
+            status: { in: [PaymentIntentStatus.READY_FOR_OWNER_SIGNATURE, PaymentIntentStatus.OWNER_APPROVED] },
+            transactionHash: null,
+          },
+          data: {
+            transactionHash: validated.transactionHash,
+            status: PaymentIntentStatus.SIGNED,
+          },
+        });
+        if (updated.count !== 1) {
+          throw new ConflictException("Payment intent changed concurrently; reload it before signing.");
+        }
+
+        await this.audit.recordWithinTransaction(tx, {
+          organizationId: context.organizationId,
+          actorUserId: context.userId,
+          action: "PAYMENT_INTENT_SIGNATURE_RESERVED",
+          resourceType: "PaymentIntent",
+          resourceId: intent.id,
+          metadata: {
+            transactionHash: validated.transactionHash,
+            source: validated.source,
+            network: "stellar-testnet",
+            broadcastedByApi: false,
+          },
+        });
+        return tx.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if ((error as { code?: string }).code === "P2002") {
+        throw new ConflictException("This Stellar transaction hash has already been reserved for another payment intent.");
+      }
+      throw error;
+    }
   }
 
   async cancelIntent(context: OrganizationContext, intentId: string) {
