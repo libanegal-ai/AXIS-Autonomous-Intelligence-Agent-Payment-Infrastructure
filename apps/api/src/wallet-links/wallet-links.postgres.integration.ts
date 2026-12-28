@@ -295,10 +295,9 @@ test("login endpoint enforces account failure throttling with PostgreSQL persist
     `;
     assert.equal(Number(rows[0]?.attempt_count), 10);
   } finally {
-    await prisma.authLoginRateLimit.deleteMany({
-      where: { bucketHash: (await import("node:crypto")).createHash("sha256")
-        .update(`aion-x-login:account:${email}`, "utf8").digest("hex") },
-    });
+    const bucketHash = (await import("node:crypto")).createHash("sha256")
+      .update(`aion-x-login:account:${email}`, "utf8").digest("hex");
+    await prisma.$executeRaw`DELETE FROM "auth_login_rate_limits" WHERE "bucket_hash" = ${bucketHash}`;
     await prisma.user.delete({ where: { id: user.id } });
   }
 });
