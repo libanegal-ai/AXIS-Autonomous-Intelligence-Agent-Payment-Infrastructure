@@ -34,7 +34,9 @@ test("MFA secret encryption round-trips and rejects a modified ciphertext", asyn
   const encrypted = encryptMfaSecret(secret);
   assert.equal(decryptMfaSecret(encrypted), secret);
   const pieces = encrypted.split(".");
-  pieces[2] = (pieces[2]![0] === "A" ? "B" : "A") + pieces[2]!.slice(1);
+  const bytes = Buffer.from(pieces[2]!, "base64url");
+  bytes[0] = bytes[0]! ^ 1;
+  pieces[2] = bytes.toString("base64url");
   assert.throws(() => decryptMfaSecret(pieces.join(".")));
 });
 
