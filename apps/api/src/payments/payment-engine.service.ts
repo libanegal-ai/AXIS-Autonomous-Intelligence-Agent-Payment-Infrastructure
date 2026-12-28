@@ -264,6 +264,10 @@ export class PaymentEngineService {
       if (intent.status !== PaymentIntentStatus.PENDING_HUMAN_APPROVAL) {
         throw new ConflictException("Only payment intents awaiting human approval can be decided.");
       }
+      // The principal that created a human-originated request cannot approve their own request.
+      if (intent.createdByUserId && intent.createdByUserId === context.userId) {
+        throw new ForbiddenException("The requester cannot approve their own payment intent.");
+      }
       if (decision === "APPROVE") {
         const currentPolicy = await tx.paymentPolicy.findFirst({
           where: { id: intent.policyId, organizationId: context.organizationId },
