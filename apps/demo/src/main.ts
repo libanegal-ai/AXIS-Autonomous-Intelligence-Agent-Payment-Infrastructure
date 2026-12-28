@@ -4,7 +4,6 @@ import "./style.css";
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const NETWORK_PASSPHRASE = Networks.TESTNET;
-const MAX_DEMO_AMOUNT = 1;
 const MAX_FEE_STROOPS = 10_000;
 const runtimeEnv = (import.meta as ImportMeta & { env: Record<string, string | undefined> }).env;
 const walletConnectProjectId = runtimeEnv.VITE_WALLETCONNECT_PROJECT_ID?.trim() ?? "";
@@ -44,7 +43,6 @@ async function connectMobileWallet(): Promise<string> {
 }
 
 type WalletState = { address: string } | null;
-type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string };
 type ApiOrganization = { id: string; name: string; slug: string; role: string };
 
 const app = document.querySelector<HTMLDivElement>("#app");
@@ -95,7 +93,8 @@ app.innerHTML = `
           <input id="agentId" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
           <button id="issueAgentCredential" class="btn secondary">Issue scoped agent credential (ADMIN)</button>
           <label for="agentCredentialToken">Agent credential <span>shown once · keep secret</span></label>
-          <input id="agentCredentialToken" type="password" autocomplete="off" spellcheck="false" placeholder="Issue or paste aionx_agent_… token" />
+          <input id="agentCredentialToken" type="text" autocomplete="off" spellcheck="false" placeholder="Issue or paste aionx_agent_… token" />
+          <button id="copyAgentCredential" class="btn secondary" disabled>Copy agent credential</button>
           <div id="agentCredentialStatus" class="wallet-state">Agent credential is restricted to payment-intent creation.</div>
           <button id="createIntent" class="btn secondary">Send agent-originated payment request</button>
           <div id="intentStatus" class="wallet-state">Create an intent under an enabled server-side policy.</div>
@@ -162,6 +161,7 @@ const linkWalletButton = el<HTMLButtonElement>("linkWallet");
 const linkStatus = el<HTMLDivElement>("linkStatus");
 const createIntentButton = el<HTMLButtonElement>("createIntent");
 const issueAgentCredentialButton = el<HTMLButtonElement>("issueAgentCredential");
+const copyAgentCredentialButton = el<HTMLButtonElement>("copyAgentCredential");
 const agentCredentialStatus = el<HTMLDivElement>("agentCredentialStatus");
 const approveIntentButton = el<HTMLButtonElement>("approveIntent");
 const signGovernedButton = el<HTMLButtonElement>("signGovernedIntent");
@@ -188,52 +188,6 @@ function showError(message: string) {
   resultBox.classList.add("error");
   resultBox.textContent = message;
 }
-function showSuccess(payment: VerifiedPayment) {
-  resultBox.classList.remove("hidden", "error");
-  resultBox.classList.add("success");
-  resultBox.replaceChildren();
-
-  const heading = document.createElement("div");
-  heading.className = "success-head";
-  heading.textContent = "✓ PAYMENT VERIFIED ON TESTNET";
-  resultBox.append(heading);
-
-  const addRow = (label: string, value: string, tag = "b") => {
-    const row = document.createElement("div");
-    row.className = "result-row";
-    const name = document.createElement("span");
-    name.textContent = label;
-    const content = document.createElement(tag);
-    content.textContent = value;
-    row.append(name, content);
-    resultBox.append(row);
-  };
-  addRow("Amount", payment.amount + " XLM");
-  addRow("Ledger", String(payment.ledger));
-  addRow("Transaction hash", payment.hash, "code");
-
-  if (/^[0-9a-f]{64}$/iu.test(payment.hash)) {
-    const explorer = document.createElement("a");
-    explorer.className = "explorer";
-    explorer.target = "_blank";
-    explorer.rel = "noreferrer";
-    explorer.href = "https://stellar.expert/explorer/testnet/tx/" + payment.hash;
-    explorer.textContent = "Open verified transaction ↗";
-    resultBox.append(explorer);
-  }
-}
-function validateIntent(destination: string, amountText: string): { amount: string } {
-  if (!wallet) throw new Error("Connect a Testnet wallet first.");
-  if (!StrKey.isValidEd25519PublicKey(destination)) throw new Error("Recipient must be a valid Stellar public key.");
-  if (destination === wallet.address) throw new Error("Recipient cannot be the connected source wallet.");
-  if (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,7})?$/u.test(amountText)) throw new Error("Enter a valid amount with up to 7 decimal places.");
-  const amount = Number(amountText);
-  if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_DEMO_AMOUNT) {
-    throw new Error("Demo policy blocked: amount must be greater than 0 and no more than 1 XLM.");
-  }
-  return { amount: amountText };
-}
-
 function apiBaseUrl(): string {
   const raw = el<HTMLInputElement>("apiBase").value.trim().replace(/\/+$/u, "");
   const url = new URL(raw);
@@ -500,6 +454,7 @@ issueAgentCredentialButton.addEventListener("click", async () => {
     );
     agentCredentialToken = issued.token;
     el<HTMLInputElement>("agentCredentialToken").value = issued.token;
+    copyAgentCredentialButton.disabled = false;
     agentCredentialStatus.textContent = "Credential issued once · expires " + new Date(issued.expiresAt).toLocaleString() +
       " · scope " + issued.scopes.join(", ") + ". Copy it securely; the API stores only its digest.";
   } catch (error) {
@@ -507,6 +462,17 @@ issueAgentCredentialButton.addEventListener("click", async () => {
     agentCredentialStatus.textContent = error instanceof Error ? error.message : "Agent credential issuance failed.";
   } finally {
     issueAgentCredentialButton.disabled = false;
+  }
+});
+
+copyAgentCredentialButton.addEventListener("click", async () => {
+  const token = el<HTMLInputElement>("agentCredentialToken").value.trim();
+  if (!token) return;
+  try {
+    await navigator.clipboard.writeText(token);
+    agentCredentialStatus.textContent = "Agent credential copied. Treat it as a secret; it is shown only once by the API.";
+  } catch {
+    agentCredentialStatus.textContent = "Clipboard unavailable. Select and copy the credential manually; do not share it.";
   }
 });
 
