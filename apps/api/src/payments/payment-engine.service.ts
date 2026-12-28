@@ -187,6 +187,7 @@ export class PaymentEngineService {
                 PaymentIntentStatus.SIGNED,
                 PaymentIntentStatus.SUBMITTED,
                 PaymentIntentStatus.CONFIRMED,
+                PaymentIntentStatus.FAILED,
               ] },
             },
             _sum: { amount: true },
