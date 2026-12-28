@@ -2,7 +2,7 @@
 
 **Status date:** 28 December 2026  
 **Repository:** `libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure`  
-**Baseline:** `main` at `0ea5c833f3015f16a3a2b4ec5c434967b2a1fd54`
+**Baseline:** `main` includes documentation merge `116b615b4eca03f6ede186f7b673e93b902f724a`
 
 ## Purpose
 
@@ -18,9 +18,7 @@ The current demonstrated scope is Stellar Testnet and native XLM. Do not imply M
 
 ## Default-branch baseline
 
-The default branch contains the canonical product framework, evidence and judge-readiness documentation, API quickstart and Render hosting guidance. The most recent main commit inspected for this record is:
-
-- `0ea5c833f3015f16a3a2b4ec5c434967b2a1fd54` — documentation alignment for AION X strategy and Render hosting.
+The default branch contains the canonical product framework, evidence and judge-readiness documentation, API quickstart and Render hosting guidance. The latest verified documentation update is PR #62, squash-merged into `main` at `116b615b4eca03f6ede186f7b673e93b902f724a`. The merged file was read back from `main` after merge.
 
 The baseline README records successful Stellar Testnet transaction evidence, including the 10 XLM transaction at ledger 6470858 and the 1 XLM transaction at ledger 6473392. Additional transactions should be added only with their own transaction hashes and independently verifiable ledger records; do not infer a total from incomplete records.
 
@@ -67,3 +65,19 @@ The following remain release gates unless newer, independently reviewable eviden
 **Engineering progress: substantial. Production release: NO-GO pending the gates above.**
 
 This record does not close external security, device, hosted-staging or live end-to-end validation. Close each gate only by linking its actual evidence and identifying the exact commit or deployment tested.
+
+
+## Newly confirmed blockers
+
+- PR #61 is not an implementation: its diff adds only a written hardening plan. Composite tenant foreign keys and PostgreSQL negative tests are still absent. Do not treat this as fixed or merge it as a security control.
+- A Vercel deployment bot comment on PR #61 reports a Vercel free-tier deployment quota failure. This is not a product test failure and does not prove Render is broken. Keep Vercel out of the release path; residual Vercel project/integration cleanup must be verified separately in GitHub and the Vercel account.
+- The prior Render validation report did not establish an independently successful external HTTPS health response or prove the frontend's configured API URL. These remain unverified, not passed.
+
+## Immediate repair order
+
+1. Implement composite tenant constraints in Prisma schema and an additive migration on a dedicated branch; add PostgreSQL negative tests for cross-organization and cross-agent references.
+2. Replay all migrations from empty PostgreSQL and run schema diff plus full exact-head CI.
+3. Verify Render frontend-to-API configuration and external health response; capture timestamped evidence.
+4. Obtain independent security review before merging payment, wallet or migration changes.
+
+Do not claim 100% completion until these checks have passed and their evidence is linked.
