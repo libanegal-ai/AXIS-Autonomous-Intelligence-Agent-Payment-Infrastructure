@@ -67,6 +67,11 @@ The following remain release gates unless newer, independently reviewable eviden
 This record does not close external security, device, hosted-staging or live end-to-end validation. Close each gate only by linking its actual evidence and identifying the exact commit or deployment tested.
 
 
+## Tenant-integrity implementation candidate
+
+- [PR #63](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/pull/63) now contains an additive composite-foreign-key migration, matching Prisma composite relations, and PostgreSQL negative integration tests for cross-tenant Agent, PaymentPolicy and AgentCredential references.
+- PR #63 is Draft and is based on the governed payment-engine chain. Its exact-head GitHub Actions run is pending; it is not yet validated or merged. Keep it out of production until Prisma validation, full disposable-PostgreSQL migration replay, negative tests and independent security review pass.
+
 ## Newly confirmed blockers
 
 - PR #61 is not an implementation: its diff adds only a written hardening plan. Composite tenant foreign keys and PostgreSQL negative tests are still absent. Do not treat this as fixed or merge it as a security control.
