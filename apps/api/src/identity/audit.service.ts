@@ -51,6 +51,11 @@ export class AuditService {
     await this.append(tx, input);
   }
 
+  /** Backward-compatible name used by the wallet-link module. */
+  async recordInTransaction(tx: Prisma.TransactionClient, input: AuditInput): Promise<void> {
+    await this.append(tx, input);
+  }
+
   async record(input: AuditInput): Promise<void> {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
