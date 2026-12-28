@@ -71,7 +71,7 @@ export class PaymentEngineService {
 
     return this.prisma.$transaction(async (tx) => {
       const policy = await tx.paymentPolicy.upsert({
-        where: { agentId },
+        where: { organizationId_agentId: { organizationId: context.organizationId, agentId } },
         create: {
           organizationId: context.organizationId,
           agentId,
