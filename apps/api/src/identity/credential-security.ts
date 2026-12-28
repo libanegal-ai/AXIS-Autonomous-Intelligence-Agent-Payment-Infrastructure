@@ -62,6 +62,8 @@ export async function hashPassword(password: string): Promise<string> {
 }
 
 export async function verifyPassword(password: string, encoded: string): Promise<boolean> {
+  if (password.length === 0 || password.length > 1024) return false;
+
   const parts = encoded.split("$");
   if (parts.length !== 6 || parts[0] !== "scrypt") return false;
 
@@ -175,12 +177,21 @@ export function verifyTotp(base32Secret: string, candidate: string, nowMs = Date
 function mfaEncryptionKey(): Buffer {
   const encoded = process.env.MFA_ENCRYPTION_KEY;
   if (!encoded) throw new Error("MFA_ENCRYPTION_KEY is required for MFA operations.");
+  if (!/^[A-Za-z0-9+/]{43}=$/u.test(encoded)) {
+    throw new Error("MFA_ENCRYPTION_KEY must be a canonical base64-encoded 32-byte key.");
+  }
 
   const key = Buffer.from(encoded, "base64");
-  if (key.length !== 32) {
-    throw new Error("MFA_ENCRYPTION_KEY must be a base64-encoded 32-byte key.");
+  if (key.length !== 32 || key.toString("base64") !== encoded) {
+    throw new Error("MFA_ENCRYPTION_KEY must be a canonical base64-encoded 32-byte key.");
   }
   return key;
+}
+
+function decodeBase64Url(value: string): Buffer | null {
+  if (!/^[A-Za-z0-9_-]+$/u.test(value)) return null;
+  const decoded = Buffer.from(value, "base64url");
+  return decoded.toString("base64url") === value ? decoded : null;
 }
 
 export function generateTotpSecret(): string {
@@ -197,6 +208,10 @@ export function generateTotpSecret(): string {
 }
 
 export function encryptMfaSecret(secret: string): string {
+  if (secret.length === 0 || secret.length > 1024) {
+    throw new Error("MFA secret must contain between 1 and 1024 characters.");
+  }
+
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", mfaEncryptionKey(), iv);
   const encrypted = Buffer.concat([cipher.update(secret, "utf8"), cipher.final()]);
@@ -212,10 +227,10 @@ export function decryptMfaSecret(payload: string): string {
   }
 
   const [ivText, tagText, encryptedText] = parts as [string, string, string];
-  const iv = Buffer.from(ivText, "base64url");
-  const tag = Buffer.from(tagText, "base64url");
-  const encrypted = Buffer.from(encryptedText, "base64url");
-  if (iv.length !== 12 || tag.length !== 16 || encrypted.length === 0) {
+  const iv = decodeBase64Url(ivText);
+  const tag = decodeBase64Url(tagText);
+  const encrypted = decodeBase64Url(encryptedText);
+  if (!iv || !tag || !encrypted || iv.length !== 12 || tag.length !== 16 || encrypted.length === 0) {
     throw new Error("Invalid encrypted MFA secret.");
   }
 
