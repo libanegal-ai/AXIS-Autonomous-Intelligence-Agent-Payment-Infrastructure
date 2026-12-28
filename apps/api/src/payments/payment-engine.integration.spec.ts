@@ -203,6 +203,14 @@ test("reserves the exact verified wallet-signed transaction hash before broadcas
 });
 
 test("owner cannot approve an intent created under a superseded policy version", async () => {
+  await engine.savePolicy(context, activeAgentId, {
+    enabled: true,
+    maxPerTransaction: "25",
+    dailyLimit: "100",
+    approvalThreshold: "10",
+    allowedAssets: ["native"],
+    allowedRecipients: [recipient],
+  });
   const intent = await engine.createIntent(context, {
     agentId: activeAgentId, amount: "10", assetId: "native", recipient,
   }, "integration-intent-stale-policy");
