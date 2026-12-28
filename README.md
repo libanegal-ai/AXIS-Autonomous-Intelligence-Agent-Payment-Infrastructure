@@ -197,6 +197,10 @@ Wallet custody choices (non-custodial, custodial or hybrid) require a deliberate
 
 These levels are planning categories, not a claim that the listed future capabilities are currently available.
 
+## Hosting and deployment
+
+Render is the selected hosting platform. Existing API and demo services are hosted on Render; see [Render Hosting & Deployment](docs/RENDER-HOSTING-DEPLOYMENT.md) for the observed service configuration, branch cautions, verification boundaries and remaining release gates. Existing hosted services do not by themselves establish production readiness.
+
 ## Repository documentation
 
 - [Canonical Product Strategy & DoraHacks Alignment](docs/AION-X-CANONICAL-PRODUCT-STRATEGY.md)
