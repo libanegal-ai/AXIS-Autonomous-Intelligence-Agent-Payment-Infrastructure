@@ -325,3 +325,107 @@ test("owner cannot approve an intent created under a superseded policy version",
   const unchanged = await prisma.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } });
   assert.equal(unchanged.status, "PENDING_HUMAN_APPROVAL");
 });
+
+test("PostgreSQL rejects cross-tenant agent, policy and credential references", async () => {
+  const foreignOrganization = await prisma.organization.create({
+    data: { name: "Foreign Tenant Integration Test", slug: `foreign-payment-${suffix}` },
+  });
+  const foreignAgent = await prisma.agent.create({
+    data: { organizationId: foreignOrganization.id, name: "Foreign Tenant Agent", status: "ACTIVE" },
+  });
+  const foreignPolicy = await prisma.paymentPolicy.create({
+    data: {
+      organizationId: foreignOrganization.id,
+      agentId: foreignAgent.id,
+      enabled: true,
+      maxPerTransaction: "25",
+      dailyLimit: "100",
+      approvalThreshold: "10",
+      allowedAssets: ["native"],
+      allowedRecipients: [recipient],
+    },
+  });
+  const foreignCredential = await prisma.agentCredential.create({
+    data: {
+      organizationId: foreignOrganization.id,
+      agentId: foreignAgent.id,
+      createdByUserId: userId,
+      label: "foreign tenant test credential",
+      tokenPrefix: "test_only",
+      tokenHash: `test-${suffix}-foreign-credential`,
+      expiresAt: new Date(Date.now() + 60_000),
+    },
+  });
+
+  await assert.rejects(
+    prisma.paymentPolicy.create({
+      data: {
+        organizationId,
+        agentId: foreignAgent.id,
+        enabled: true,
+        maxPerTransaction: "25",
+        dailyLimit: "100",
+        approvalThreshold: "10",
+        allowedAssets: ["native"],
+        allowedRecipients: [recipient],
+      },
+    }),
+    /Foreign key constraint failed/,
+    "a policy cannot bind an agent owned by another organization",
+  );
+
+  await assert.rejects(
+    prisma.agentCredential.create({
+      data: {
+        organizationId,
+        agentId: foreignAgent.id,
+        createdByUserId: userId,
+        label: "cross-tenant credential",
+        tokenPrefix: "test_only",
+        tokenHash: `test-${suffix}-cross-tenant-credential`,
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    }),
+    /Foreign key constraint failed/,
+    "a credential cannot bind an agent owned by another organization",
+  );
+
+  await assert.rejects(
+    prisma.paymentIntent.create({
+      data: {
+        organizationId,
+        agentId: activeAgentId,
+        policyId: foreignPolicy.id,
+        idempotencyKey: `cross-tenant-policy-${suffix}`,
+        amount: "1",
+        assetId: "native",
+        recipient,
+        status: "READY_FOR_OWNER_SIGNATURE",
+        decisionReason: "database tenant-boundary negative test",
+        policyVersion: 1,
+      },
+    }),
+    /Foreign key constraint failed/,
+    "an intent cannot reference another tenant's payment policy",
+  );
+
+  await assert.rejects(
+    prisma.paymentIntent.create({
+      data: {
+        organizationId,
+        agentId: activeAgentId,
+        policyId: (await prisma.paymentPolicy.findUniqueOrThrow({ where: { agentId: activeAgentId } })).id,
+        createdByCredentialId: foreignCredential.id,
+        idempotencyKey: `cross-tenant-credential-${suffix}`,
+        amount: "1",
+        assetId: "native",
+        recipient,
+        status: "READY_FOR_OWNER_SIGNATURE",
+        decisionReason: "database credential-boundary negative test",
+        policyVersion: 1,
+      },
+    }),
+    /Foreign key constraint failed/,
+    "an intent cannot attribute creation to another tenant's credential",
+  );
+});
