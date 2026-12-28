@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../identity/audit.service";
 import { PaymentEngineService } from "./payment-engine.service";
+import { Account, Asset, Keypair, Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 
 const prisma = new PrismaService();
 const audit = new AuditService(prisma);
@@ -115,6 +116,57 @@ test("owner can cancel an intent before network submission", async () => {
   }, "integration-intent-005");
   const cancelled = await engine.cancelIntent(context, intent.id);
   assert.equal(cancelled.status, "CANCELLED");
+});
+
+test("reserves the exact verified wallet-signed transaction hash before broadcast", async () => {
+  const source = Keypair.random();
+  const destination = Keypair.random();
+  await engine.savePolicy(context, activeAgentId, {
+    enabled: true,
+    maxPerTransaction: "25",
+    dailyLimit: "100",
+    approvalThreshold: "10",
+    allowedAssets: ["native"],
+    allowedRecipients: [destination.publicKey()],
+  });
+  const intent = await engine.createIntent(context, {
+    agentId: activeAgentId,
+    amount: "2.5",
+    assetId: "native",
+    recipient: destination.publicKey(),
+  }, "integration-signature-reservation-001");
+
+  await prisma.connectedWallet.create({
+    data: {
+      organizationId,
+      userId,
+      network: "stellar-testnet",
+      publicAddress: source.publicKey(),
+      status: "VERIFIED",
+      verifiedAt: new Date(),
+    },
+  });
+
+  const transaction = new TransactionBuilder(new Account(source.publicKey(), "1"), {
+    fee: "100",
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(Operation.payment({
+      destination: destination.publicKey(),
+      asset: Asset.native(),
+      amount: "2.5",
+    }))
+    .setTimeout(180)
+    .build();
+  transaction.sign(source);
+
+  const reserved = await engine.reserveSignedTransaction(context, intent.id, transaction.toXdr());
+  assert.equal(reserved.status, "SIGNED");
+  assert.equal(reserved.transactionHash, Buffer.from(transaction.hash()).toString("hex"));
+
+  const repeated = await engine.reserveSignedTransaction(context, intent.id, transaction.toXdr());
+  assert.equal(repeated.id, intent.id);
+  assert.equal(repeated.transactionHash, reserved.transactionHash);
 });
 
 test("owner cannot approve an intent created under a superseded policy version", async () => {
