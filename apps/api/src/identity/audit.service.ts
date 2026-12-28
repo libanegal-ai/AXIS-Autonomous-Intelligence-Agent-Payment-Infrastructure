@@ -74,7 +74,7 @@ export class AuditService {
     const sequence = head.lastSequence + 1n;
     const occurredAt = new Date();
     const previousHash = head.lastHash ?? "GENESIS";
-    const eventHash = calculateAuditHash(previousHash + "\\n" + eventPayload(input, sequence, occurredAt));
+    const eventHash = calculateAuditHash(previousHash + "\n" + eventPayload(input, sequence, occurredAt));
 
     await tx.auditEvent.create({
       data: {
