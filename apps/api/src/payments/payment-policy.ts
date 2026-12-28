@@ -32,7 +32,10 @@ const ASSET_ID = /^(?:native|[A-Z0-9]{1,12}:G[A-Z2-7]{55})$/u;
 /** Parse non-negative Stellar-precision decimal strings without floating-point arithmetic. */
 function toUnits(value: string): bigint | null {
   if (typeof value !== "string" || value.length > 64 || !DECIMAL.test(value)) return null;
-  const [whole, fraction = ""] = value.split(".");
+  const parts = value.split(".");
+  const whole = parts[0];
+  if (whole === undefined) return null;
+  const fraction = parts[1] ?? "";
   return BigInt(whole) * 10_000_000n + BigInt(fraction.padEnd(7, "0"));
 }
 
