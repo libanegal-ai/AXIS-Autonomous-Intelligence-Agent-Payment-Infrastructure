@@ -216,6 +216,7 @@ export class PaymentEngineService {
               policyId: policy.id,
               createdByUserId: context.userId,
               createdByAgentId: context.agentId,
+              createdByCredentialId: context.credentialId,
               idempotencyKey,
               amount: new Prisma.Decimal(input.amount),
               assetId: input.assetId,
@@ -273,6 +274,15 @@ export class PaymentEngineService {
       // The principal that created a human-originated request cannot approve their own request.
       if (intent.createdByUserId && intent.createdByUserId === context.userId) {
         throw new ForbiddenException("The requester cannot approve their own payment intent.");
+      }
+      if (intent.createdByCredentialId) {
+        const issuingCredential = await tx.agentCredential.findUnique({
+          where: { id: intent.createdByCredentialId },
+          select: { createdByUserId: true },
+        });
+        if (!issuingCredential || issuingCredential.createdByUserId === context.userId) {
+          throw new ForbiddenException("The human who issued the agent credential cannot approve its payment intent.");
+        }
       }
       if (decision === "APPROVE") {
         const currentPolicy = await tx.paymentPolicy.findFirst({
