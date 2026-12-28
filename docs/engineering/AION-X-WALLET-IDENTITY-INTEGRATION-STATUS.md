@@ -13,7 +13,7 @@
 - Verified links can be listed and revoked by the same authenticated organization member.
 - Challenge and verification attempts are rate-limited; wallet-link and audit writes share a database transaction.
 - Browser CORS uses an explicit origin allowlist. Production requires configured origins and `WALLET_LINK_DOMAIN`.
-- The follow-on execution branch adds a wallet-bound signed-XDR validator and an authenticated signature-reservation endpoint. It checks the signed transaction against the PaymentIntent, verifies the linked wallet signature, and persists the exact transaction hash with the `SIGNED` state before any client broadcast.
+- The follow-on execution branch adds a wallet-bound signed-XDR validator, signature-reservation endpoint, and a browser integration path that creates a persisted PaymentIntent, reserves the signed hash before broadcasting the exact signed transaction, and calls server-side reconciliation.
 
 ## Security boundary
 
@@ -23,12 +23,11 @@ The payment engine remains responsible for policy evaluation and approval record
 
 ## Required validation before merge or production
 
-1. Exact-head GitHub Actions: Prisma generation and validation, ordered migration deployment on isolated PostgreSQL 16, API typecheck, unit tests, wallet-link HTTP/PostgreSQL integration tests, and signed-XDR validation/reservation integration tests.
-2. Integrate the signature-reservation endpoint into the browser flow so it creates/loads a persisted PaymentIntent, obtains the local wallet signature, reserves the hash, and only then broadcasts the exact signed XDR.
-3. Add independent Horizon reconciliation that checks the reserved hash and exact transaction/payment operation before marking a payment confirmed.
-4. Live desktop and iPhone WalletConnect compatibility tests using Stellar Testnet.
-5. Negative tests for wrong signer, replay, expiry, cross-organization access, rate limits, concurrent consumption, altered signed transaction, hash reuse, and audit-write rollback.
-6. Independent security review of challenge construction, SEP-53 verification, transaction-envelope validation, auth/session handling, CORS, rate limits, and database transactions.
-7. Review the full migration history and package dependency audit on the exact merge candidate.
+1. Exact-head GitHub Actions must pass: Prisma generation and validation, ordered migration deployment on PostgreSQL 16, API typecheck, unit tests, wallet-link HTTP/PostgreSQL integration tests, demo TypeScript/Vite build, and signed-XDR/reservation/reconciliation integration tests.
+2. Complete live desktop and iPhone WalletConnect compatibility tests using Stellar Testnet.
+3. Execute a complete governed payment on Stellar Testnet through the browser integration and preserve independent Horizon evidence for the exact reserved hash and payment operation.
+4. Add/retain negative tests for wrong signer, replay, expiry, cross-organization access, rate limits, concurrent consumption, altered signed transaction, hash reuse, delayed Horizon operation indexing, and audit-write rollback.
+5. Independent security review of challenge construction, SEP-53 verification, transaction-envelope validation, auth/session handling, CORS, rate limits, and database transactions.
+6. Review the full migration history and package dependency audit on the exact merge candidate, and validate in isolated staging.
 
 A successful wallet-link test is not evidence of governed payment execution. Production remains NO-GO until all payment-engine and release gates are separately satisfied.
