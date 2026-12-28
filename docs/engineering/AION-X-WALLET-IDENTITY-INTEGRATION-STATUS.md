@@ -31,3 +31,8 @@ The payment engine remains responsible for policy evaluation and approval record
 6. Review the full migration history and package dependency audit on the exact merge candidate, and validate in isolated staging.
 
 A successful wallet-link test is not evidence of governed payment execution. Production remains NO-GO until all payment-engine and release gates are separately satisfied.
+
+
+## Agent credential issuer and approval separation
+
+Agent-originated PaymentIntents persist the exact issuing `AgentCredential` reference. The credential's human issuer is therefore identifiable after request creation, even if the credential is later revoked. When an intent requires approval, the payment engine rejects approval by that credential issuer and requires a different OWNER in the same organization. This is enforced server-side in the approval transaction and covered by PostgreSQL integration tests; the browser UI is not the security boundary.
