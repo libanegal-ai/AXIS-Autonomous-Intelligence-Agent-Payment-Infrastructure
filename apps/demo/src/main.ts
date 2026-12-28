@@ -65,7 +65,7 @@ app.innerHTML = `
     <section class="workspace">
       <div class="panel request-panel">
         <div class="panel-head"><div><div class="eyebrow">PAYMENT INTENT</div><h2>Agent request</h2></div><span class="step">01</span></div>
-        <div class="agent-card"><div class="agent-icon">✳</div><div><b>Procurement Agent</b><small>Agent ID · AION-DEMO-001</small></div><span class="live-dot">DEMO</span></div>
+        <div class="agent-card"><div class="agent-icon">✳</div><div><b>Registered AION Agent</b><small>Agent identity authenticated by scoped API credential</small></div><span class="live-dot">DEMO</span></div>
         <div class="backend-box">
           <div class="policy-title"><span>AION X ACCOUNT & WALLET LINK</span><span class="policy-state">WALLET IDENTITY API</span></div>
           <label for="apiBase">API base URL</label>
@@ -85,13 +85,6 @@ app.innerHTML = `
         <input id="destination" autocomplete="off" spellcheck="false" placeholder="G... destination public key" />
         <label for="amount">Amount <span>Native XLM · Testnet only</span></label>
         <div class="amount-wrap"><input id="amount" inputmode="decimal" value="0.5" /><b>XLM</b></div>
-        <div class="policy-box">
-          <div class="policy-title"><span>POLICY ENGINE</span><span class="policy-state">LOCAL DEMO RULES</span></div>
-          <div class="rule"><i></i><span>Testnet network enforced</span><b>ON</b></div>
-          <div class="rule"><i></i><span>Maximum payment ≤ 1 XLM</span><b>ON</b></div>
-          <div class="rule"><i></i><span>Maximum fee ≤ 10,000 stroops</span><b>ON</b></div>
-          <div class="rule"><i></i><span>Human wallet signature required</span><b>ON</b></div>
-        </div>
         <button id="connect" class="btn secondary">Connect Varial wallet</button>
         <div id="wallet" class="wallet-state">Wallet not connected</div>
         <button id="linkWallet" class="btn secondary" disabled>Verify & link wallet to account</button>
@@ -100,7 +93,11 @@ app.innerHTML = `
           <div class="policy-title"><span>SERVER-SIDE PAYMENT GOVERNANCE</span><span class="policy-state">AION API</span></div>
           <label for="agentId">Registered AION Agent ID <span>UUID</span></label>
           <input id="agentId" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
-          <button id="createIntent" class="btn secondary">Create governed payment intent</button>
+          <button id="issueAgentCredential" class="btn secondary">Issue scoped agent credential (ADMIN)</button>
+          <label for="agentCredentialToken">Agent credential <span>shown once · keep secret</span></label>
+          <input id="agentCredentialToken" type="password" autocomplete="off" spellcheck="false" placeholder="Issue or paste aionx_agent_… token" />
+          <div id="agentCredentialStatus" class="wallet-state">Agent credential is restricted to payment-intent creation.</div>
+          <button id="createIntent" class="btn secondary">Send agent-originated payment request</button>
           <div id="intentStatus" class="wallet-state">Create an intent under an enabled server-side policy.</div>
           <div id="intentDetails" class="intent-details">No governed payment intent loaded.</div>
           <div class="approver-box">
@@ -118,8 +115,7 @@ app.innerHTML = `
           <button id="signGovernedIntent" class="btn primary" disabled>Wallet sign · reserve · broadcast · reconcile <span>↗</span></button>
           <button id="refreshIntent" class="btn secondary" disabled>Refresh intent status</button>
         </div>
-        <button id="execute" class="btn primary" disabled>Run policy checks <span>↗</span></button>
-        <p class="fineprint">Demo policy checks run in this browser and are not a production authorization service. Never use real funds.</p>
+        
       </div>
       <div class="panel evidence-panel">
         <div class="panel-head"><div><div class="eyebrow">TRUST & VERIFICATION</div><h2>Execution timeline</h2></div><span class="step">02</span></div>
@@ -142,6 +138,7 @@ let wallet: WalletState = null;
 let apiToken: string | null = null;
 let apiOrganizations: ApiOrganization[] = [];
 let approverToken: string | null = null;
+let agentCredentialToken: string | null = null;
 let currentIntent: { id: string; status: string; amount: string; recipient: string; assetId: string; memo?: string | null; transactionHash?: string | null; decisionReason?: string } | null = null;
 let busy = false;
 
@@ -155,7 +152,6 @@ const el = <T extends HTMLElement>(id: string) => {
 const configuredApiBase = runtimeEnv.VITE_API_BASE_URL?.trim();
 el<HTMLInputElement>("apiBase").value = configuredApiBase || "http://localhost:3000/v1";
 const connectButton = el<HTMLButtonElement>("connect");
-const executeButton = el<HTMLButtonElement>("execute");
 const walletLabel = el<HTMLDivElement>("wallet");
 const timeline = el<HTMLDivElement>("timeline");
 const resultBox = el<HTMLDivElement>("result");
@@ -165,6 +161,8 @@ const apiConnectButton = el<HTMLButtonElement>("connectApi");
 const linkWalletButton = el<HTMLButtonElement>("linkWallet");
 const linkStatus = el<HTMLDivElement>("linkStatus");
 const createIntentButton = el<HTMLButtonElement>("createIntent");
+const issueAgentCredentialButton = el<HTMLButtonElement>("issueAgentCredential");
+const agentCredentialStatus = el<HTMLDivElement>("agentCredentialStatus");
 const approveIntentButton = el<HTMLButtonElement>("approveIntent");
 const signGovernedButton = el<HTMLButtonElement>("signGovernedIntent");
 const refreshIntentButton = el<HTMLButtonElement>("refreshIntent");
@@ -403,7 +401,6 @@ connectButton.addEventListener("click", async () => {
     linkStatus.textContent = apiToken ? "Ready to verify wallet ownership." : "Authenticate the AION X API to link this wallet to your account.";
     walletLabel.textContent = `Connected · ${address.slice(0, 8)}…${address.slice(-6)} · Testnet · ${walletProvider === "wallet-kit" ? "Stellar Wallets Kit" : "Varial"}`;
     walletLabel.classList.add("connected");
-    executeButton.disabled = false;
     setStep(0, "done", "Wallet address confirmed against Stellar Testnet");
   } catch (error) {
     showError(error instanceof Error ? error.message : "Wallet connection failed.");
@@ -489,6 +486,30 @@ async function refreshCurrentIntent() {
   renderIntent(latest);
 }
 
+issueAgentCredentialButton.addEventListener("click", async () => {
+  issueAgentCredentialButton.disabled = true;
+  agentCredentialStatus.textContent = "Issuing a scoped credential…";
+  try {
+    const agentId = el<HTMLInputElement>("agentId").value.trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(agentId)) {
+      throw new Error("Enter the registered AION Agent UUID first.");
+    }
+    const issued = await apiJson<{ token: string; expiresAt: string; scopes: string[] }>(
+      "/organizations/current/agents/" + encodeURIComponent(agentId) + "/credentials",
+      { method: "POST", body: JSON.stringify({ label: "AION X governed demo agent", expiresInDays: 1 }) },
+    );
+    agentCredentialToken = issued.token;
+    el<HTMLInputElement>("agentCredentialToken").value = issued.token;
+    agentCredentialStatus.textContent = "Credential issued once · expires " + new Date(issued.expiresAt).toLocaleString() +
+      " · scope " + issued.scopes.join(", ") + ". Copy it securely; the API stores only its digest.";
+  } catch (error) {
+    agentCredentialToken = null;
+    agentCredentialStatus.textContent = error instanceof Error ? error.message : "Agent credential issuance failed.";
+  } finally {
+    issueAgentCredentialButton.disabled = false;
+  }
+});
+
 createIntentButton.addEventListener("click", async () => {
   createIntentButton.disabled = true;
   try {
@@ -502,16 +523,26 @@ createIntentButton.addEventListener("click", async () => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(agentId)) {
       throw new Error("Enter the registered AION Agent UUID.");
     }
-    const memo = undefined;
-    const created = await apiJson<NonNullable<typeof currentIntent>>("/organizations/current/payment-intents", {
+    const token = el<HTMLInputElement>("agentCredentialToken").value.trim() || agentCredentialToken;
+    if (!token || !/^aionx_agent_[A-Za-z0-9_-]{43}$/u.test(token)) {
+      throw new Error("Issue or paste a valid scoped AION agent credential first.");
+    }
+    agentCredentialToken = token;
+    const response = await fetch(apiBaseUrl() + "/agent-runtime/payment-intents", {
       method: "POST",
-      headers: { "Idempotency-Key": "web-" + crypto.randomUUID() },
-      body: JSON.stringify({ agentId, amount: amountText, assetId: "native", recipient: destination, ...(memo ? { memo } : {}) }),
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token,
+        "Idempotency-Key": "agent-web-" + crypto.randomUUID(),
+      },
+      body: JSON.stringify({ amount: amountText, assetId: "native", recipient: destination }),
     });
+    const created = await response.json() as NonNullable<typeof currentIntent> & { message?: string };
+    if (!response.ok || !created.id) throw new Error(created.message ?? "Agent payment request was rejected by AION X.");
     renderIntent(created);
-    intentStatus.textContent = "Payment intent created by server-side policy · " + created.status;
+    intentStatus.textContent = "Agent-authenticated request evaluated by server-side PaymentPolicy · " + created.status;
   } catch (error) {
-    intentStatus.textContent = error instanceof Error ? error.message : "Intent creation failed.";
+    intentStatus.textContent = error instanceof Error ? error.message : "Agent-originated intent creation failed.";
   } finally {
     createIntentButton.disabled = false;
   }
@@ -667,7 +698,4 @@ refreshIntentButton.addEventListener("click", async () => {
   finally { refreshIntentButton.disabled = !currentIntent; }
 });
 
-executeButton.disabled = true;
-executeButton.textContent = "Use server-side governed payment flow above";
-executeButton.title = "The browser-local demo transfer path is disabled; use persisted AION X policy and payment intents.";
 
