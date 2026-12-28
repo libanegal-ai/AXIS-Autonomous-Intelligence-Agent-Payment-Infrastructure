@@ -106,6 +106,25 @@ A second successful **1 XLM native payment on Stellar Testnet** is documented in
 
 **Detailed evidence record:** [STELLAR-TESTNET-TRANSACTION-95770F22.md](docs/evidence/STELLAR-TESTNET-TRANSACTION-95770F22.md).
 
+### Additional 1 XLM native payment — owner-reported evidence
+
+A third exact transaction hash is available from the project owner's supplied evidence.
+
+| Evidence | Recorded value |
+|---|---|
+| Network | Stellar Testnet |
+| Asset / amount | Native XLM / 1 XLM (owner-reported) |
+| Transaction status | Successful (owner-reported) |
+| Ledger | 6475229 |
+| Timestamp | 2026-12-27 19:30:05 UTC |
+| Source account | `GAVZ…JAUQFL` (abbreviated in supplied evidence) |
+| Destination | Binance deposit account `GABF…` (abbreviated in supplied evidence) |
+| Transaction hash | `f3bce35ad1310a08e47e8a97d4ba27ef77e3755aa311a13bf6386adc9e26c650` |
+
+**Explorer reference:** [View the transaction on Stellar Horizon](https://horizon-testnet.stellar.org/transactions/f3bce35ad1310a08e47e8a97d4ba27ef77e3755aa311a13bf6386adc9e26c650).
+
+**Evidence status:** This record is transcribed from project-owner-supplied evidence. The Horizon endpoint could not be independently queried during this documentation update, so it is labelled owner-reported rather than freshly network-verified.
+
 **Scope clarification:** These records demonstrate successful payments signed through a human-controlled wallet and verified on Stellar Testnet. They do not demonstrate autonomous AI-agent signing, unrestricted agent control of funds, or production payment readiness. They do not constitute a security audit, certification or regulatory approval.
 
 ## Transaction lifecycle
@@ -171,6 +190,7 @@ These levels are planning categories, not a claim that the listed future capabil
 - [Canonical Product Strategy & DoraHacks Alignment](docs/AION-X-CANONICAL-PRODUCT-STRATEGY.md)
 - [Stellar Hacks 2026 Official Rules Alignment Checklist](docs/STELLAR-HACKS-2026-RULES-ALIGNMENT.md)
 - [Technical Engineering Blueprint v2.0](docs/AION-X-TECHNICAL-ENGINEERING-BLUEPRINT.md)
+- [Stellar Testnet transaction evidence index](docs/evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md)
 - [Stellar Testnet 1 XLM transaction evidence](docs/evidence/STELLAR-TESTNET-TRANSACTION-95770F22.md)
 
 ## Project status and evidence discipline
