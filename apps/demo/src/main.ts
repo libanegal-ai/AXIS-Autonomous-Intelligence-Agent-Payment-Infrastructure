@@ -138,6 +138,7 @@ let apiToken: string | null = null;
 let apiOrganizations: ApiOrganization[] = [];
 let approverToken: string | null = null;
 let agentCredentialToken: string | null = null;
+let issuedCredentialAgentId: string | null = null;
 let currentIntent: { id: string; agentId?: string; status: string; amount: string; recipient: string; assetId: string; memo?: string | null; transactionHash?: string | null; decisionReason?: string } | null = null;
 let lastAgentRequest: { fingerprint: string; idempotencyKey: string } | null = null;
 let busy = false;
@@ -455,12 +456,16 @@ issueAgentCredentialButton.addEventListener("click", async () => {
       { method: "POST", body: JSON.stringify({ label: "AION X governed demo agent", expiresInDays: 1 }) },
     );
     agentCredentialToken = issued.token;
+    issuedCredentialAgentId = agentId;
     el<HTMLInputElement>("agentCredentialToken").value = issued.token;
     copyAgentCredentialButton.disabled = false;
     agentCredentialStatus.textContent = "Credential issued once · expires " + new Date(issued.expiresAt).toLocaleString() +
       " · scope " + issued.scopes.join(", ") + ". Copy it securely; the API stores only its digest.";
   } catch (error) {
     agentCredentialToken = null;
+    issuedCredentialAgentId = null;
+    el<HTMLInputElement>("agentCredentialToken").value = "";
+    copyAgentCredentialButton.disabled = true;
     agentCredentialStatus.textContent = error instanceof Error ? error.message : "Agent credential issuance failed.";
   } finally {
     issueAgentCredentialButton.disabled = false;
@@ -492,6 +497,9 @@ createIntentButton.addEventListener("click", async () => {
       throw new Error("Enter the registered AION Agent UUID.");
     }
     const token = el<HTMLInputElement>("agentCredentialToken").value.trim() || agentCredentialToken;
+    if (issuedCredentialAgentId && issuedCredentialAgentId !== agentId) {
+      throw new Error("This issued credential is bound to a different agent. Issue a new credential for the selected Agent ID.");
+    }
     if (!token || !/^aionx_agent_[A-Za-z0-9_-]{43}$/u.test(token)) {
       throw new Error("Issue or paste a valid scoped AION agent credential first.");
     }
