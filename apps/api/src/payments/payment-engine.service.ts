@@ -24,7 +24,8 @@ const DECIMAL = /^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,7})?$/u;
 const ASSET = /^(?:native|[A-Z0-9]{1,12}:G[A-Z2-7]{55})$/u;
 
 function assertDecimal(value: unknown, field: string): asserts value is string {
-  if (typeof value !== "string" || value.length > 64 || !DECIMAL.test(value) || value.split(".")[0].length > 29) {
+  const integerPart = typeof value === "string" ? value.split(".")[0] : undefined;
+  if (typeof value !== "string" || value.length > 64 || !DECIMAL.test(value) || integerPart === undefined || integerPart.length > 29) {
     throw new BadRequestException(`${field} must be a non-negative decimal with at most 7 places.`);
   }
 }
