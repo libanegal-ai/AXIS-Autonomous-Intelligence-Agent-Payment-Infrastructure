@@ -457,7 +457,7 @@ export class PaymentEngineService {
               action: "PAYMENT_INTENT_SIGNATURE_EXPIRED",
               resourceType: "PaymentIntent",
               resourceId: intent.id,
-              metadata: { transactionHash: intent.transactionHash, signatureExpiresAt: intent.signatureExpiresAt.toISOString() },
+              metadata: { transactionHash: intent.transactionHash, signatureExpiresAt: new Date(intent.signatureExpiresAt).toISOString() },
             });
             return tx.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } });
           }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
