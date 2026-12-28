@@ -164,9 +164,42 @@ test("reserves the exact verified wallet-signed transaction hash before broadcas
   assert.equal(reserved.status, "SIGNED");
   assert.equal(reserved.transactionHash, Buffer.from(transaction.hash()).toString("hex"));
 
+  assert.equal(reserved.signedByUserId, userId);
+  assert.equal(reserved.signedByWalletAddress, source.publicKey());
+  assert.equal(reserved.submittedAt, null);
+
   const repeated = await engine.reserveSignedTransaction(context, intent.id, transaction.toXdr());
   assert.equal(repeated.id, intent.id);
   assert.equal(repeated.transactionHash, reserved.transactionHash);
+
+  const fakeHorizon = {
+    getTransaction: async (hash: string) => ({
+      hash,
+      source_account: source.publicKey(),
+      successful: true,
+      ledger: 6476000,
+      memo_type: "none",
+      memo: null,
+    }),
+    getOperations: async () => ({
+      records: [{
+        type: "payment",
+        from: source.publicKey(),
+        to: destination.publicKey(),
+        amount: "2.5",
+        asset_type: "native",
+      }],
+    }),
+  };
+  const reconciliationEngine = new PaymentEngineService(
+    prisma,
+    audit,
+    fakeHorizon as unknown as import("./stellar-horizon.service").StellarHorizonService,
+  );
+  const reconciled = await reconciliationEngine.reconcileIntent(context, intent.id);
+  assert.equal(reconciled.status, "CONFIRMED");
+  assert.ok(reconciled.submittedAt);
+  assert.ok(reconciled.confirmedAt);
 });
 
 test("owner cannot approve an intent created under a superseded policy version", async () => {
