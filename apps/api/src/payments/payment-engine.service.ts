@@ -275,6 +275,9 @@ export class PaymentEngineService {
       if (intent.createdByUserId && intent.createdByUserId === context.userId) {
         throw new ForbiddenException("The requester cannot approve their own payment intent.");
       }
+      if (intent.createdByAgentId && !intent.createdByCredentialId) {
+        throw new ForbiddenException("Agent-originated payment intent lacks credential issuer provenance and cannot be approved.");
+      }
       if (intent.createdByCredentialId) {
         const issuingCredential = await tx.agentCredential.findUnique({
           where: { id: intent.createdByCredentialId },
