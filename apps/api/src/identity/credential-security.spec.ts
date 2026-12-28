@@ -27,6 +27,8 @@ test("TOTP verifier accepts RFC 6238 SHA-1 vector at 59 seconds", () => {
   assert.equal(verifyTotp(secret, "000000", 0), false);
   assert.equal(verifyTotp(secret, "000000", -1), false);
   assert.equal(verifyTotp(secret, "000000", Number.NaN), false);
+  assert.equal(verifyTotp("JBSWY3DPEHPK3PXP!", "287082", 59_000), false);
+  assert.equal(verifyTotp("JBSWY3DPEHPK3PXR", "287082", 59_000), false, "non-zero unused Base32 bits are rejected");
 });
 
 
@@ -41,6 +43,8 @@ test("MFA secret encryption round-trips and rejects a modified ciphertext", asyn
   tamperedCiphertext[0] = tamperedCiphertext[0]! ^ 0x01;
   pieces[2] = tamperedCiphertext.toString("base64url");
   assert.throws(() => decryptMfaSecret(pieces.join(".")));
+  assert.throws(() => decryptMfaSecret(`${encrypted}.unexpected`), /Invalid encrypted MFA secret/u);
+  assert.throws(() => decryptMfaSecret("short.short.short"), /Invalid encrypted MFA secret/u);
 });
 
 test("TOTP secret generation and recovery codes use expected formats", async () => {
