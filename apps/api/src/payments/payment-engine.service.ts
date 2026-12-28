@@ -433,7 +433,8 @@ export class PaymentEngineService {
       const status = (error as { response?: { status?: number }; status?: number }).response?.status ??
         (error as { status?: number }).status;
       if (status === 404) {
-        if (intent.signatureExpiresAt && intent.signatureExpiresAt <= new Date()) {
+        const signatureExpiresAt = intent.signatureExpiresAt;
+        if (signatureExpiresAt && signatureExpiresAt <= new Date()) {
           return this.prisma.$transaction(async (tx) => {
             const expired = await tx.paymentIntent.updateMany({
               where: {
@@ -457,7 +458,7 @@ export class PaymentEngineService {
               action: "PAYMENT_INTENT_SIGNATURE_EXPIRED",
               resourceType: "PaymentIntent",
               resourceId: intent.id,
-              metadata: { transactionHash: intent.transactionHash, signatureExpiresAt: new Date(intent.signatureExpiresAt).toISOString() },
+              metadata: { transactionHash: intent.transactionHash, signatureExpiresAt: signatureExpiresAt.toISOString() },
             });
             return tx.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } });
           }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
