@@ -1,12 +1,24 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { createOpaqueSecret, hashOpaqueSecret, hashPassword, verifyPassword, verifyTotp } from "./credential-security";
+import {
+  createOpaqueSecret,
+  decryptMfaSecret,
+  encryptMfaSecret,
+  generateRecoveryCodes,
+  generateTotpSecret,
+  hashOpaqueSecret,
+  hashPassword,
+  verifyPassword,
+  verifyTotp,
+} from "./credential-security";
 
 test("password hashes verify only the original password", async () => {
   const password = "AION-X-Strong-Passphrase-2026";
   const encoded = await hashPassword(password);
   assert.equal(await verifyPassword(password, encoded), true);
   assert.equal(await verifyPassword("incorrect-password", encoded), false);
+  assert.equal(await verifyPassword("x".repeat(1025), encoded), false);
+  assert.equal(await verifyPassword(password, "scrypt$32768$8$1$%%%$%%%"), false);
 });
 
 test("password policy rejects short passwords", async () => {
@@ -32,23 +44,33 @@ test("TOTP verifier accepts RFC 6238 SHA-1 vector at 59 seconds", () => {
 });
 
 
-test("MFA secret encryption round-trips and rejects a modified ciphertext", async () => {
-  const { encryptMfaSecret, decryptMfaSecret } = await import("./credential-security");
+test("MFA encryption validates keys, payload encoding, and authenticated ciphertext", () => {
+  const previousKey = process.env.MFA_ENCRYPTION_KEY;
   process.env.MFA_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
-  const secret = "JBSWY3DPEHPK3PXP";
-  const encrypted = encryptMfaSecret(secret);
-  assert.equal(decryptMfaSecret(encrypted), secret);
-  const pieces = encrypted.split(".");
-  const tamperedCiphertext = Buffer.from(pieces[2]!, "base64url");
-  tamperedCiphertext[0] = tamperedCiphertext[0]! ^ 0x01;
-  pieces[2] = tamperedCiphertext.toString("base64url");
-  assert.throws(() => decryptMfaSecret(pieces.join(".")));
-  assert.throws(() => decryptMfaSecret(`${encrypted}.unexpected`), /Invalid encrypted MFA secret/u);
-  assert.throws(() => decryptMfaSecret("short.short.short"), /Invalid encrypted MFA secret/u);
-});
 
-test("TOTP secret generation and recovery codes use expected formats", async () => {
-  const { generateTotpSecret, generateRecoveryCodes } = await import("./credential-security");
+  try {
+    const secret = "JBSWY3DPEHPK3PXP";
+    const encrypted = encryptMfaSecret(secret);
+    assert.equal(decryptMfaSecret(encrypted), secret);
+    assert.throws(() => encryptMfaSecret(""), /between 1 and 1024/u);
+
+    const pieces = encrypted.split(".");
+    const tamperedCiphertext = Buffer.from(pieces[2]!, "base64url");
+    tamperedCiphertext[0] = tamperedCiphertext[0]! ^ 0x01;
+    pieces[2] = tamperedCiphertext.toString("base64url");
+    assert.throws(() => decryptMfaSecret(pieces.join(".")));
+    assert.throws(() => decryptMfaSecret(`${encrypted}.unexpected`), /Invalid encrypted MFA secret/u);
+    assert.throws(() => decryptMfaSecret("short.short.short"), /Invalid encrypted MFA secret/u);
+    assert.throws(() => decryptMfaSecret("!!!!.!!!!.!!!!"), /Invalid encrypted MFA secret/u);
+
+    process.env.MFA_ENCRYPTION_KEY = "not-canonical-base64";
+    assert.throws(() => encryptMfaSecret(secret), /canonical base64/u);
+  } finally {
+    if (previousKey === undefined) delete process.env.MFA_ENCRYPTION_KEY;
+    else process.env.MFA_ENCRYPTION_KEY = previousKey;
+  }
+});
+test("TOTP secret generation and recovery codes use expected formats", () => {
   const secret = generateTotpSecret();
   assert.match(secret, /^[A-Z2-7]{32}$/u);
   const codes = generateRecoveryCodes(10);
