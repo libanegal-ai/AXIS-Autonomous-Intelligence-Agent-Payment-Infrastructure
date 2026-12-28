@@ -60,6 +60,12 @@ export class PaymentEngineController {
     return this.payments.createIntent(request.organizationContext, body, idempotencyKey);
   }
 
+  @Patch("payment-intents/:intentId/cancel")
+  @MinimumOrganizationRole("ADMIN")
+  cancelIntent(@Req() request: RequestContext, @Param("intentId") intentId: string) {
+    return this.payments.cancelIntent(request.organizationContext, intentId);
+  }
+
   @Get("payment-intents")
   @MinimumOrganizationRole("VIEWER")
   listIntents(@Req() request: RequestContext, @Query("take") take?: string) {
