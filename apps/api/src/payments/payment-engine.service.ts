@@ -126,7 +126,7 @@ export class PaymentEngineService {
         new Prisma.Decimal(existing.amount).eq(input.amount) &&
         existing.assetId === input.assetId &&
         existing.recipient === input.recipient &&
-        existing.memo === input.memo;
+        existing.memo === (input.memo ?? null);
       if (!sameRequest) throw new ConflictException("Idempotency key was already used for a different payment request.");
       return existing;
     }
@@ -209,7 +209,7 @@ export class PaymentEngineService {
           });
           if (raced) {
             const sameRequest = raced.agentId === input.agentId && new Prisma.Decimal(raced.amount).eq(input.amount) &&
-              raced.assetId === input.assetId && raced.recipient === input.recipient && raced.memo === input.memo;
+              raced.assetId === input.assetId && raced.recipient === input.recipient && raced.memo === (input.memo ?? null);
             if (!sameRequest) throw new ConflictException("Idempotency key was already used for a different payment request.");
             return raced;
           }
