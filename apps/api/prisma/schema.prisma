@@ -75,6 +75,7 @@ enum PaymentIntentStatus {
   READY_FOR_OWNER_SIGNATURE
   OWNER_APPROVED
   SIGNED
+  EXPIRED
   REJECTED
   SUBMITTED
   CONFIRMED
@@ -355,6 +356,7 @@ model PaymentIntent {
   approvedByUserId String?             @db.Uuid
   signedByUserId   String?             @db.Uuid
   signedByWalletAddress String?
+  signatureExpiresAt DateTime?
   idempotencyKey   String
   amount           Decimal             @db.Decimal(36, 7)
   assetId          String
