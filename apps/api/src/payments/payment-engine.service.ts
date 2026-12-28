@@ -20,6 +20,7 @@ type PolicyInput = {
   allowedRecipients: string[];
 };
 type IntentInput = { agentId: string; amount: string; assetId: string; recipient: string; memo?: string };
+type PaymentActorContext = { organizationId: string; userId?: string; agentId?: string };
 const DECIMAL = /^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,7})?$/u;
 const ASSET = /^(?:native|[A-Z0-9]{1,12}:G[A-Z2-7]{55})$/u;
 
@@ -107,8 +108,11 @@ export class PaymentEngineService {
     return policy;
   }
 
-  async createIntent(context: OrganizationContext, input: IntentInput, idempotencyKey: string) {
+  async createIntent(context: PaymentActorContext, input: IntentInput, idempotencyKey: string) {
     if (!input || typeof input !== "object" || typeof input.agentId !== "string") throw new BadRequestException("A valid payment intent body is required.");
+    const effectiveAgentId = context.agentId ?? input.agentId;
+    if (context.agentId && input.agentId !== context.agentId) throw new ForbiddenException("An agent credential may create intents only for its own agent identity.");
+    if (!context.userId && !context.agentId) throw new ForbiddenException("A human or authenticated agent principal is required.");
     if (!idempotencyKey || idempotencyKey.length > 128 || !/^[A-Za-z0-9._:-]+$/u.test(idempotencyKey)) {
       throw new BadRequestException("A valid Idempotency-Key header is required.");
     }
@@ -126,7 +130,7 @@ export class PaymentEngineService {
       where: { organizationId_idempotencyKey: { organizationId: context.organizationId, idempotencyKey } },
     });
     if (existing) {
-      const sameRequest = existing.agentId === input.agentId &&
+      const sameRequest = existing.agentId === effectiveAgentId &&
         new Prisma.Decimal(existing.amount).eq(input.amount) &&
         existing.assetId === input.assetId &&
         existing.recipient === input.recipient &&
@@ -140,13 +144,13 @@ export class PaymentEngineService {
       try {
         created = await this.prisma.$transaction(async (tx) => {
           const agent = await tx.agent.findFirst({
-            where: { id: input.agentId, organizationId: context.organizationId, status: "ACTIVE" },
+            where: { id: effectiveAgentId, organizationId: context.organizationId, status: "ACTIVE" },
             select: { id: true },
           });
           if (!agent) throw new NotFoundException("Active agent not found in this organization.");
 
           const policy = await tx.paymentPolicy.findFirst({
-            where: { agentId: input.agentId, organizationId: context.organizationId, enabled: true },
+            where: { agentId: effectiveAgentId, organizationId: context.organizationId, enabled: true },
           });
           if (!policy) throw new ForbiddenException("No enabled payment policy exists for this agent.");
 
@@ -155,7 +159,7 @@ export class PaymentEngineService {
           const totals = await tx.paymentIntent.aggregate({
             where: {
               organizationId: context.organizationId,
-              agentId: input.agentId,
+              agentId: effectiveAgentId,
               assetId: input.assetId,
               createdAt: { gte: startOfDay },
               status: { in: [
@@ -191,6 +195,7 @@ export class PaymentEngineService {
               agentId: input.agentId,
               policyId: policy.id,
               createdByUserId: context.userId,
+              createdByAgentId: context.agentId,
               idempotencyKey,
               amount: new Prisma.Decimal(input.amount),
               assetId: input.assetId,
@@ -206,10 +211,11 @@ export class PaymentEngineService {
           await this.audit.recordWithinTransaction(tx, {
             organizationId: context.organizationId,
             actorUserId: context.userId,
+            actorAgentId: context.agentId,
             action: "PAYMENT_INTENT_CREATED",
             resourceType: "PaymentIntent",
             resourceId: intent.id,
-            metadata: { agentId: input.agentId, amount: input.amount, assetId: input.assetId, status: intent.status },
+            metadata: { agentId: effectiveAgentId, amount: input.amount, assetId: input.assetId, status: intent.status, actorType: context.agentId ? "AGENT" : "USER" },
           });
           return intent;
         }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
@@ -221,7 +227,7 @@ export class PaymentEngineService {
             where: { organizationId_idempotencyKey: { organizationId: context.organizationId, idempotencyKey } },
           });
           if (raced) {
-            const sameRequest = raced.agentId === input.agentId && new Prisma.Decimal(raced.amount).eq(input.amount) &&
+            const sameRequest = raced.agentId === effectiveAgentId && new Prisma.Decimal(raced.amount).eq(input.amount) &&
               raced.assetId === input.assetId && raced.recipient === input.recipient && raced.memo === (input.memo ?? null);
             if (!sameRequest) throw new ConflictException("Idempotency key was already used for a different payment request.");
             return raced;
