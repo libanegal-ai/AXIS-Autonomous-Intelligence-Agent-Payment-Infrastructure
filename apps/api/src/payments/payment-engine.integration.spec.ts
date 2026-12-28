@@ -36,16 +36,7 @@ before(async () => {
 });
 
 after(async () => {
-  if (organizationId) {
-    await prisma.paymentIntent.deleteMany({ where: { organizationId } });
-    await prisma.paymentPolicy.deleteMany({ where: { organizationId } });
-    await prisma.auditEvent.deleteMany({ where: { organizationId } });
-    await prisma.auditChainHead.deleteMany({ where: { organizationId } });
-    await prisma.agent.deleteMany({ where: { organizationId } });
-    await prisma.membership.deleteMany({ where: { organizationId } });
-    await prisma.organization.deleteMany({ where: { id: organizationId } });
-  }
-  if (userId) await prisma.user.deleteMany({ where: { id: userId } });
+  // The test database is ephemeral; audit records are append-only by design.
   await prisma.$disconnect();
 });
 
