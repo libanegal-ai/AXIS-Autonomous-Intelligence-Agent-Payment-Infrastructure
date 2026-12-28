@@ -13,7 +13,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libudev-dev
       - run: rustup update stable && rustup default stable && rustup target add wasm32v1-none
-      - run: cargo test
+      - name: Resolve compatible Soroban test dependency and run tests
+        run: |
+          cargo generate-lockfile
+          cargo update -p ed25519-dalek@3.0.0 --precise 2.2.0
+          cargo test --locked
       - run: cargo install --locked stellar-cli
       - run: stellar contract build
       - name: Deploy and prove the policy on Testnet
