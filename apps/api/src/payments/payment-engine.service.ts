@@ -20,7 +20,7 @@ type PolicyInput = {
   allowedRecipients: string[];
 };
 type IntentInput = { agentId: string; amount: string; assetId: string; recipient: string; memo?: string };
-type PaymentActorContext = { organizationId: string; userId?: string; agentId?: string };
+type PaymentActorContext = { organizationId: string; userId?: string; agentId?: string; credentialId?: string };
 const DECIMAL = /^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,7})?$/u;
 const ASSET = /^(?:native|[A-Z0-9]{1,12}:G[A-Z2-7]{55})$/u;
 
@@ -148,6 +148,20 @@ export class PaymentEngineService {
             select: { id: true },
           });
           if (!agent) throw new NotFoundException("Active agent not found in this organization.");
+          if (context.agentId) {
+            const liveCredential = context.credentialId ? await tx.agentCredential.findFirst({
+              where: {
+                id: context.credentialId,
+                organizationId: context.organizationId,
+                agentId: effectiveAgentId,
+                revokedAt: null,
+                expiresAt: { gt: new Date() },
+                scopes: { has: "payments:intents:create" },
+              },
+              select: { id: true },
+            }) : null;
+            if (!liveCredential) throw new ForbiddenException("Agent credential is no longer active or authorised.");
+          }
 
           const policy = await tx.paymentPolicy.findFirst({
             where: { agentId: effectiveAgentId, organizationId: context.organizationId, enabled: true },
