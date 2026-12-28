@@ -1,0 +1,257 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { PaymentIntentStatus, Prisma } from "@prisma/client";
+import { AuditService } from "../identity/audit.service";
+import { PrismaService } from "../prisma/prisma.service";
+import { evaluatePaymentPolicy } from "./payment-policy";
+
+type OrganizationContext = { organizationId: string; userId: string; role: "OWNER" | "ADMIN" | "OPERATOR" | "VIEWER" };
+type PolicyInput = {
+  enabled?: boolean;
+  maxPerTransaction: string;
+  dailyLimit: string;
+  approvalThreshold: string;
+  allowedAssets: string[];
+  allowedRecipients: string[];
+};
+type IntentInput = { agentId: string; amount: string; assetId: string; recipient: string; memo?: string };
+const DECIMAL = /^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,7})?$/u;
+const ASSET = /^(?:native|[A-Z0-9]{1,12}:[A-Z0-9]{56})$/u;
+
+function assertDecimal(value: unknown, field: string): asserts value is string {
+  if (typeof value !== "string" || value.length > 64 || !DECIMAL.test(value)) {
+    throw new BadRequestException(`${field} must be a non-negative decimal with at most 7 places.`);
+  }
+}
+
+function positive(value: string, field: string): void {
+  if (new Prisma.Decimal(value).lte(0)) throw new BadRequestException(`${field} must be greater than zero.`);
+}
+
+@Injectable()
+export class PaymentEngineService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+  ) {}
+
+  async savePolicy(context: OrganizationContext, agentId: string, input: PolicyInput) {
+    for (const field of ["maxPerTransaction", "dailyLimit", "approvalThreshold"] as const) {
+      assertDecimal(input[field], field);
+      positive(input[field], field);
+    }
+    if (!Array.isArray(input.allowedAssets) || input.allowedAssets.length === 0 ||
+        input.allowedAssets.length > 20 || input.allowedAssets.some((asset) => typeof asset !== "string" || !ASSET.test(asset))) {
+      throw new BadRequestException("allowedAssets must contain 1–20 valid canonical asset identifiers.");
+    }
+    if (!Array.isArray(input.allowedRecipients) || input.allowedRecipients.length === 0 ||
+        input.allowedRecipients.length > 500 || input.allowedRecipients.some((recipient) =>
+          typeof recipient !== "string" || recipient.length !== 56 || !/^G[A-Z2-7]{55}$/u.test(recipient))) {
+      throw new BadRequestException("allowedRecipients must contain 1–500 valid Stellar public addresses.");
+    }
+
+    const agent = await this.prisma.agent.findFirst({
+      where: { id: agentId, organizationId: context.organizationId },
+      select: { id: true },
+    });
+    if (!agent) throw new NotFoundException("Agent not found in this organization.");
+
+    const policy = await this.prisma.paymentPolicy.upsert({
+      where: { agentId },
+      create: {
+        organizationId: context.organizationId,
+        agentId,
+        enabled: input.enabled === true,
+        maxPerTransaction: new Prisma.Decimal(input.maxPerTransaction),
+        dailyLimit: new Prisma.Decimal(input.dailyLimit),
+        approvalThreshold: new Prisma.Decimal(input.approvalThreshold),
+        allowedAssets: [...new Set(input.allowedAssets)],
+        allowedRecipients: [...new Set(input.allowedRecipients)],
+      },
+      update: {
+        version: { increment: 1 },
+        enabled: input.enabled === true,
+        maxPerTransaction: new Prisma.Decimal(input.maxPerTransaction),
+        dailyLimit: new Prisma.Decimal(input.dailyLimit),
+        approvalThreshold: new Prisma.Decimal(input.approvalThreshold),
+        allowedAssets: [...new Set(input.allowedAssets)],
+        allowedRecipients: [...new Set(input.allowedRecipients)],
+      },
+    });
+    await this.audit.record({
+      organizationId: context.organizationId,
+      actorUserId: context.userId,
+      action: "PAYMENT_POLICY_SAVED",
+      resourceType: "PaymentPolicy",
+      resourceId: policy.id,
+      metadata: { agentId, version: policy.version, enabled: policy.enabled },
+    });
+    return policy;
+  }
+
+  async getPolicy(context: OrganizationContext, agentId: string) {
+    const policy = await this.prisma.paymentPolicy.findFirst({
+      where: { agentId, organizationId: context.organizationId },
+    });
+    if (!policy) throw new NotFoundException("Payment policy not found.");
+    return policy;
+  }
+
+  async createIntent(context: OrganizationContext, input: IntentInput, idempotencyKey: string) {
+    if (!idempotencyKey || idempotencyKey.length > 128 || !/^[A-Za-z0-9._:-]+$/u.test(idempotencyKey)) {
+      throw new BadRequestException("A valid Idempotency-Key header is required.");
+    }
+    assertDecimal(input.amount, "amount");
+    positive(input.amount, "amount");
+    if (!ASSET.test(input.assetId)) throw new BadRequestException("Invalid asset identifier.");
+    if (typeof input.recipient !== "string" || !/^G[A-Z2-7]{55}$/u.test(input.recipient)) {
+      throw new BadRequestException("A valid Stellar recipient public address is required.");
+    }
+    if (input.memo !== undefined && (typeof input.memo !== "string" || input.memo.length > 28)) {
+      throw new BadRequestException("Memo must be 28 characters or fewer.");
+    }
+
+    const existing = await this.prisma.paymentIntent.findUnique({
+      where: { organizationId_idempotencyKey: { organizationId: context.organizationId, idempotencyKey } },
+    });
+    if (existing) {
+      const sameRequest = existing.agentId === input.agentId &&
+        existing.amount.toString() === input.amount &&
+        existing.assetId === input.assetId &&
+        existing.recipient === input.recipient;
+      if (!sameRequest) throw new ConflictException("Idempotency key was already used for a different payment request.");
+      return existing;
+    }
+
+    let created;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        created = await this.prisma.$transaction(async (tx) => {
+          const agent = await tx.agent.findFirst({
+            where: { id: input.agentId, organizationId: context.organizationId, status: "ACTIVE" },
+            select: { id: true },
+          });
+          if (!agent) throw new NotFoundException("Active agent not found in this organization.");
+
+          const policy = await tx.paymentPolicy.findFirst({
+            where: { agentId: input.agentId, organizationId: context.organizationId, enabled: true },
+          });
+          if (!policy) throw new ForbiddenException("No enabled payment policy exists for this agent.");
+
+          const startOfDay = new Date();
+          startOfDay.setUTCHours(0, 0, 0, 0);
+          const totals = await tx.paymentIntent.aggregate({
+            where: {
+              organizationId: context.organizationId,
+              agentId: input.agentId,
+              createdAt: { gte: startOfDay },
+              status: { in: [
+                PaymentIntentStatus.PENDING_HUMAN_APPROVAL,
+                PaymentIntentStatus.READY_FOR_OWNER_SIGNATURE,
+                PaymentIntentStatus.OWNER_APPROVED,
+                PaymentIntentStatus.SUBMITTED,
+                PaymentIntentStatus.CONFIRMED,
+              ] },
+            },
+            _sum: { amount: true },
+          });
+          const decision = evaluatePaymentPolicy({
+            policy: {
+              version: policy.version,
+              enabled: policy.enabled,
+              maxPerTransaction: policy.maxPerTransaction.toString(),
+              dailyLimit: policy.dailyLimit.toString(),
+              approvalThreshold: policy.approvalThreshold.toString(),
+              allowedAssets: policy.allowedAssets,
+              allowedRecipients: policy.allowedRecipients,
+            },
+            amount: input.amount,
+            assetId: input.assetId,
+            recipient: input.recipient,
+            spentToday: totals._sum.amount?.toString() ?? "0",
+          });
+          if (decision.outcome === "DENY") throw new ForbiddenException(`Payment denied by policy: ${decision.reason}`);
+
+          return tx.paymentIntent.create({
+            data: {
+              organizationId: context.organizationId,
+              agentId: input.agentId,
+              policyId: policy.id,
+              createdByUserId: context.userId,
+              idempotencyKey,
+              amount: new Prisma.Decimal(input.amount),
+              assetId: input.assetId,
+              recipient: input.recipient,
+              memo: input.memo,
+              status: decision.outcome === "REQUIRE_HUMAN_APPROVAL"
+                ? PaymentIntentStatus.PENDING_HUMAN_APPROVAL
+                : PaymentIntentStatus.READY_FOR_OWNER_SIGNATURE,
+              decisionReason: decision.reason,
+              policyVersion: decision.policyVersion,
+            },
+          });
+        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+        break;
+      } catch (error) {
+        const code = (error as { code?: string }).code;
+        if (code === "P2002") {
+          const raced = await this.prisma.paymentIntent.findUnique({
+            where: { organizationId_idempotencyKey: { organizationId: context.organizationId, idempotencyKey } },
+          });
+          if (raced) return raced;
+        }
+        if (code !== "P2034" || attempt === 2) throw error;
+      }
+    }
+    if (!created) throw new ConflictException("Could not reserve payment intent; retry with the same idempotency key.");
+    await this.audit.record({
+      organizationId: context.organizationId,
+      actorUserId: context.userId,
+      action: "PAYMENT_INTENT_CREATED",
+      resourceType: "PaymentIntent",
+      resourceId: created.id,
+      metadata: { agentId: input.agentId, amount: input.amount, assetId: input.assetId, status: created.status },
+    });
+    return created;
+  }
+
+  async decideIntent(context: OrganizationContext, intentId: string, decision: "APPROVE" | "REJECT") {
+    const intent = await this.prisma.paymentIntent.findFirst({
+      where: { id: intentId, organizationId: context.organizationId },
+    });
+    if (!intent) throw new NotFoundException("Payment intent not found.");
+    if (intent.status !== PaymentIntentStatus.PENDING_HUMAN_APPROVAL) {
+      throw new ConflictException("Only payment intents awaiting human approval can be decided.");
+    }
+    const updated = await this.prisma.paymentIntent.updateMany({
+      where: { id: intent.id, organizationId: context.organizationId, status: PaymentIntentStatus.PENDING_HUMAN_APPROVAL },
+      data: decision === "APPROVE"
+        ? { status: PaymentIntentStatus.OWNER_APPROVED, approvedByUserId: context.userId, approvedAt: new Date() }
+        : { status: PaymentIntentStatus.REJECTED, approvedByUserId: context.userId, approvedAt: new Date() },
+    });
+    if (updated.count !== 1) throw new ConflictException("Payment intent was decided concurrently; reload it.");
+    await this.audit.record({
+      organizationId: context.organizationId,
+      actorUserId: context.userId,
+      action: decision === "APPROVE" ? "PAYMENT_INTENT_OWNER_APPROVED" : "PAYMENT_INTENT_REJECTED",
+      resourceType: "PaymentIntent",
+      resourceId: intent.id,
+      metadata: { previousStatus: intent.status },
+    });
+    return this.prisma.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } });
+  }
+
+  async listIntents(context: OrganizationContext, take = 50) {
+    const boundedTake = Number.isInteger(take) ? Math.min(Math.max(take, 1), 100) : 50;
+    return this.prisma.paymentIntent.findMany({
+      where: { organizationId: context.organizationId },
+      orderBy: { createdAt: "desc" },
+      take: boundedTake,
+    });
+  }
+}
