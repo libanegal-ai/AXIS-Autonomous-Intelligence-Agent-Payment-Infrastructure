@@ -34,7 +34,7 @@ function harness(options: { reactivateRevokedWallet?: boolean; rateLimitCount?: 
       },
     }),
   };
-  const audit: any = { record: async () => undefined, recordInTransaction: async () => undefined };
+  const audit: any = { record: async () => undefined, recordWithinTransaction: async () => undefined };
   return { service: new WalletLinksService(prisma, audit), prisma };
 }
 
