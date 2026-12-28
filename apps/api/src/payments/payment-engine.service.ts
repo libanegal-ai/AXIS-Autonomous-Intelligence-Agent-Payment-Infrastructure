@@ -125,7 +125,8 @@ export class PaymentEngineService {
       const sameRequest = existing.agentId === input.agentId &&
         new Prisma.Decimal(existing.amount).eq(input.amount) &&
         existing.assetId === input.assetId &&
-        existing.recipient === input.recipient;
+        existing.recipient === input.recipient &&
+        existing.memo === input.memo;
       if (!sameRequest) throw new ConflictException("Idempotency key was already used for a different payment request.");
       return existing;
     }
@@ -208,7 +209,7 @@ export class PaymentEngineService {
           });
           if (raced) {
             const sameRequest = raced.agentId === input.agentId && new Prisma.Decimal(raced.amount).eq(input.amount) &&
-              raced.assetId === input.assetId && raced.recipient === input.recipient;
+              raced.assetId === input.assetId && raced.recipient === input.recipient && raced.memo === input.memo;
             if (!sameRequest) throw new ConflictException("Idempotency key was already used for a different payment request.");
             return raced;
           }
@@ -248,6 +249,35 @@ export class PaymentEngineService {
       organizationId: context.organizationId,
       actorUserId: context.userId,
       action: decision === "APPROVE" ? "PAYMENT_INTENT_OWNER_APPROVED" : "PAYMENT_INTENT_REJECTED",
+      resourceType: "PaymentIntent",
+      resourceId: intent.id,
+      metadata: { previousStatus: intent.status },
+    });
+    return this.prisma.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } });
+  }
+
+  async cancelIntent(context: OrganizationContext, intentId: string) {
+    const intent = await this.prisma.paymentIntent.findFirst({
+      where: { id: intentId, organizationId: context.organizationId },
+    });
+    if (!intent) throw new NotFoundException("Payment intent not found.");
+    const cancellable = [
+      PaymentIntentStatus.PENDING_HUMAN_APPROVAL,
+      PaymentIntentStatus.READY_FOR_OWNER_SIGNATURE,
+      PaymentIntentStatus.OWNER_APPROVED,
+    ];
+    if (!cancellable.includes(intent.status)) {
+      throw new ConflictException("Only an intent not yet submitted to the network can be cancelled.");
+    }
+    const result = await this.prisma.paymentIntent.updateMany({
+      where: { id: intent.id, organizationId: context.organizationId, status: { in: cancellable } },
+      data: { status: PaymentIntentStatus.CANCELLED },
+    });
+    if (result.count !== 1) throw new ConflictException("Payment intent changed concurrently; reload it.");
+    await this.audit.record({
+      organizationId: context.organizationId,
+      actorUserId: context.userId,
+      action: "PAYMENT_INTENT_CANCELLED",
       resourceType: "PaymentIntent",
       resourceId: intent.id,
       metadata: { previousStatus: intent.status },
