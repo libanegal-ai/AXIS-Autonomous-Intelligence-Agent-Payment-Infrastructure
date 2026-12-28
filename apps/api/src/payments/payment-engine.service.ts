@@ -151,6 +151,7 @@ export class PaymentEngineService {
             where: {
               organizationId: context.organizationId,
               agentId: input.agentId,
+              assetId: input.assetId,
               createdAt: { gte: startOfDay },
               status: { in: [
                 PaymentIntentStatus.PENDING_HUMAN_APPROVAL,
