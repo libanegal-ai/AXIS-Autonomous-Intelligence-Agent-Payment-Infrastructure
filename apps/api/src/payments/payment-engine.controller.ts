@@ -33,7 +33,7 @@ export class PaymentEngineController {
     @Req() request: RequestContext,
     @Param("agentId") agentId: string,
     @Body() body: {
-      enabled?: boolean;
+      enabled: boolean;
       maxPerTransaction: string;
       dailyLimit: string;
       approvalThreshold: string;
