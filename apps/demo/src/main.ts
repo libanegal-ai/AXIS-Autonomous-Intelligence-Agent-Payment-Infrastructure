@@ -138,7 +138,8 @@ let apiToken: string | null = null;
 let apiOrganizations: ApiOrganization[] = [];
 let approverToken: string | null = null;
 let agentCredentialToken: string | null = null;
-let currentIntent: { id: string; status: string; amount: string; recipient: string; assetId: string; memo?: string | null; transactionHash?: string | null; decisionReason?: string } | null = null;
+let currentIntent: { id: string; agentId?: string; status: string; amount: string; recipient: string; assetId: string; memo?: string | null; transactionHash?: string | null; decisionReason?: string } | null = null;
+let lastAgentRequest: { fingerprint: string; idempotencyKey: string } | null = null;
 let busy = false;
 
 const el = <T extends HTMLElement>(id: string) => {
@@ -395,6 +396,7 @@ function renderIntent(intent: NonNullable<typeof currentIntent>) {
   intentDetails.replaceChildren();
   const rows: Array<[string, string]> = [
     ["Intent ID", intent.id],
+    ["Agent ID", intent.agentId ?? "Credential-bound · returned by API"],
     ["Status", intent.status],
     ["Amount", intent.amount + " " + intent.assetId],
     ["Recipient", intent.recipient],
@@ -494,19 +496,24 @@ createIntentButton.addEventListener("click", async () => {
       throw new Error("Issue or paste a valid scoped AION agent credential first.");
     }
     agentCredentialToken = token;
+    const requestBody = { amount: amountText, assetId: "native", recipient: destination };
+    const fingerprint = JSON.stringify({ agentId, ...requestBody });
+    if (!lastAgentRequest || lastAgentRequest.fingerprint !== fingerprint) {
+      lastAgentRequest = { fingerprint, idempotencyKey: "agent-web-" + crypto.randomUUID() };
+    }
     const response = await fetch(apiBaseUrl() + "/agent-runtime/payment-intents", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: "Bearer " + token,
-        "Idempotency-Key": "agent-web-" + crypto.randomUUID(),
+        "Idempotency-Key": lastAgentRequest.idempotencyKey,
       },
-      body: JSON.stringify({ amount: amountText, assetId: "native", recipient: destination }),
+      body: JSON.stringify(requestBody),
     });
     const created = await response.json() as NonNullable<typeof currentIntent> & { message?: string };
     if (!response.ok || !created.id) throw new Error(created.message ?? "Agent payment request was rejected by AION X.");
     renderIntent(created);
-    intentStatus.textContent = "Agent-authenticated request evaluated by server-side PaymentPolicy · " + created.status;
+    intentStatus.textContent = "Agent-authenticated request · API-bound agent " + (created.agentId ?? "verified") + " · server-side policy · " + created.status;
   } catch (error) {
     intentStatus.textContent = error instanceof Error ? error.message : "Agent-originated intent creation failed.";
   } finally {
