@@ -261,7 +261,7 @@ export class PaymentEngineService {
       where: { id: intentId, organizationId: context.organizationId },
     });
     if (!intent) throw new NotFoundException("Payment intent not found.");
-    const cancellable = [
+    const cancellable: PaymentIntentStatus[] = [
       PaymentIntentStatus.PENDING_HUMAN_APPROVAL,
       PaymentIntentStatus.READY_FOR_OWNER_SIGNATURE,
       PaymentIntentStatus.OWNER_APPROVED,
