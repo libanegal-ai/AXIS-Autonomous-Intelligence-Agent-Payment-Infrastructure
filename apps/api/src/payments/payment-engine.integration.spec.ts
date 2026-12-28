@@ -241,6 +241,56 @@ test("reserves the exact verified wallet-signed transaction hash before broadcas
   const expired = await expiryEngine.reconcileIntent(context, expiringIntent.id);
   assert.equal(expired.status, "EXPIRED");
   assert.equal(expired.submittedAt, null);
+
+  const indexedIntent = await engine.createIntent(context, {
+    agentId: activeAgentId,
+    amount: "1.5",
+    assetId: "native",
+    recipient: destination.publicKey(),
+  }, "integration-signature-operation-index-delay-001");
+  const indexedTransaction = new TransactionBuilder(new Account(source.publicKey(), "3"), {
+    fee: "100",
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(Operation.payment({
+      destination: destination.publicKey(),
+      asset: Asset.native(),
+      amount: "1.5",
+    }))
+    .setTimeout(180)
+    .build();
+  indexedTransaction.sign(source);
+  await engine.reserveSignedTransaction(context, indexedIntent.id, indexedTransaction.toXdr());
+  await prisma.paymentIntent.update({
+    where: { id: indexedIntent.id },
+    data: { signatureExpiresAt: new Date(Date.now() - 1000) },
+  });
+  const delayedOperationsHorizon = {
+    getTransaction: async () => ({
+      hash: Buffer.from(indexedTransaction.hash()).toString("hex"),
+      source_account: source.publicKey(),
+      successful: true,
+      ledger: 6476001,
+      memo_type: "none",
+      memo: null,
+    }),
+    getOperations: async () => {
+      const error = new Error("operation not indexed yet") as Error & { response?: { status: number } };
+      error.response = { status: 404 };
+      throw error;
+    },
+  };
+  const delayedOperationsEngine = new PaymentEngineService(
+    prisma,
+    audit,
+    delayedOperationsHorizon as unknown as import("./stellar-horizon.service").StellarHorizonService,
+  );
+  await assert.rejects(
+    delayedOperationsEngine.reconcileIntent(context, indexedIntent.id),
+    /operation record is not yet available/,
+  );
+  const stillSigned = await prisma.paymentIntent.findUniqueOrThrow({ where: { id: indexedIntent.id } });
+  assert.equal(stillSigned.status, "SIGNED");
 });
 
 test("owner cannot approve an intent created under a superseded policy version", async () => {
