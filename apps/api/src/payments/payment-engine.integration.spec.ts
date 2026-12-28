@@ -95,3 +95,11 @@ test("daily spend reservations prevent the next intent exceeding the daily cap",
     /Payment denied by policy/,
   );
 });
+
+test("owner can cancel an intent before network submission", async () => {
+  const intent = await engine.createIntent(context, {
+    agentId: activeAgentId, amount: "3", assetId: "native", recipient,
+  }, "integration-intent-005");
+  const cancelled = await engine.cancelIntent(context, intent.id);
+  assert.equal(cancelled.status, "CANCELLED");
+});
