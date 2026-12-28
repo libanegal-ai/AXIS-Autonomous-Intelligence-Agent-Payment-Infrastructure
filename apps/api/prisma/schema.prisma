@@ -70,6 +70,17 @@ enum EntryDirection {
   CREDIT
 }
 
+enum PaymentIntentStatus {
+  PENDING_HUMAN_APPROVAL
+  READY_FOR_OWNER_SIGNATURE
+  OWNER_APPROVED
+  REJECTED
+  SUBMITTED
+  CONFIRMED
+  FAILED
+  CANCELLED
+}
+
 model Organization {
   id          String       @id @default(uuid()) @db.Uuid
   name        String
@@ -83,6 +94,8 @@ model Organization {
   journals    LedgerJournal[]
   auditEvents AuditEvent[]
   auditChainHead AuditChainHead?
+  paymentPolicies PaymentPolicy[]
+  paymentIntents PaymentIntent[]
 }
 
 model User {
@@ -97,6 +110,8 @@ model User {
   auditEvents  AuditEvent[]
   sessions     AuthSession[]
   mfaCredential MfaCredential?
+  createdPaymentIntents PaymentIntent[] @relation("PaymentIntentCreator")
+  approvedPaymentIntents PaymentIntent[] @relation("PaymentIntentApprover")
 }
 
 model Membership {
@@ -125,6 +140,8 @@ model Agent {
   createdBy      User?        @relation("AgentCreator", fields: [createdById], references: [id], onDelete: SetNull)
   permissions    AgentPermission[]
   auditEvents    AuditEvent[]
+  paymentPolicy  PaymentPolicy?
+  paymentIntents PaymentIntent[]
 
   @@index([organizationId, status])
 }
@@ -275,4 +292,56 @@ model MfaRecoveryCode {
   credential   MfaCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
 
   @@index([credentialId, usedAt])
+}
+
+model PaymentPolicy {
+  id                String       @id @default(uuid()) @db.Uuid
+  organizationId    String       @db.Uuid
+  agentId           String       @unique @db.Uuid
+  version           Int          @default(1)
+  enabled           Boolean      @default(false)
+  maxPerTransaction Decimal      @db.Decimal(36, 7)
+  dailyLimit        Decimal      @db.Decimal(36, 7)
+  approvalThreshold Decimal      @db.Decimal(36, 7)
+  allowedAssets     String[]
+  allowedRecipients String[]
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  agent             Agent        @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  intents           PaymentIntent[]
+
+  @@index([organizationId, enabled])
+}
+
+model PaymentIntent {
+  id               String              @id @default(uuid()) @db.Uuid
+  organizationId   String              @db.Uuid
+  agentId          String              @db.Uuid
+  policyId         String              @db.Uuid
+  createdByUserId  String              @db.Uuid
+  approvedByUserId String?             @db.Uuid
+  idempotencyKey   String
+  amount           Decimal             @db.Decimal(36, 7)
+  assetId          String
+  recipient        String
+  memo             String?
+  status           PaymentIntentStatus
+  decisionReason   String
+  policyVersion    Int
+  transactionHash  String?             @unique
+  approvedAt       DateTime?
+  submittedAt      DateTime?
+  confirmedAt      DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  agent            Agent               @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  policy           PaymentPolicy       @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  createdBy        User                @relation("PaymentIntentCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  approvedBy       User?               @relation("PaymentIntentApprover", fields: [approvedByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, status, createdAt])
+  @@index([agentId, createdAt])
 }
