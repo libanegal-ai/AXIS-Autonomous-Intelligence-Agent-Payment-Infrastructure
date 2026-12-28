@@ -140,7 +140,9 @@ app.innerHTML = `
 const server = new Horizon.Server(HORIZON_URL);
 let wallet: WalletState = null;
 let apiToken: string | null = null;
-let apiOrganizations: ApiOrganization[] = [];\nlet approverToken: string | null = null;\nlet currentIntent: { id: string; status: string; amount: string; recipient: string; assetId: string; memo?: string | null; transactionHash?: string | null; decisionReason?: string } | null = null;
+let apiOrganizations: ApiOrganization[] = [];
+let approverToken: string | null = null;
+let currentIntent: { id: string; status: string; amount: string; recipient: string; assetId: string; memo?: string | null; transactionHash?: string | null; decisionReason?: string } | null = null;
 let busy = false;
 
 const el = <T extends HTMLElement>(id: string) => {
