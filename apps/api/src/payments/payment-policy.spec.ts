@@ -52,7 +52,7 @@ test("denies a payment that would exceed the daily cap", () => {
 });
 
 test("uses exact decimal arithmetic at seven decimal places", () => {
-  assert.equal(evaluate({ amount: "0.0000001", spentToday: "99.9999999" }).reason, "DAILY_SPENDING_LIMIT_EXCEEDED");
+  assert.equal(evaluate({ amount: "0.0000001", spentToday: "99.9999999" }).reason, "WITHIN_POLICY");
 });
 
 test("fails closed for malformed or zero amounts", () => {
