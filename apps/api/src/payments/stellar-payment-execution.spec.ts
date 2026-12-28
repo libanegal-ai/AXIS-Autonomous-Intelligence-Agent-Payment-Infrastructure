@@ -23,7 +23,7 @@ test("accepts a signed native-XLM Testnet transaction matching the approved inte
   const result = validateSignedPaymentXdr(fixture.xdr, {
     source: fixture.source.publicKey(),
     recipient: fixture.recipient.publicKey(),
-    amount: "2.5",
+    amount: "2.5000000",
     assetId: "native",
     memo: null,
   });
