@@ -152,6 +152,7 @@ model Agent {
   credentials AgentCredential[]
   createdPaymentIntents PaymentIntent[] @relation("PaymentIntentAgentCreator")
 
+  @@unique([organizationId, id])
   @@index([organizationId, status])
 }
 
@@ -323,6 +324,7 @@ model AgentCredential {
   createdBy       User      @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
   paymentIntents  PaymentIntent[]
 
+  @@unique([organizationId, agentId, id])
   @@index([organizationId, agentId, revokedAt])
   @@index([expiresAt])
 }
@@ -341,9 +343,11 @@ model PaymentPolicy {
   createdAt         DateTime     @default(now())
   updatedAt         DateTime     @updatedAt
   organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  agent             Agent        @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  agent             Agent        @relation(fields: [organizationId, agentId], references: [organizationId, id], onDelete: Cascade)
   intents           PaymentIntent[]
 
+  @@unique([organizationId, id])
+  @@unique([organizationId, agentId, id])
   @@index([organizationId, enabled])
 }
 
@@ -374,11 +378,11 @@ model PaymentIntent {
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
   organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  agent            Agent               @relation(fields: [agentId], references: [id], onDelete: Restrict)
-  policy           PaymentPolicy       @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  agent            Agent               @relation(fields: [organizationId, agentId], references: [organizationId, id], onDelete: Restrict)
+  policy           PaymentPolicy       @relation(fields: [organizationId, agentId, policyId], references: [organizationId, agentId, id], onDelete: Restrict)
   createdBy        User?               @relation("PaymentIntentCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
   createdByAgent   Agent?              @relation("PaymentIntentAgentCreator", fields: [createdByAgentId], references: [id], onDelete: Restrict)
-  createdByCredential AgentCredential? @relation(fields: [createdByCredentialId], references: [id], onDelete: Restrict)
+  createdByCredential AgentCredential? @relation(fields: [organizationId, agentId, createdByCredentialId], references: [organizationId, agentId, id], onDelete: Restrict)
   approvedBy       User?               @relation("PaymentIntentApprover", fields: [approvedByUserId], references: [id], onDelete: Restrict)
   signedBy         User?               @relation("PaymentIntentSigner", fields: [signedByUserId], references: [id], onDelete: Restrict)
 
