@@ -96,6 +96,7 @@ model Organization {
   auditChainHead AuditChainHead?
   paymentPolicies PaymentPolicy[]
   paymentIntents PaymentIntent[]
+  agentCredentials AgentCredential[]
 }
 
 model User {
@@ -112,6 +113,7 @@ model User {
   mfaCredential MfaCredential?
   createdPaymentIntents PaymentIntent[] @relation("PaymentIntentCreator")
   approvedPaymentIntents PaymentIntent[] @relation("PaymentIntentApprover")
+  issuedAgentCredentials AgentCredential[]
 }
 
 model Membership {
@@ -142,6 +144,8 @@ model Agent {
   auditEvents    AuditEvent[]
   paymentPolicy  PaymentPolicy?
   paymentIntents PaymentIntent[]
+  credentials AgentCredential[]
+  createdPaymentIntents PaymentIntent[] @relation("PaymentIntentAgentCreator")
 
   @@index([organizationId, status])
 }
@@ -294,6 +298,29 @@ model MfaRecoveryCode {
   @@index([credentialId, usedAt])
 }
 
+
+model AgentCredential {
+  id              String    @id @default(uuid()) @db.Uuid
+  organizationId  String    @db.Uuid
+  agentId         String    @db.Uuid
+  createdByUserId String    @db.Uuid
+  label           String
+  tokenPrefix     String
+  tokenHash       String    @unique
+  scopes          String[]  @default(["payments:intents:create"])
+  expiresAt       DateTime
+  revokedAt       DateTime?
+  lastUsedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  agent           Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  createdBy       User      @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, agentId, revokedAt])
+  @@index([expiresAt])
+}
+
 model PaymentPolicy {
   id                String       @id @default(uuid()) @db.Uuid
   organizationId    String       @db.Uuid
@@ -319,7 +346,8 @@ model PaymentIntent {
   organizationId   String              @db.Uuid
   agentId          String              @db.Uuid
   policyId         String              @db.Uuid
-  createdByUserId  String              @db.Uuid
+  createdByUserId  String?             @db.Uuid
+  createdByAgentId String?             @db.Uuid
   approvedByUserId String?             @db.Uuid
   idempotencyKey   String
   amount           Decimal             @db.Decimal(36, 7)
@@ -338,7 +366,8 @@ model PaymentIntent {
   organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   agent            Agent               @relation(fields: [agentId], references: [id], onDelete: Restrict)
   policy           PaymentPolicy       @relation(fields: [policyId], references: [id], onDelete: Restrict)
-  createdBy        User                @relation("PaymentIntentCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  createdBy        User?               @relation("PaymentIntentCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  createdByAgent   Agent?              @relation("PaymentIntentAgentCreator", fields: [createdByAgentId], references: [id], onDelete: Restrict)
   approvedBy       User?               @relation("PaymentIntentApprover", fields: [approvedByUserId], references: [id], onDelete: Restrict)
 
   @@unique([organizationId, idempotencyKey])
