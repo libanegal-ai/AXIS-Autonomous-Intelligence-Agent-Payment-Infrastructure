@@ -28,7 +28,7 @@ test("TOTP verifier accepts RFC 6238 SHA-1 vector at 59 seconds", () => {
   assert.equal(verifyTotp(secret, "000000", -1), false);
   assert.equal(verifyTotp(secret, "000000", Number.NaN), false);
   assert.equal(verifyTotp("JBSWY3DPEHPK3PXP!", "287082", 59_000), false);
-  assert.equal(verifyTotp("JBSWY3DPEHPK3PXR", "287082", 59_000), false, "non-zero unused Base32 bits are rejected");
+  assert.equal(verifyTotp("JBSWY3DPEHPK3PXPAB", "287082", 59_000), false, "non-zero unused Base32 bits are rejected");
 });
 
 
