@@ -98,3 +98,24 @@ test("owner can cancel an intent before network submission", async () => {
   const cancelled = await engine.cancelIntent(context, intent.id);
   assert.equal(cancelled.status, "CANCELLED");
 });
+
+test("owner cannot approve an intent created under a superseded policy version", async () => {
+  const intent = await engine.createIntent(context, {
+    agentId: activeAgentId, amount: "10", assetId: "native", recipient,
+  }, "integration-intent-stale-policy");
+  assert.equal(intent.status, "PENDING_HUMAN_APPROVAL");
+  await engine.savePolicy(context, activeAgentId, {
+    enabled: true,
+    maxPerTransaction: "25",
+    dailyLimit: "100",
+    approvalThreshold: "10",
+    allowedAssets: ["native"],
+    allowedRecipients: [recipient],
+  });
+  await assert.rejects(
+    engine.decideIntent(context, intent.id, "APPROVE"),
+    /policy changed after this intent was created/,
+  );
+  const unchanged = await prisma.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } });
+  assert.equal(unchanged.status, "PENDING_HUMAN_APPROVAL");
+});
