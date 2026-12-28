@@ -9,7 +9,6 @@ const audit = new AuditService(prisma);
 const engine = new PaymentEngineService(prisma, audit);
 const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 const context = { organizationId: "", userId: "", role: "OWNER" as const };
-const agentId = "";
 const recipient = "G" + "A".repeat(55);
 let organizationId = "";
 let userId = "";
