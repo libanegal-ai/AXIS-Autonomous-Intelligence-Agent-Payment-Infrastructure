@@ -1,4 +1,4 @@
-name: AION X API identity checks
+name: AION X API identity and payment engine checks
 
 on:
   pull_request:
@@ -17,11 +17,28 @@ permissions:
   contents: read
 
 jobs:
-  identity:
+  identity-and-payments:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: aion_x
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d aion_x"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: apps/api
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aion_x?schema=public
+      NODE_ENV: test
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,7 +50,11 @@ jobs:
         run: npm install
       - name: Generate Prisma client
         run: npx prisma generate
+      - name: Validate Prisma schema
+        run: npx prisma validate
+      - name: Apply migrations to PostgreSQL
+        run: npx prisma migrate deploy
       - name: Type-check API
         run: npm run typecheck
-      - name: Run identity security tests
+      - name: Run identity and payment unit/integration tests
         run: npm run test:identity
