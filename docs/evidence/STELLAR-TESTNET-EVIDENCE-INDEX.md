@@ -12,6 +12,9 @@
 | 1 | 10 XLM | Successful | 6470858 | 2026-12-27 13:25:50 | [cb325c84…88137be](https://horizon-testnet.stellar.org/transactions/cb325c84f4f0e5ced6cefbb6896a8a2a634e59d989162376b7a008e3a88137be) |
 | 2 | 1 XLM | Successful | 6473392 | 2026-12-27 16:57:00 | [95770f22…574a3b](https://horizon-testnet.stellar.org/transactions/95770f22ea674018da21c92ca7a60b28a8135b696dde541a840a3162da574a3b) |
 | 3 | 1 XLM | Successful (owner-reported evidence) | 6475229 | 2026-12-27 19:30:05 | [f3bce35a…e26c650](https://horizon-testnet.stellar.org/transactions/f3bce35ad1310a08e47e8a97d4ba27ef77e3755aa311a13bf6386adc9e26c650) |
+| 4 | 10 XLM | Successful (owner-reported evidence) | 6475275 | 2026-12-27 19:33:55 | [4c7196c9…f887414](https://horizon-testnet.stellar.org/transactions/4c7196c9073cf7e74d8b86ee7ba3461b65191803a69031b8813691ef0f887414) |
+| 5 | Not stated | Successful (owner-reported evidence) | 6475293 | 2026-12-27 19:35:25 | [cc25fab7…da322b2](https://horizon-testnet.stellar.org/transactions/cc25fab77b95e2225818a2467dc569c79b9e2499a7ba6daea728bce97da322b2) |
+| 6 | 10 XLM | Successful (owner-reported evidence) | 6447384 | 2026-12-26 04:49:40 | [d60b7eb7…09d5099](https://horizon-testnet.stellar.org/transactions/d60b7eb73a8367064ad5379c21c0c367ade48475f73e842cba0d08ed509d5099) |
 
 ## Detailed references
 
@@ -49,9 +52,36 @@
 - Hash: `f3bce35ad1310a08e47e8a97d4ba27ef77e3755aa311a13bf6386adc9e26c650`
 - [Stellar Horizon](https://horizon-testnet.stellar.org/transactions/f3bce35ad1310a08e47e8a97d4ba27ef77e3755aa311a13bf6386adc9e26c650)
 
-## Remaining owner-reported transactions
+### 4. 10 XLM — transaction 4c7196c9…
+- Network: Stellar Testnet
+- Amount: 10 XLM (owner-confirmed)
+- Status: Successful
+- Ledger: 6475275
+- Processed: 2026-12-27 19:33:55 UTC
+- Hash: `4c7196c9073cf7e74d8b86ee7ba3461b65191803a69031b8813691ef0f887414`
+- [Stellar Horizon](https://horizon-testnet.stellar.org/transactions/4c7196c9073cf7e74d8b86ee7ba3461b65191803a69031b8813691ef0f887414)
 
-The project owner reports **seven successful Stellar Testnet transfers** and states that evidence exists for all seven. Only the three exact hashes above are currently available in this repository working context. The other four transactions are intentionally not listed until their exact hashes and metadata are supplied and checked. No hashes, amounts, recipients, timestamps or ledger numbers are inferred or fabricated.
+### 5. Amount not recorded — transaction cc25fab7…
+- Network: Stellar Testnet
+- Amount: Not stated in retrieved owner-provided record
+- Status: Successful
+- Ledger: 6475293
+- Processed: 2026-12-27 19:35:25 UTC
+- Hash: `cc25fab77b95e2225818a2467dc569c79b9e2499a7ba6daea728bce97da322b2`
+- [Stellar Horizon](https://horizon-testnet.stellar.org/transactions/cc25fab77b95e2225818a2467dc569c79b9e2499a7ba6daea728bce97da322b2)
+
+### 6. 10 XLM — transaction d60b7eb7…
+- Network: Stellar Testnet
+- Amount: 10 XLM (owner-confirmed)
+- Status: Successful
+- Ledger: 6447384
+- Processed: 2026-12-26 04:49:40 UTC
+- Hash: `d60b7eb73a8367064ad5379c21c0c367ade48475f73e842cba0d08ed509d5099`
+- [Stellar Horizon](https://horizon-testnet.stellar.org/transactions/d60b7eb73a8367064ad5379c21c0c367ade48475f73e842cba0d08ed509d5099)
+
+## Seventh owner-reported transaction
+
+The project owner reports seven successful transfers. Six exact hashes have been recovered and listed here. The seventh exact hash is not present in the retrieved conversation records and is not fabricated.
 
 ## Evidence boundaries
 
