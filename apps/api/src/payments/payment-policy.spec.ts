@@ -40,7 +40,7 @@ test("denies a recipient that is not allowlisted", () => {
 });
 
 test("denies an asset that is not allowlisted", () => {
-  assert.equal(evaluate({ assetId: "USDC:" + "A".repeat(56) }).reason, "ASSET_NOT_ALLOWED");
+  assert.equal(evaluate({ assetId: "USDC:G" + "A".repeat(55) }).reason, "ASSET_NOT_ALLOWED");
 });
 
 test("denies a payment above the per-transaction cap", () => {
