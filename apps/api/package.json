@@ -10,7 +10,7 @@
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "prisma:format": "prisma format",
-    "test:identity": "tsx --test src/identity/*.spec.ts",
+    "test:identity": "tsx --test src/identity/*.spec.ts src/payments/*.spec.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
