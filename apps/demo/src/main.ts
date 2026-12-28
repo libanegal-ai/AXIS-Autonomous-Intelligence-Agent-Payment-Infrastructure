@@ -497,7 +497,7 @@ createIntentButton.addEventListener("click", async () => {
     }
     agentCredentialToken = token;
     const requestBody = { amount: amountText, assetId: "native", recipient: destination };
-    const fingerprint = JSON.stringify({ agentId, ...requestBody });
+    const fingerprint = JSON.stringify({ agentId, credentialPrefix: token.slice(0, 32), ...requestBody });
     if (!lastAgentRequest || lastAgentRequest.fingerprint !== fingerprint) {
       lastAgentRequest = { fingerprint, idempotencyKey: "agent-web-" + crypto.randomUUID() };
     }
