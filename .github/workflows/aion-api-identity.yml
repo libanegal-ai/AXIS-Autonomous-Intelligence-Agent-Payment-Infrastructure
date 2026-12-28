@@ -55,6 +55,8 @@ jobs:
         run: |
           npm audit --json > npm-audit.json || true
           node -e 'const a=require("./npm-audit.json"); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(JSON.stringify({name,severity:v.severity,isDirect:v.isDirect,range:v.range,via:v.via,fixAvailable:v.fixAvailable}));'
+      - name: Enforce API dependency security threshold
+        run: npm audit --audit-level=high
       - name: Generate Prisma client
         run: npx prisma generate
       - name: Validate Prisma schema
@@ -67,9 +69,14 @@ jobs:
         run: npm run test:identity
       - name: Run wallet-link PostgreSQL HTTP integration tests
         run: npm run test:wallet-links:integration
-      - name: Install demo dependencies
+      - name: Install demo dependencies and reconcile declared security overrides
         working-directory: apps/demo
         run: npm install
+      - name: Enforce demo dependency security threshold
+        working-directory: apps/demo
+        run: |
+          npm audit --json > npm-audit.json || true
+          node scripts/audit-dependencies.mjs npm-audit.json
       - name: Build desktop and mobile wallet demo
         working-directory: apps/demo
         run: npm run build
