@@ -410,6 +410,7 @@ model PaymentPolicy {
   maxPerTransaction  Decimal      @db.Decimal(36, 18)
   maxDailyTotal      Decimal      @db.Decimal(36, 18)
   approvalCount      Int          @default(1)
+  version            Int          @default(1)
   enabled            Boolean      @default(false)
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
@@ -430,6 +431,7 @@ model PaymentIntent {
   destination        String
   memo               String?
   idempotencyKey     String
+  policyVersion      Int                 @default(1)
   status             PaymentIntentStatus @default(PENDING_APPROVAL)
   expiresAt          DateTime
   createdAt          DateTime            @default(now())
