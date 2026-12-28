@@ -12,7 +12,7 @@ import { evaluatePaymentPolicy } from "./payment-policy";
 
 type OrganizationContext = { organizationId: string; userId: string; role: "OWNER" | "ADMIN" | "OPERATOR" | "VIEWER" };
 type PolicyInput = {
-  enabled?: boolean;
+  enabled: boolean;
   maxPerTransaction: string;
   dailyLimit: string;
   approvalThreshold: string;
@@ -42,6 +42,7 @@ export class PaymentEngineService {
 
   async savePolicy(context: OrganizationContext, agentId: string, input: PolicyInput) {
     if (!input || typeof input !== "object") throw new BadRequestException("A payment policy body is required.");
+    if (typeof input.enabled !== "boolean") throw new BadRequestException("enabled must be an explicit boolean.");
     for (const field of ["maxPerTransaction", "dailyLimit", "approvalThreshold"] as const) {
       assertDecimal(input[field], field);
       positive(input[field], field);
@@ -67,7 +68,7 @@ export class PaymentEngineService {
       create: {
         organizationId: context.organizationId,
         agentId,
-        enabled: input.enabled === true,
+        enabled: input.enabled,
         maxPerTransaction: new Prisma.Decimal(input.maxPerTransaction),
         dailyLimit: new Prisma.Decimal(input.dailyLimit),
         approvalThreshold: new Prisma.Decimal(input.approvalThreshold),
