@@ -244,6 +244,15 @@ export class PaymentEngineService {
       if (intent.status !== PaymentIntentStatus.PENDING_HUMAN_APPROVAL) {
         throw new ConflictException("Only payment intents awaiting human approval can be decided.");
       }
+      if (decision === "APPROVE") {
+        const currentPolicy = await tx.paymentPolicy.findFirst({
+          where: { id: intent.policyId, organizationId: context.organizationId },
+          select: { enabled: true, version: true },
+        });
+        if (!currentPolicy || !currentPolicy.enabled || currentPolicy.version !== intent.policyVersion) {
+          throw new ConflictException("The payment policy changed after this intent was created; cancel it and create a new intent under the current policy.");
+        }
+      }
       const updated = await tx.paymentIntent.updateMany({
         where: { id: intent.id, organizationId: context.organizationId, status: PaymentIntentStatus.PENDING_HUMAN_APPROVAL },
         data: decision === "APPROVE"
