@@ -124,7 +124,7 @@ npm run test:wallet-links:integration
 npm run start:dev
 ```
 
-The API listens on `http://localhost:3000/v1` by default. Never point local tests or a hackathon demo at a production database or the AXIS Battery database.
+The API listens on `http://localhost:3000/v1` by default. Never point local tests or a hackathon demo at a production database or any database used by another project.
 
 ### Start the browser demo
 In a second terminal:
@@ -146,7 +146,7 @@ npm ci
 npm run build
 ```
 
-The API's PostgreSQL integration checks are run from `apps/api` using the dedicated disposable test database configured for CI. See [the Full Orbit judge guide](docs/FULL-ORBIT-JUDGE-GUIDE.md) and [the demo runbook](apps/demo/README.md) for the full walkthrough.
+The API's PostgreSQL integration checks are run from `apps/api` using the dedicated disposable test database configured for CI. See the [Full Orbit judge guide](docs/FULL-ORBIT-JUDGE-GUIDE.md), [working product runbook](docs/AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md), [98-point judge execution plan](docs/AION-X-98-POINT-EXECUTION-PLAN.md), and [demo runbook](apps/demo/README.md) for the full walkthrough.
 
 ### Current integration boundary
 The browser demo exposes the organization-scoped agent lifecycle and credential workflow as well as the backend payment-governance lifecycle: organisation policy, agent creation and status, credential issue/list/revoke, agent-originated payment intents, distinct human approvals, verified wallet linking, pre-broadcast transaction-hash reservation, and server-side Horizon reconciliation. The human-controlled wallet remains the signing boundary; AION X never receives the user's secret key. Agent credentials cannot approve, sign, broadcast or reconcile payments. No production custody, Mainnet readiness, security certification, or independent security audit is claimed.
@@ -220,7 +220,7 @@ Wallet custody choices (non-custodial, custodial or hybrid) require a deliberate
 
 ## Project status and evidence discipline
 
-**Status: Active implementation candidate on the unmerged Full Orbit PR stack.** The repository contains a working human-governed Stellar Testnet payment path and a scoped agent-credential/API request path with automated PostgreSQL integration coverage. The browser demo remains operator-triggered; live device compatibility, clean-clone judge walkthrough and independent security review remain release/evidence gates.
+**Status: Active implementation candidate on the unmerged Full Orbit PR stack.** The repository contains a working human-governed Stellar Testnet payment path and a scoped agent-credential/API request path with automated PostgreSQL integration coverage. The browser demo includes an agent-originated payment-intent path with least-privilege credentials; live device compatibility, clean-clone judge walkthrough, customer validation and independent security review remain release/evidence gates.
 
 This repository's architecture describes intended design. A capability must not be described as implemented, tested, secure, compliant or production-ready until the corresponding code, tests, operational evidence and independent reviews exist. No certification, regulatory approval, custody authorisation or security audit is claimed by this documentation.
 

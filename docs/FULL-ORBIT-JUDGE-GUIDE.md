@@ -1,48 +1,55 @@
 # AION X — Stellar Hacks: Full Orbit Judge Guide
 
-> **Submission goal:** demonstrate an API-backed, human-governed Stellar Testnet payment workflow with organisation policy, distinct approvals, wallet-owner signing, pre-broadcast hash reservation, and independent Horizon reconciliation.
+> **Submission goal:** demonstrate a constrained agent-originated payment request on Stellar Testnet, governed by organisation policy and separate human approval, signed by the wallet owner, then independently reconciled against Stellar Horizon.
 >
-> **Evidence discipline:** this guide separates implemented code, independently verifiable network activity, and capabilities that remain incomplete. It does not claim autonomous agent execution, a security audit, production readiness, or autonomous custody.
+> **Evidence discipline:** this guide distinguishes implemented code, CI evidence, historical Testnet transfers and live proof still required. It does not claim autonomous signing, custody, Mainnet readiness, independent security assurance or production readiness.
 
 ## 1. What AION X does
 
-AION X is an AI-agent wallet and payment-governance infrastructure prototype. It is designed for organisations that need software agents and automated workflows to request payments without giving AI models unrestricted authority over funds or private keys.
+AION X is an AI-agent wallet and payment-governance infrastructure prototype. It gives an organisation a controlled way to let a software agent request a payment without granting that agent authority to approve, sign or broadcast funds.
 
-The core rule is:
+The governing sequence is:
 
-**A request is evaluated by server-side policy. Distinct humans authorize it. The wallet owner signs. Stellar settles. Independent evidence verifies.**
+**Agent identity → narrow credential → payment policy → separate human approval → wallet-owner signature → Stellar Testnet → independent Horizon reconciliation.**
 
-The current Full Orbit demo is operator-triggered. It demonstrates the governed payment lifecycle, but it does not yet run an autonomous agent runtime that independently originates payment requests.
+The agent credential is not a wallet key. It is scoped to payment-intent creation only. The wallet owner remains the signing authority.
 
 ### Target users
 
 - AI-agent developers building paid tool calls and machine-to-machine services.
 - Businesses operating automated workflows that need spending limits and approval controls.
-- Platforms and merchants accepting programmatic payments.
-- Treasury and operations teams that need auditable payment authorization and reconciliation.
+- Fintech and payment orchestration teams.
+- Treasury and operations teams that need auditable payment authorisation and reconciliation.
+- Wallet and developer-platform teams integrating Stellar.
 
 ### Why Stellar
 
-The prototype uses Stellar Testnet and native XLM for its initial payment demonstration. A judge can independently inspect transaction hashes, payment operations, and ledger inclusion using Stellar Horizon or a Stellar explorer. The initial implementation does not claim multi-chain support or production stablecoin settlement.
+The initial implementation uses Stellar Testnet and native XLM. Judges can independently inspect transaction hashes, payment operations and ledger inclusion using Stellar Horizon. The prototype does not claim Mainnet, multi-chain settlement or production stablecoin support.
 
 ## 2. Implemented components
 
-The repository contains:
+The current implementation candidate contains:
 
-- NestJS API and health endpoint.
-- Prisma ORM, PostgreSQL schema, and checked-in SQL migrations.
-- Organisation identity, membership roles, authentication, MFA-related components, and audit records.
+- NestJS API, Prisma ORM, PostgreSQL schema and checked-in SQL migrations.
+- Organisation identity, membership roles, authentication, MFA-related components and audit records.
 - SEP-53 wallet identity linking and wallet-link rate limiting.
-- XLM Testnet payment policy configuration, payment-intent creation, distinct human approval decisions, submission recording, and Horizon reconciliation.
-- Exact-decimal amount validation, Stellar public-key validation, organisation per-transaction and daily limits, idempotency, expiry handling, and requester self-approval prevention.
-- Browser demo that calls the payment API, links a wallet, requests approvals, constructs the transaction, asks Varial / Stellar Wallets Kit for a human signature, validates the signed XDR locally, reserves the transaction hash with the API before broadcast, submits to Testnet, and requests backend Horizon reconciliation.
-- GitHub Actions workflows for demo build and API/PostgreSQL validation.
+- Organisation-scoped agent creation, listing and lifecycle controls. New agents start PAUSED; OWNER/ADMIN can activate, pause or revoke.
+- One-time short-lived agent credential issuance, metadata-only listing and credential revocation. Credential tokens are hashed at rest and shown once.
+- Fixed least-privilege agent credential scope: `payments:intents:create`.
+- Agent-authenticated payment-intent creation with organisation/agent binding, sponsor attribution, expiry, rate limits and status checks.
+- Payment policy, exact-decimal amount validation, per-transaction and daily caps, idempotency, expiry handling and requester/sponsor self-approval prevention.
+- Distinct human approval decisions.
+- Browser wallet flow that asks the wallet owner to review and sign locally; AION X does not receive the private key.
+- Pre-broadcast reservation of the exact signed transaction hash.
+- Stellar Testnet submission and backend Horizon reconciliation against the approved intent.
+- Treasury, Sentinel, Intelligence, Connect and Commerce foundations with evidence-labelled partial status; these modules are not represented as complete product surfaces.
+- GitHub Actions for demo build, API identity checks and API/PostgreSQL validation.
 
-### Important capability boundary
+### Important security boundary
 
-The browser and backend are connected for the governed payment flow. However, the demo payment is initiated by an authenticated human operator. It does not yet demonstrate an autonomous AI agent invoking a tool with its own issued credential or originating the request without a human operator. The API accepts an optional `agentId` association for an already-active agent, but the current demo does not create or select an agent.
+Agent credentials can create payment intents only. They cannot approve payments, link wallets, sign, broadcast, reconcile, access human-session routes or access private keys. The sponsor/requester cannot approve their own request. A separate authorised human approves; the linked wallet owner explicitly signs.
 
-The wallet remains the signing authority. AION X does not receive the user's private key, and no autonomous signing or custody capability is claimed.
+This is a constrained agent-originated request workflow, not autonomous custody or autonomous signing.
 
 ## 3. How to run
 
@@ -50,22 +57,22 @@ The wallet remains the signing authority. AION X does not receive the user's pri
 
 - Node.js 22 or newer and npm.
 - PostgreSQL 16+ for the API.
-- An existing AION X account with organisation membership.
-- Two distinct authorised organisation members if the policy requires two approvals.
-- Varial wallet (formerly Freighter) configured for Stellar Testnet.
-- Test XLM in the signing wallet.
-- No Mainnet funds.
+- A dedicated disposable AION X database.
+- An existing AION X user account with organisation membership.
+- Two distinct authorised organisation members if the payment policy requires two approvals.
+- A supported Varial/Stellar wallet configured for Stellar Testnet.
+- Test XLM only; no Mainnet funds.
 
-### Start the API
+### Configure and start the API
 
 Copy `apps/api/.env.example` to `apps/api/.env` and configure:
 
-- `DATABASE_URL`: dedicated disposable AION X PostgreSQL database.
+- `DATABASE_URL`: dedicated disposable PostgreSQL database.
 - `MFA_ENCRYPTION_KEY`: securely generated base64-encoded 32-byte key.
 - `CORS_ALLOWED_ORIGINS`: exact browser origin, e.g. `http://localhost:5173`.
 - `WALLET_LINK_DOMAIN`: local browser host, e.g. `localhost:5173`.
 
-Do not use the AXIS Battery database or a production database. Do not commit credentials or `.env`.
+Never point the demo at a production or shared database. Do not commit credentials or `.env`.
 
 From the repository root:
 
@@ -79,11 +86,12 @@ npm run build
 npm run typecheck
 npm run test:identity
 npm run test:payments
+npm run test:agents
 npm run test:wallet-links:integration
 npm run start:dev
 ```
 
-The API listens at `http://localhost:3000/v1` by default. The demo requires an already provisioned user account and organisation membership; public self-registration is not part of this demo runbook.
+The API listens at `http://localhost:3000/v1` by default. The demo requires a pre-provisioned user and organisation; public self-registration is not part of the judge demo.
 
 ### Start the browser demo
 
@@ -95,7 +103,7 @@ npm ci
 npm run dev
 ```
 
-Open the Vite URL printed in the terminal. The API base defaults to `http://localhost:3000/v1`. For a remote API, configure `VITE_API_BASE_URL` as an HTTPS URL ending in `/v1`.
+Open the Vite URL printed in the terminal. The API base defaults to `http://localhost:3000/v1`. For a remote API, set `VITE_API_BASE_URL` to a dedicated HTTPS API URL ending in `/v1`. Do not use a production API as a staging substitute.
 
 ### Build
 
@@ -114,78 +122,83 @@ Create `apps/demo/.env.local`:
 VITE_WALLETCONNECT_PROJECT_ID=your_public_walletconnect_project_id
 ```
 
-Allow the exact HTTPS demo origin in the WalletConnect project settings. The ID is public, not a wallet secret. A successful build does not prove live mobile compatibility or return-to-app behaviour.
+Restrict allowed origins to the exact demo domain in the WalletConnect project settings. The project ID is public, not a wallet secret. A successful build does not prove live mobile compatibility or return-to-app behaviour.
 
 ## 4. Judge walkthrough
 
-1. Start the API against a dedicated PostgreSQL database with migrations applied.
-2. Start the browser demo and authenticate with an existing AION X user.
-3. Select the organisation. An OWNER/ADMIN can configure the XLM Testnet policy.
-4. Connect Varial on Stellar Testnet and verify/link the wallet through the one-time SEP-53 challenge.
-5. Enter a valid destination and amount, then create a payment intent.
-6. Sign in as a different authorised organisation member and approve the intent. Repeat until the policy's distinct approval threshold is reached.
-7. Return to the linked signing account, refresh the queue, and choose **Sign & submit with wallet** for the APPROVED intent.
-8. Review the recipient, amount, and fee in Varial. Approve only if all details are correct.
-9. The browser validates the signed transaction envelope and records its exact hash with the API before broadcasting.
-10. Wait for the API to reconcile the transaction and payment operation against Stellar Horizon. The demo should show CONFIRMED and the final ledger receipt.
-11. Open the transaction hash in Stellar Horizon or Stellar Expert and independently verify it.
+Use a dedicated Testnet wallet and a disposable AION X organisation. Record the exact application commit, UTC timestamp and sanitized evidence.
 
-If the browser closes after hash reservation or submission, do not create a new payment to retry. Refresh the existing intent and retry reconciliation of the reserved hash.
+1. Sign in as an OWNER/ADMIN and select the organisation.
+2. Create an agent. Confirm that its initial status is PAUSED.
+3. Activate the agent and issue a short-lived credential. Capture the one-time token securely for the demo; do not publish it.
+4. Open the credential list and confirm that only metadata is returned, never the secret token.
+5. Submit an agent-originated payment intent through the Agent Management/runtime flow using that credential.
+6. Demonstrate negative cases where feasible: wrong organisation, wrong agent, paused agent, revoked/expired credential, rate limit and over-policy-limit amount.
+7. Confirm the sponsoring requester cannot approve its own intent.
+8. Sign in as a different authorised organisation member and approve the request until the policy threshold is reached.
+9. Return to the linked wallet owner. Review the exact destination, amount, asset, network and fee in the wallet.
+10. Explicitly approve the signature in the wallet. AION X must not receive the private key.
+11. Confirm the exact signed transaction hash is reserved before broadcast and the same signed transaction is submitted to Stellar Testnet.
+12. Wait for backend Horizon reconciliation. The intent must not show CONFIRMED until the transaction and matching payment operation are verified.
+13. Open the same transaction hash in Stellar Horizon or Stellar Expert and independently verify its status, operation and ledger.
+14. Revoke the agent credential and verify subsequent requests using it are rejected.
 
-### Stellar Testnet evidence
+A successful historical Testnet transfer is not proof that the current AION X agent-governed flow worked. The judge should link the same agent ID, intent ID, policy decision, approval records, wallet signature, reserved hash and reconciliation receipt.
 
-The repository's consolidated evidence register documents six distinct successful Testnet transactions. Five recorded amounts total 32 XLM; one amount is unknown. A seventh payment and the reported 73 XLM balance difference are not reconciled in the available transaction-level evidence.
+If the browser closes after hash reservation or submission, do not create a new payment to retry. Refresh the existing intent and reconcile the already-reserved hash.
 
-The documented 10 XLM payment can be inspected here:
+## 5. Historical Stellar Testnet evidence
 
-- [Stellar Horizon transaction](https://horizon-testnet.stellar.org/transactions/cb325c84f4f0e5ced6cefbb6896a8a2a634e59d989162376b7a008e3a88137be)
+The consolidated repository register records six distinct successful Testnet transaction hashes. Five known amounts total 32 XLM; one amount is unknown. The project owner has reported a seventh transfer and a 73 XLM balance difference, but the reviewed transaction-level record does not reconcile those claims. They must not be presented as verified totals.
 
-These historical transactions demonstrate successful Testnet transfers. They are not, by themselves, proof that they traversed the current AION X policy and approval workflow. A judge should run the current demo and inspect the transaction created by that run to verify the integrated lifecycle.
+These historical transactions show Testnet transfers. They are not automatically evidence that the transactions passed through the current AION X agent-originated workflow.
 
-## 5. Security and trust model
+## 6. Security and trust model
 
-- AI models do not receive wallet secret keys or unrestricted signing authority.
-- The connected wallet owner explicitly reviews and signs the transaction.
-- API payment actions require authentication and organisation context; role checks protect administrative and payment operations.
-- Policy limits and distinct human approvals are checked server-side.
-- The requester cannot approve their own payment.
-- Payment intents use idempotency keys.
-- The exact transaction hash is reserved before broadcast, preventing a retry from replacing the approved intent with a different hash.
-- Backend reconciliation checks transaction success, source, exactly one matching native-XLM payment operation, destination, amount, and memo.
-- Audit events record policy and payment lifecycle actions.
-- Testnet-only restrictions are intentional.
+- AI models and agent credentials do not receive wallet secret keys or unrestricted signing authority.
+- The agent credential is least-privilege and bound to an organisation and agent.
+- Credential secrets are shown once and stored as hashes.
+- Agent status, expiry, revocation and rate limits are enforced.
+- Payment policy and distinct human approvals are checked server-side.
+- The requester/sponsor cannot approve their own payment.
+- The wallet owner explicitly reviews and signs.
+- The exact transaction hash is reserved before broadcast.
+- Backend reconciliation checks transaction success and the matching native-XLM payment operation, source, destination, amount and memo.
+- Audit events record relevant lifecycle and payment actions.
+- Stellar Testnet-only restrictions are intentional.
 
-This is not a production custody service. Do not use real funds. Production readiness requires independent security review, live desktop/mobile wallet compatibility testing, operational monitoring and recovery procedures, legal/compliance review, and a separately approved production release.
+This is not a production custody service. Do not use real funds. Production readiness requires independent security review, live desktop/mobile wallet compatibility testing, operational monitoring and recovery procedures, legal/compliance review and a separately approved production release.
 
-## 6. Rubric alignment and remaining proof
+## 7. Rubric alignment and remaining proof
 
-| Judging area | Max | Evidence available | Remaining work before claiming completion |
+| Judging area | Max | Evidence currently available | Additional proof required |
 |---|---:|---|---|
-| Working product | 30 | API-backed policy, payment intents, approvals, wallet link, human signing, pre-broadcast hash reservation, Horizon reconciliation, PostgreSQL integration tests | Run clean-clone demo against isolated PostgreSQL; capture end-to-end evidence; live desktop and mobile wallet tests |
-| Innovation | 25 | Server-side agent-oriented payment governance with human approval and user-controlled wallet signing | Add and demonstrate a genuine agent-originated request/tool-call identity lifecycle; validate novelty against alternatives |
-| Market fit | 25 | Defined developer, merchant, platform, and operations users with a clear governance problem | Conduct target-user interviews; document pilot demand, pricing hypothesis, and measurable use cases |
-| Code quality | 20 | TypeScript/NestJS, Prisma migrations, unit/integration workflows, explicit security boundaries | Ensure exact-head CI is green; dependency and threat-model review; independent security review; resolve stale documentation |
+| Working product | 30 | Agent lifecycle/permission grant/credentials, agent-originated intent API/UI, policy/approval workflow, wallet signing boundary, hash reservation, Horizon reconciliation logic, PostgreSQL integration coverage, green exact-head CI on the preceding application candidate | Clean-clone run; witnessed end-to-end agent-originated Testnet payment; live desktop/mobile wallet tests |
+| Innovation | 25 | Constrained agent credentials and governed payment workflow, sponsor attribution, separate approval and independent settlement verification | Judge-visible demonstration and clear comparison with ordinary wallet/API integrations |
+| Market fit | 25 | Defined customer segments and a documented discovery/pilot hypothesis | Genuine interviews, observed usability/pilot session, measurable outcomes and willingness-to-pay evidence |
+| Code quality | 20 | TypeScript/NestJS, Prisma migrations, unit/integration coverage, isolated PostgreSQL CI and Docker validation | Final combined-diff review, clean-clone reproducibility, independent security review and remediation/retest |
 
-No numerical score is claimed. Judges determine the score, and only work they can run or independently verify should be counted. The [Market Fit and Pilot Validation Plan](MARKET-FIT-AND-PILOT-PLAN.md) defines customer hypotheses and a discovery plan; it is not evidence of completed interviews, pilots, revenue, or customer commitments.
+The 98/100 execution plan is a target, not a current score or guaranteed judge result: [AION X 98-Point Execution Plan](AION-X-98-POINT-EXECUTION-PLAN.md). Market hypotheses are not proof of demand, and green CI is not a substitute for live product or independent security evidence.
 
-## 7. Submission checklist
+## 8. Submission checklist
 
 - [ ] Public repository is accessible without credentials.
-- [ ] README accurately explains implemented, incomplete, and mocked functionality.
-- [ ] One-command browser demo startup is documented.
-- [ ] API setup, migrations, and required environment variables are documented without secrets.
+- [ ] README distinguishes implemented, partial and incomplete functionality.
+- [ ] API setup, migrations and environment variables are documented without secrets.
 - [ ] Demo runs from a clean clone against a disposable PostgreSQL database.
-- [ ] Current demo payment is initiated, approved, signed, submitted, and reconciled successfully.
-- [ ] Stellar Testnet transaction hash is independently verifiable.
+- [ ] Agent lifecycle and one-time credential workflow are demonstrated.
+- [ ] Agent-originated payment intent is linked to the policy and approval records.
+- [ ] Separate human approval and wallet-owner signature are demonstrated.
+- [ ] The same Testnet transaction is independently verified through Horizon.
 - [ ] Exact-head GitHub Actions checks are green.
-- [ ] Live Varial desktop wallet test is recorded.
-- [ ] Live Varial mobile / WalletConnect return-to-app test is recorded.
-- [ ] Genuine agent-originated request capability is implemented or clearly marked as future work.
-- [ ] Independent security review findings are addressed or clearly disclosed.
-- [ ] No production/Mainnet, security certification, or regulatory approval claims are made without evidence.
+- [ ] Live desktop wallet test is recorded.
+- [ ] Live mobile WalletConnect return-to-app test is recorded.
+- [ ] Genuine customer interviews and at least one observed usability/pilot session are documented.
+- [ ] Independent security review and any remediation/retest are documented.
+- [ ] No Mainnet, custody, security certification or regulatory approval claims are made without evidence.
 
-## 8. Current status
+## 9. Current status
 
-**Status: integrated human-governed Stellar Testnet payment prototype; not yet an autonomous agent execution product or production-ready financial service.**
+**Status: implemented agent-governed Stellar Testnet candidate; live judge proof and external validation remain open.**
 
-The current browser demo is connected to the backend payment lifecycle. The main remaining product gap for the AI-agent proposition is a real agent-originated request path with agent identity/credential and permission controls, demonstrated end-to-end without misrepresenting a human operator request as autonomous agent activity. Other remaining release evidence includes exact-head CI, clean-clone testing, live desktop/mobile wallet compatibility, and independent security review.
+The repository contains an agent identity/credential path and a governed payment-intent path. The agent can request, but cannot approve or sign. The human approval and wallet-owner signature remain explicit controls. The demo should be judged only on the exact candidate and workflow that can be reproduced and independently verified.

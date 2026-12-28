@@ -28,6 +28,29 @@ export class AgentsController {
     });
   }
 
+  @Get(":agentId/permissions")
+  permissions(@Req() req: OrgRequest, @Param("agentId") agentId: string) {
+    return this.agents.listPermissions(req.organizationContext.organizationId, agentId);
+  }
+
+  @Post(":agentId/permissions")
+  @SetMetadata(MINIMUM_ROLE_KEY, "ADMIN")
+  grantPermission(@Req() req: OrgRequest, @Param("agentId") agentId: string, @Body() body: Record<string, unknown>) {
+    if (body?.resource !== "payments" || body?.action !== "intents:create") {
+      throw new BadRequestException("Only the explicitly supported payments:intents:create permission can be granted.");
+    }
+    return this.agents.grantPermission({ ...req.organizationContext, agentId, resource: "payments", action: "intents:create" });
+  }
+
+  @Post(":agentId/permissions/revoke")
+  @SetMetadata(MINIMUM_ROLE_KEY, "ADMIN")
+  revokePermission(@Req() req: OrgRequest, @Param("agentId") agentId: string, @Body() body: Record<string, unknown>) {
+    if (body?.resource !== "payments" || body?.action !== "intents:create") {
+      throw new BadRequestException("Only the explicitly supported payments:intents:create permission can be revoked.");
+    }
+    return this.agents.revokePermission({ ...req.organizationContext, agentId, resource: "payments", action: "intents:create" });
+  }
+
   @Patch(":agentId/status")
   @SetMetadata(MINIMUM_ROLE_KEY, "ADMIN")
   setStatus(@Req() req: OrgRequest, @Param("agentId") agentId: string, @Body() body: Record<string, unknown>) {

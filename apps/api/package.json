@@ -13,7 +13,13 @@
     "test:identity": "tsx --test src/identity/*.spec.ts src/wallet-links/*.spec.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:wallet-links:integration": "tsx --test src/wallet-links/wallet-links.postgres.integration.ts",
-    "test:payments": "tsx --test src/payments/*.spec.ts src/payments/*.integration.ts"
+    "test:payments": "tsx --test src/payments/*.spec.ts src/payments/*.integration.ts",
+    "test:treasury": "tsx --test src/treasury/*.spec.ts",
+    "test:sentinel": "tsx --test src/sentinel/*.spec.ts",
+    "test:intelligence": "tsx --test src/intelligence/*.spec.ts",
+    "test:connect": "tsx --test src/connect/*.spec.ts",
+    "test:commerce": "tsx --test src/commerce/*.spec.ts",
+    "test:agents": "tsx --test src/agents/*.spec.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

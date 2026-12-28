@@ -75,7 +75,7 @@ export class PaymentsService {
         organizationId: input.organizationId, network: NETWORK, assetCode: "XLM",
         maxPerTransaction: perTx, maxDailyTotal: daily, approvalCount: input.approvalCount, enabled: input.enabled,
       },
-      update: { maxPerTransaction: perTx, maxDailyTotal: daily, approvalCount: input.approvalCount, enabled: input.enabled },
+      update: { maxPerTransaction: perTx, maxDailyTotal: daily, approvalCount: input.approvalCount, enabled: input.enabled, version: { increment: 1 } },
     });
     await this.audit.record({
       organizationId: input.organizationId, actorUserId: input.userId,
@@ -135,7 +135,7 @@ export class PaymentsService {
         data: {
           organizationId: input.organizationId, agentId: input.agentId, requestedByUserId: input.userId,
           network: NETWORK, assetCode: "XLM", amount, destination: input.destination, memo: input.memo,
-          idempotencyKey: input.idempotencyKey, expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+          idempotencyKey: input.idempotencyKey, policyVersion: policy.version, expiresAt: new Date(Date.now() + 15 * 60 * 1000),
         },
       });
       await this.audit.recordInTransaction(tx, {
@@ -187,6 +187,9 @@ export class PaymentsService {
           where: { organizationId_network_assetCode: { organizationId: input.organizationId, network: NETWORK, assetCode: intent.assetCode } },
         });
         if (!policy?.enabled) throw new ForbiddenException("Payment policy is disabled.");
+        if (policy.version !== intent.policyVersion) {
+          throw new ConflictException("Payment policy changed after this intent was created. Create a new payment intent for review.");
+        }
         const approvals = await tx.paymentApproval.count({ where: { intentId: intent.id, decision: "APPROVE" } });
         if (approvals >= policy.approvalCount) status = "APPROVED";
       }
@@ -233,6 +236,9 @@ export class PaymentsService {
       });
       if (!policy?.enabled || intent.amount.gt(policy.maxPerTransaction)) {
         throw new ForbiddenException("Payment policy is disabled or the approved amount is no longer permitted.");
+      }
+      if (policy.version !== intent.policyVersion) {
+        throw new ConflictException("Payment policy changed after approval. Create a new payment intent for review.");
       }
       const execution = await tx.paymentExecution.create({
         data: { intentId: intent.id, transactionHash: input.transactionHash, sourceAddress: input.sourceAddress, network: NETWORK, status: "RECORDED", submittedAt: new Date() },

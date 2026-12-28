@@ -1,6 +1,7 @@
 import { Asset, Horizon, Memo, Networks, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
 import { isConnected, requestAccess, signMessage as varialSignMessage, signTransaction } from "@stellar/varial-sdk";
 import "./style.css";
+import { bindModuleDashboard, moduleDashboardMarkup } from "./module-dashboard";
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const NETWORK_PASSPHRASE = Networks.TESTNET;
@@ -64,6 +65,7 @@ app.innerHTML = `
       <p>AION X puts a verifiable control layer between AI agents and blockchain payments. Your wallet keeps the keys. You keep the final say.</p>
       <div class="hero-tags"><span>01 / IDENTIFY</span><span>02 / AUTHORIZE</span><span>03 / SIGN</span><span>04 / VERIFY</span></div>
     </section>
+    ${moduleDashboardMarkup}
     <section class="workspace">
       <div class="panel request-panel">
         <div class="panel-head"><div><div class="eyebrow">PAYMENT INTENT</div><h2>Agent request</h2></div><span class="step">01</span></div>
@@ -71,7 +73,7 @@ app.innerHTML = `
         <div class="backend-box">
           <div class="policy-title"><span>AION X ACCOUNT & WALLET LINK</span><span class="policy-state">WALLET IDENTITY API</span></div>
           <label for="apiBase">API base URL</label>
-          <input id="apiBase" value="http://localhost:3000/v1" spellcheck="false" />
+          <input id="apiBase" value="${(runtimeEnv.VITE_API_BASE_URL?.trim() || "https://aion-x-api.onrender.com/v1").replace(/&/gu, "&amp;").replace(/"/gu, "&quot;")}" spellcheck="false" />
           <div class="credentials-grid">
             <div><label for="apiEmail">Account email</label><input id="apiEmail" type="email" autocomplete="username" placeholder="operator@example.com" /></div>
             <div><label for="apiPassword">Password</label><input id="apiPassword" type="password" autocomplete="current-password" placeholder="API account password" /></div>
@@ -138,6 +140,8 @@ app.innerHTML = `
     <footer><span>© AXIS LEDGER LAB LTD · AION X</span><span>OPEN SOURCE · TESTNET DEMO · NOT FOR REAL FUNDS</span></footer>
   </main>
 `;
+
+bindModuleDashboard();
 
 const server = new Horizon.Server(HORIZON_URL);
 let wallet: WalletState = null;
@@ -422,14 +426,13 @@ connectButton.addEventListener("click", async () => {
       walletProvider = "varial-extension";
     }
     if (!address || !StrKey.isValidEd25519PublicKey(address)) throw new Error("Wallet returned an invalid public address.");
-    await server.loadAccount(address);
     wallet = { address };
     linkWalletButton.disabled = !apiToken;
     linkStatus.textContent = apiToken ? "Ready to verify wallet ownership." : "Authenticate the AION X API to link this wallet to your account.";
     walletLabel.textContent = `Connected · ${address.slice(0, 8)}…${address.slice(-6)} · Testnet · ${walletProvider === "wallet-kit" ? "Stellar Wallets Kit" : "Varial"}`;
     walletLabel.classList.add("connected");
     executeButton.disabled = !apiToken || !walletLinked;
-    setStep(0, "done", "Wallet address confirmed against Stellar Testnet");
+    setStep(0, "done", "Wallet address connected. Funding is not required for identity verification.");
   } catch (error) {
     showError(error instanceof Error ? error.message : "Wallet connection failed.");
   } finally {
@@ -483,6 +486,17 @@ async function loadAgents(): Promise<void> {
       const detail = document.createElement("small");
       detail.textContent = (agent.description || "No description") + " · " + agent._count?.credentials + " credential(s) · " + agent._count?.paymentIntents + " payment request(s)";
       card.append(heading, detail);
+      // Credential issuance is intentionally gated by an explicit organisation-admin
+      // grant. Surface that prerequisite in the demo instead of letting issuance fail.
+      const permissions = await apiCall("/agents/" + encodeURIComponent(agent.id) + "/permissions");
+      const hasPaymentPermission = Array.isArray(permissions) && permissions.some((permission: any) =>
+        permission.resource === "payments" && permission.action === "intents:create");
+      const permissionInfo = document.createElement("small");
+      permissionInfo.textContent = hasPaymentPermission
+        ? "Permission granted · payments:intents:create"
+        : "Permission required · payments:intents:create";
+      permissionInfo.className = hasPaymentPermission ? "permission-granted" : "permission-required";
+      card.append(permissionInfo);
       const actions = document.createElement("div");
       actions.className = "credentials-grid";
       const action = (label: string, run: () => Promise<void>, enabled: boolean) => {
@@ -500,6 +514,15 @@ async function loadAgents(): Promise<void> {
       action("Activate", async () => { await apiCall("/agents/" + encodeURIComponent(agent.id) + "/status", "PATCH", { status: "ACTIVE" }); }, canAdmin && agent.status === "PAUSED");
       action("Pause", async () => { await apiCall("/agents/" + encodeURIComponent(agent.id) + "/status", "PATCH", { status: "PAUSED" }); if (selectedRuntimeAgentId === agent.id) { runtimeAgentToken = null; selectedRuntimeAgentId = null; agentRequestButton.disabled = true; } }, canAdmin && agent.status === "ACTIVE");
       action("Revoke agent", async () => { if (!window.confirm("Permanently revoke this agent? This cannot be undone.")) return; await apiCall("/agents/" + encodeURIComponent(agent.id) + "/status", "PATCH", { status: "REVOKED" }); if (selectedRuntimeAgentId === agent.id) { runtimeAgentToken = null; selectedRuntimeAgentId = null; agentRequestButton.disabled = true; } }, canAdmin && agent.status !== "REVOKED");
+      action("Grant payment-intent permission", async () => {
+        await apiCall("/agents/" + encodeURIComponent(agent.id) + "/permissions", "POST", { resource: "payments", action: "intents:create" });
+        agentStatusBox.textContent = "payments:intents:create granted. You can now issue a scoped runtime credential.";
+      }, canAdmin && agent.status !== "REVOKED" && !hasPaymentPermission);
+      action("Revoke payment-intent permission", async () => {
+        await apiCall("/agents/" + encodeURIComponent(agent.id) + "/permissions/revoke", "POST", { resource: "payments", action: "intents:create" });
+        if (selectedRuntimeAgentId === agent.id) { runtimeAgentToken = null; selectedRuntimeAgentId = null; agentRequestButton.disabled = true; }
+        agentStatusBox.textContent = "payments:intents:create revoked. Existing runtime credentials are no longer authorised.";
+      }, canAdmin && agent.status !== "REVOKED" && hasPaymentPermission);
       action("Issue runtime credential", async () => {
         const issued = await apiCall("/agents/" + encodeURIComponent(agent.id) + "/credentials", "POST", { label: "AION X browser demo", expiresInDays: 1 });
         if (typeof issued.token !== "string" || typeof issued.credential?.id !== "string") throw new Error("Credential response is incomplete; the API did not return the one-time token and credential metadata.");
@@ -515,7 +538,7 @@ async function loadAgents(): Promise<void> {
         tokenBox.addEventListener("focus", () => tokenBox.select());
         agentRuntimeStatus.append(document.createElement("br"), tokenBox);
         agentStatusBox.textContent = "Credential created. The token is shown once and is never stored by AION X in plaintext.";
-      }, canAdmin && agent.status === "ACTIVE");
+      }, canAdmin && agent.status === "ACTIVE" && hasPaymentPermission);
       action("Manage credentials", async () => {
         const credentials = await apiCall("/agents/" + encodeURIComponent(agent.id) + "/credentials");
         const detail = document.createElement("div");

@@ -1,0 +1,44 @@
+name: aion-wallet-testnet
+on:
+  workflow_dispatch:
+  push:
+    paths: ["contracts/**", ".github/workflows/aion-testnet.yml"]
+jobs:
+  testnet:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts/aion-wallet
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libudev-dev
+      - run: rustup update stable && rustup default stable && rustup target add wasm32v1-none
+      - name: Resolve compatible Soroban test dependency and run tests
+        run: |
+          cargo generate-lockfile
+          cargo update -p ed25519-dalek@3.0.0 --precise 2.2.0
+          cargo test --locked
+      - run: cargo install --locked stellar-cli
+      - run: stellar contract build
+      - name: Deploy and prove the policy on Testnet
+        shell: bash
+        run: |
+          set -eo pipefail
+          N="--network testnet"
+          for k in owner agent shop other; do stellar keys generate $k $N --fund; done
+          TOKEN=$(stellar contract id asset --asset native $N)
+          ID=$(stellar contract deploy --wasm target/wasm32v1-none/release/aion_x_wallet.wasm \
+            --source owner $N -- --owner "$(stellar keys address owner)" \
+            --agent "$(stellar keys address agent)" --token $TOKEN --limit 100000000 | tail -1)
+          echo "CONTRACT_ID=$ID" | tee proof.txt
+          call() { stellar contract invoke --id $1 --source $2 $N --send=yes -- "${@:3}" 2>&1 | tee -a proof.txt; }
+          call $TOKEN owner transfer --from "$(stellar keys address owner)" --to $ID --amount 500000000
+          call $ID owner set_merchant --merchant "$(stellar keys address shop)" --allowed true
+          echo "--- allowed payment ---" | tee -a proof.txt
+          call $ID agent pay --merchant "$(stellar keys address shop)" --amount 50000000
+          echo "--- blocked: unknown merchant ---" | tee -a proof.txt
+          ! call $ID agent pay --merchant "$(stellar keys address other)" --amount 1
+          echo "--- blocked: over daily limit ---" | tee -a proof.txt
+          ! call $ID agent pay --merchant "$(stellar keys address shop)" --amount 60000000
+      - uses: actions/upload-artifact@v4
+        with: { name: testnet-proof, path: contracts/aion-wallet/proof.txt }

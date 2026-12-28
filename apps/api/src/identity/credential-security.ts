@@ -140,7 +140,7 @@ export function encryptMfaSecret(secret: string): string {
 export function decryptMfaSecret(payload: string): string {
   const [ivText, tagText, encryptedText] = payload.split(".");
   if (!ivText || !tagText || !encryptedText) throw new Error("Invalid encrypted MFA secret.");
-  const decipher = createDecipheriv("aes-256-gcm", mfaEncryptionKey(), Buffer.from(ivText, "base64url"));
+  const decipher = createDecipheriv("aes-256-gcm", mfaEncryptionKey(), Buffer.from(ivText, "base64url"), { authTagLength: 16 });
   decipher.setAuthTag(Buffer.from(tagText, "base64url"));
   return Buffer.concat([
     decipher.update(Buffer.from(encryptedText, "base64url")),

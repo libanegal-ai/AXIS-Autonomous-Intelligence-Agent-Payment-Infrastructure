@@ -15,7 +15,7 @@ async function bootstrap(): Promise<void> {
       else callback(null, false);
     },
     methods: ["GET", "POST", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Organization-Id"],
     credentials: false,
     maxAge: 600,
   });

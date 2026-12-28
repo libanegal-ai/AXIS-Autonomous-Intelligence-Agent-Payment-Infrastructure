@@ -86,6 +86,8 @@ model Organization {
   paymentPolicies PaymentPolicy[]
   paymentIntents PaymentIntent[]
   agentCredentials AgentCredential[]
+  commerceMerchant CommerceMerchant?
+  commerceInvoices CommerceInvoice[]
 }
 
 model User {
@@ -103,6 +105,7 @@ model User {
   paymentRequests PaymentIntent[] @relation("PaymentRequester")
   paymentApprovals PaymentApproval[]
   issuedAgentCredentials AgentCredential[]
+  createdCommerceInvoices CommerceInvoice[]
 }
 
 model Membership {
@@ -407,6 +410,7 @@ model PaymentPolicy {
   maxPerTransaction  Decimal      @db.Decimal(36, 18)
   maxDailyTotal      Decimal      @db.Decimal(36, 18)
   approvalCount      Int          @default(1)
+  version            Int          @default(1)
   enabled            Boolean      @default(false)
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
@@ -427,6 +431,7 @@ model PaymentIntent {
   destination        String
   memo               String?
   idempotencyKey     String
+  policyVersion      Int                 @default(1)
   status             PaymentIntentStatus @default(PENDING_APPROVAL)
   expiresAt          DateTime
   createdAt          DateTime            @default(now())
@@ -469,4 +474,53 @@ model PaymentExecution {
   failureCode        String?
   createdAt          DateTime               @default(now())
   intent             PaymentIntent          @relation(fields: [intentId], references: [id], onDelete: Restrict)
+}
+
+
+enum CommerceMerchantStatus {
+  DRAFT
+  ACTIVE
+  SUSPENDED
+}
+
+enum CommerceInvoiceStatus {
+  DRAFT
+  ISSUED
+  VOID
+}
+
+model CommerceMerchant {
+  id             String                @id @default(uuid()) @db.Uuid
+  organizationId String                @unique @db.Uuid
+  displayName    String
+  publicSlug     String                @unique
+  contactEmail   String?
+  status         CommerceMerchantStatus @default(DRAFT)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+}
+
+model CommerceInvoice {
+  id               String                @id @default(uuid()) @db.Uuid
+  organizationId   String                @db.Uuid
+  invoiceNumber    String
+  customerReference String
+  customerEmail    String?
+  currencyCode     String
+  totalAmount      Decimal               @db.Decimal(36, 18)
+  lineItems        Json
+  status           CommerceInvoiceStatus @default(DRAFT)
+  idempotencyKey   String
+  dueAt            DateTime?
+  issuedAt         DateTime?
+  createdByUserId  String                @db.Uuid
+  createdBy        User                  @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  organization     Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, invoiceNumber])
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, status, createdAt])
 }
