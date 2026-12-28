@@ -41,6 +41,7 @@ export class PaymentEngineService {
   ) {}
 
   async savePolicy(context: OrganizationContext, agentId: string, input: PolicyInput) {
+    if (!input || typeof input !== "object") throw new BadRequestException("A payment policy body is required.");
     for (const field of ["maxPerTransaction", "dailyLimit", "approvalThreshold"] as const) {
       assertDecimal(input[field], field);
       positive(input[field], field);
@@ -103,6 +104,7 @@ export class PaymentEngineService {
   }
 
   async createIntent(context: OrganizationContext, input: IntentInput, idempotencyKey: string) {
+    if (!input || typeof input !== "object" || typeof input.agentId !== "string") throw new BadRequestException("A valid payment intent body is required.");
     if (!idempotencyKey || idempotencyKey.length > 128 || !/^[A-Za-z0-9._:-]+$/u.test(idempotencyKey)) {
       throw new BadRequestException("A valid Idempotency-Key header is required.");
     }
@@ -121,7 +123,7 @@ export class PaymentEngineService {
     });
     if (existing) {
       const sameRequest = existing.agentId === input.agentId &&
-        existing.amount.toString() === input.amount &&
+        new Prisma.Decimal(existing.amount).eq(input.amount) &&
         existing.assetId === input.assetId &&
         existing.recipient === input.recipient;
       if (!sameRequest) throw new ConflictException("Idempotency key was already used for a different payment request.");
@@ -203,7 +205,12 @@ export class PaymentEngineService {
           const raced = await this.prisma.paymentIntent.findUnique({
             where: { organizationId_idempotencyKey: { organizationId: context.organizationId, idempotencyKey } },
           });
-          if (raced) return raced;
+          if (raced) {
+            const sameRequest = raced.agentId === input.agentId && new Prisma.Decimal(raced.amount).eq(input.amount) &&
+              raced.assetId === input.assetId && raced.recipient === input.recipient;
+            if (!sameRequest) throw new ConflictException("Idempotency key was already used for a different payment request.");
+            return raced;
+          }
         }
         if (code !== "P2034" || attempt === 2) throw error;
       }
@@ -221,6 +228,7 @@ export class PaymentEngineService {
   }
 
   async decideIntent(context: OrganizationContext, intentId: string, decision: "APPROVE" | "REJECT") {
+    if (decision !== "APPROVE" && decision !== "REJECT") throw new BadRequestException("Decision must be APPROVE or REJECT.");
     const intent = await this.prisma.paymentIntent.findFirst({
       where: { id: intentId, organizationId: context.organizationId },
     });
