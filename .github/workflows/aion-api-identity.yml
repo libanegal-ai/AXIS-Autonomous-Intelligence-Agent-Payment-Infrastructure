@@ -74,7 +74,9 @@ jobs:
         run: npm install
       - name: Enforce demo dependency security threshold
         working-directory: apps/demo
-        run: npm audit --audit-level=high
+        run: |
+          npm audit --json > npm-audit.json || true
+          node scripts/audit-dependencies.mjs npm-audit.json
       - name: Build desktop and mobile wallet demo
         working-directory: apps/demo
         run: npm run build
