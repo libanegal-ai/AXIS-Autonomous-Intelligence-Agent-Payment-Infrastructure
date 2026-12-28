@@ -381,6 +381,7 @@ export class PaymentEngineService {
             status: PaymentIntentStatus.SIGNED,
             signedByUserId: context.userId,
             signedByWalletAddress: validated.source,
+            signatureExpiresAt: validated.expiresAt,
           },
         });
         if (updated.count !== 1) {
@@ -415,7 +416,7 @@ export class PaymentEngineService {
       where: { id: intentId, organizationId: context.organizationId },
     });
     if (!intent) throw new NotFoundException("Payment intent not found.");
-    if (intent.status === PaymentIntentStatus.CONFIRMED || intent.status === PaymentIntentStatus.FAILED) return intent;
+    if (intent.status === PaymentIntentStatus.CONFIRMED || intent.status === PaymentIntentStatus.FAILED || intent.status === PaymentIntentStatus.EXPIRED) return intent;
     if (intent.status !== PaymentIntentStatus.SIGNED || !intent.transactionHash ||
         !intent.signedByUserId || !intent.signedByWalletAddress) {
       throw new ConflictException("Only a signed intent with a reserved transaction hash can be reconciled.");
@@ -432,6 +433,35 @@ export class PaymentEngineService {
       const status = (error as { response?: { status?: number }; status?: number }).response?.status ??
         (error as { status?: number }).status;
       if (status === 404) {
+        if (intent.signatureExpiresAt && intent.signatureExpiresAt <= new Date()) {
+          return this.prisma.$transaction(async (tx) => {
+            const expired = await tx.paymentIntent.updateMany({
+              where: {
+                id: intent.id,
+                organizationId: context.organizationId,
+                status: PaymentIntentStatus.SIGNED,
+                transactionHash: intent.transactionHash,
+              },
+              data: { status: PaymentIntentStatus.EXPIRED },
+            });
+            if (expired.count !== 1) {
+              const current = await tx.paymentIntent.findFirst({
+                where: { id: intent.id, organizationId: context.organizationId },
+              });
+              if (current && current.status === PaymentIntentStatus.EXPIRED) return current;
+              throw new ConflictException("Payment intent changed while expiring an unsubmitted signature.");
+            }
+            await this.audit.recordWithinTransaction(tx, {
+              organizationId: context.organizationId,
+              actorUserId: context.userId,
+              action: "PAYMENT_INTENT_SIGNATURE_EXPIRED",
+              resourceType: "PaymentIntent",
+              resourceId: intent.id,
+              metadata: { transactionHash: intent.transactionHash, signatureExpiresAt: intent.signatureExpiresAt.toISOString() },
+            });
+            return tx.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } });
+          }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+        }
         throw new ConflictException("The reserved transaction is not yet visible on Stellar Testnet Horizon.");
       }
       throw new ServiceUnavailableException("Stellar Testnet Horizon could not be queried; the signed intent remains reserved.");
