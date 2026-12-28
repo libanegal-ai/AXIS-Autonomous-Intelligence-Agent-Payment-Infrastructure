@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Req, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Req, UseGuards } from "@nestjs/common";
 import { MinimumOrganizationRole } from "./organization-role.decorator";
 import { OrganizationAccessGuard } from "./organization-access.guard";
 import { AgentCredentialService } from "./agent-credential.service";
@@ -19,7 +19,7 @@ export class AgentCredentialController {
   ) {
     if (typeof body?.label !== "string" ||
         (body.expiresInDays !== undefined && typeof body.expiresInDays !== "number")) {
-      throw new Error("A credential label and optional numeric expiresInDays are required.");
+      throw new BadRequestException("A credential label and optional numeric expiresInDays are required.");
     }
     return this.credentials.issue({
       ...request.organizationContext, agentId, label: body.label,
