@@ -19,7 +19,7 @@ const MAX_FEE_STROOPS = 10_000;
 const MAX_TIMEBOUND_SECONDS = 10 * 60;
 
 function decimalUnits(value: string): bigint | null {
-  if (typeof value !== "string" || !/^(?:0|[1-9][0-9]*)(?:\\.[0-9]{1,7})?$/u.test(value)) return null;
+  if (typeof value !== "string" || !/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,7})?$/u.test(value)) return null;
   const [whole, fraction = ""] = value.split(".");
   if (whole === undefined) return null;
   return BigInt(whole) * 10_000_000n + BigInt(fraction.padEnd(7, "0"));
