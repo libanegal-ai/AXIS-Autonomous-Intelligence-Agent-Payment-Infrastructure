@@ -370,7 +370,7 @@ test("PostgreSQL rejects cross-tenant agent, policy and credential references", 
         allowedRecipients: [recipient],
       },
     }),
-    /Foreign key constraint failed/,
+    /Foreign key constraint (?:failed|violated)/,
     "a policy cannot bind an agent owned by another organization",
   );
 
@@ -386,7 +386,7 @@ test("PostgreSQL rejects cross-tenant agent, policy and credential references", 
         expiresAt: new Date(Date.now() + 60_000),
       },
     }),
-    /Foreign key constraint failed/,
+    /Foreign key constraint (?:failed|violated)/,
     "a credential cannot bind an agent owned by another organization",
   );
 
@@ -405,7 +405,7 @@ test("PostgreSQL rejects cross-tenant agent, policy and credential references", 
         policyVersion: 1,
       },
     }),
-    /Foreign key constraint failed/,
+    /Foreign key constraint (?:failed|violated)/,
     "an intent cannot reference another tenant's payment policy",
   );
 
@@ -425,7 +425,7 @@ test("PostgreSQL rejects cross-tenant agent, policy and credential references", 
         policyVersion: 1,
       },
     }),
-    /Foreign key constraint failed/,
+    /Foreign key constraint (?:failed|violated)/,
     "an intent cannot attribute creation to another tenant's credential",
   );
 });
