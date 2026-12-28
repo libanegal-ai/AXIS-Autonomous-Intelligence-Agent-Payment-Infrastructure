@@ -481,7 +481,7 @@ createIntentButton.addEventListener("click", async () => {
     const destination = el<HTMLInputElement>("destination").value.trim();
     const amountText = el<HTMLInputElement>("amount").value.trim();
     if (!StrKey.isValidEd25519PublicKey(destination)) throw new Error("Enter a valid Stellar recipient address.");
-    if (!/^(?:0|[1-9][0-9]*)(?:\\.[0-9]{1,7})?$/u.test(amountText) || Number(amountText) <= 0) {
+    if (!/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,7})?$/u.test(amountText) || Number(amountText) <= 0) {
       throw new Error("Enter a positive amount with up to seven decimal places.");
     }
     const agentId = el<HTMLInputElement>("agentId").value.trim();
