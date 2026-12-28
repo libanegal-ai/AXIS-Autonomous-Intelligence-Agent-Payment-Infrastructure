@@ -1,28 +1,59 @@
-# AION X API — Phase 1 Foundation
+# AION X API — Identity and Governed Payment Foundation
 
-This directory contains the initial NestJS and Prisma foundation for the AION X Financial Core.
+This directory contains the NestJS and Prisma API foundation for AION X.
 
-## Included
+## Implemented foundations
 
-- NestJS API entry point and versioned `/v1/health` endpoint.
-- Prisma/PostgreSQL schema for organisations, users, memberships, agents, agent permissions, wallet metadata, double-entry ledger records and audit events.
-- Environment variable template.
+- Versioned NestJS API and `/v1/health` endpoint.
+- PostgreSQL schema for organisations, users, memberships, agents, permissions, wallet metadata, double-entry ledger records and hash-chained audit events.
+- Authentication/session and organization-role guard modules.
+- Persisted per-agent payment policies and payment intents.
+- Deterministic payment policy evaluation using exact seven-decimal arithmetic.
+- Per-transaction and UTC-day spend caps, exact asset and Stellar-recipient allowlists, idempotency keys and owner approval workflow.
+- PostgreSQL migration and CI integration tests for the payment engine.
 
 ## Local setup
 
 1. Install Node.js 22 or later and PostgreSQL.
 2. Copy `.env.example` to `.env` and set `DATABASE_URL`.
 3. Run `npm install`.
-4. Run `npx prisma format` and `npx prisma validate`.
-5. Run `npx prisma generate`.
-6. Create and review a migration before applying it: `npx prisma migrate dev --name financial_core_init`.
+4. Run `npx prisma validate` and `npx prisma generate`.
+5. Apply reviewed migrations with `npx prisma migrate deploy` (or create a development migration with `npx prisma migrate dev`).
+6. Run `npm run typecheck` and `npm run test:identity`.
 7. Start the API with `npm run start:dev`.
 
-## Important implementation boundaries
+## Governed payment API
 
-- This is an initial code foundation, not a production payment service.
-- Authentication, session management, authorization guards and account recovery are not implemented yet.
-- No wallet key generation, custody, signing or blockchain transaction execution is implemented.
-- Ledger posting must be implemented transactionally. A journal may only be posted after server-side validation confirms total debits equal total credits for each asset; posted entries must be immutable and corrections must use reversals.
-- Tenant scoping must be enforced in every service and query. Database row-level security is a defence-in-depth option, not a replacement for application authorization.
+All routes use the `/v1` prefix, a bearer session token and the `X-Organization-Id` header.
+
+- `POST /v1/organizations/current/agents/:agentId/payment-policy` — ADMIN or OWNER creates/updates the agent policy.
+- `GET /v1/organizations/current/agents/:agentId/payment-policy` — read the policy.
+- `POST /v1/organizations/current/payment-intents` — OPERATOR or higher creates a policy-checked intent; requires an `Idempotency-Key` header.
+- `GET /v1/organizations/current/payment-intents` — list organization intents.
+- `PATCH /v1/organizations/current/payment-intents/:intentId/decision` — OWNER approves or rejects an intent awaiting human approval.
+
+Policy example:
+
+```json
+{
+  "enabled": true,
+  "maxPerTransaction": "25",
+  "dailyLimit": "100",
+  "approvalThreshold": "10",
+  "allowedAssets": ["native"],
+  "allowedRecipients": ["G..."]
+}
+```
+
+An intent below the approval threshold is marked `READY_FOR_OWNER_SIGNATURE`; one at or above the threshold is `PENDING_HUMAN_APPROVAL`. Owner approval changes the state to `OWNER_APPROVED`. These states are authorization records only; they do not sign, submit or confirm a Stellar transaction.
+
+## Safety and release boundaries
+
+- The payment policy evaluator is deterministic and fails closed on invalid values or policy violations.
+- Daily reservations include pending approval, ready-for-signature, owner-approved, submitted and confirmed intents. Rejected intents do not consume the daily allowance.
+- Payment-intent creation uses a PostgreSQL serializable transaction and organization-scoped idempotency key to reduce concurrent overspend and duplicate requests.
+- Audit events are recorded for policy changes, intent creation and owner decisions. Audit recording is a separate transaction from the payment-intent write; audit/database atomicity remains a hardening item.
+- This API does not expose private keys to agents and does not implement wallet custody, transaction signing, Stellar submission, Horizon reconciliation or ledger posting.
+- Current payment-intent creation is initiated by an authenticated organization user on behalf of an agent; dedicated agent credentials and machine-to-machine authentication remain future work.
+- Live desktop/mobile wallet compatibility, PostgreSQL endpoint acceptance tests in the deployed environment and independent security review remain separate release gates.
 - Never commit real secrets, private keys, seed phrases or production database credentials.
