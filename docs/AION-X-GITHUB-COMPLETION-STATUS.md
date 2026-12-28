@@ -70,18 +70,18 @@ This record does not close external security, device, hosted-staging or live end
 ## Tenant-integrity implementation candidate
 
 - [PR #63](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/pull/63) now contains an additive composite-foreign-key migration, matching Prisma composite relations, and PostgreSQL negative integration tests for cross-tenant Agent, PaymentPolicy and AgentCredential references.
-- PR #63 is Draft and is based on the governed payment-engine chain. Its exact-head GitHub Actions run is pending; it is not yet validated or merged. Keep it out of production until Prisma validation, full disposable-PostgreSQL migration replay, negative tests and independent security review pass.
+- PR #63 is Draft and is based on the governed payment-engine chain. Its latest exact-head commit is `3c79338f2edfd099d802b0b753836b5893528f97`. GitHub Actions run #606 is still initializing PostgreSQL containers; schema validation, migration replay, type-check, integration tests and demo build have not yet run. It is not validated or merged. Keep it out of production until Prisma validation, full disposable-PostgreSQL migration replay, negative tests and independent security review pass.
 
 ## Newly confirmed blockers
 
-- PR #61 is not an implementation: its diff adds only a written hardening plan. Composite tenant foreign keys and PostgreSQL negative tests are still absent. Do not treat this as fixed or merge it as a security control.
+- PR #61 is not an implementation: its diff adds only a written hardening plan. Composite tenant foreign keys and PostgreSQL negative tests were subsequently added as a separate implementation candidate in PR #63; PR #61 itself remains documentation-only and is not a security control.
 - A Vercel deployment bot comment on PR #61 reports a Vercel free-tier deployment quota failure. This is not a product test failure and does not prove Render is broken. Keep Vercel out of the release path; residual Vercel project/integration cleanup must be verified separately in GitHub and the Vercel account.
 - The prior Render validation report did not establish an independently successful external HTTPS health response or prove the frontend's configured API URL. These remain unverified, not passed.
 
 ## Immediate repair order
 
-1. Implement composite tenant constraints in Prisma schema and an additive migration on a dedicated branch; add PostgreSQL negative tests for cross-organization and cross-agent references.
-2. Replay all migrations from empty PostgreSQL and run schema diff plus full exact-head CI.
+1. Validate PR #63's tenant-scoped composite relations, including removal of the former global PaymentPolicy.agentId uniqueness in favor of organization-scoped uniqueness; verify migration replay and PostgreSQL negative tests.
+2. Run schema diff plus full exact-head CI on the final candidate commit.
 3. Verify Render frontend-to-API configuration and external health response; capture timestamped evidence.
 4. Obtain independent security review before merging payment, wallet or migration changes.
 
