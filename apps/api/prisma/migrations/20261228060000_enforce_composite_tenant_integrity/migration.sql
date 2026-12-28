@@ -8,8 +8,13 @@ CREATE UNIQUE INDEX "AgentCredential_organizationId_agentId_id_key"
   ON "AgentCredential" ("organizationId", "agentId", "id");
 CREATE UNIQUE INDEX "PaymentPolicy_organizationId_id_key"
   ON "PaymentPolicy" ("organizationId", "id");
+CREATE UNIQUE INDEX "PaymentPolicy_organizationId_agentId_key"
+  ON "PaymentPolicy" ("organizationId", "agentId");
 CREATE UNIQUE INDEX "PaymentPolicy_organizationId_agentId_id_key"
   ON "PaymentPolicy" ("organizationId", "agentId", "id");
+
+-- Replace the pre-existing global agentId uniqueness with tenant-scoped uniqueness.
+DROP INDEX IF EXISTS "PaymentPolicy_agentId_key";
 
 ALTER TABLE "AgentCredential"
   ADD CONSTRAINT "AgentCredential_organizationId_agentId_fkey"
