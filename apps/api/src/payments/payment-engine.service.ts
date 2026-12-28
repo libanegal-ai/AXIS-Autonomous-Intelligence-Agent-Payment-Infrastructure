@@ -425,10 +425,7 @@ export class PaymentEngineService {
     let record: any;
     let operationPage: any;
     try {
-      [record, operationPage] = await Promise.all([
-        this.horizon.getTransaction(intent.transactionHash),
-        this.horizon.getOperations(intent.transactionHash),
-      ]);
+      record = await this.horizon.getTransaction(intent.transactionHash);
     } catch (error) {
       const status = (error as { response?: { status?: number }; status?: number }).response?.status ??
         (error as { status?: number }).status;
@@ -466,6 +463,17 @@ export class PaymentEngineService {
         throw new ConflictException("The reserved transaction is not yet visible on Stellar Testnet Horizon.");
       }
       throw new ServiceUnavailableException("Stellar Testnet Horizon could not be queried; the signed intent remains reserved.");
+    }
+
+    try {
+      operationPage = await this.horizon.getOperations(intent.transactionHash);
+    } catch (error) {
+      const status = (error as { response?: { status?: number }; status?: number }).response?.status ??
+        (error as { status?: number }).status;
+      if (status === 404) {
+        throw new ConflictException("The transaction is visible on Horizon, but its operation record is not yet available; retry reconciliation.");
+      }
+      throw new ServiceUnavailableException("Stellar Testnet Horizon operation lookup failed; the signed intent remains reserved.");
     }
 
     const records = Array.isArray(operationPage?.records) ? operationPage.records : [];
