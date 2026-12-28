@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -79,6 +80,9 @@ export class PaymentEngineController {
     @Param("intentId") intentId: string,
     @Body() body: { decision: "APPROVE" | "REJECT" },
   ) {
+    if (!body || (body.decision !== "APPROVE" && body.decision !== "REJECT")) {
+      throw new BadRequestException("decision must be APPROVE or REJECT.");
+    }
     return this.payments.decideIntent(request.organizationContext, intentId, body.decision);
   }
 }
