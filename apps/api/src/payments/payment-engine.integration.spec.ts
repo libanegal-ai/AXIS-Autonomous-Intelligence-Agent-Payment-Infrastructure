@@ -238,9 +238,13 @@ test("reserves the exact verified wallet-signed transaction hash before broadcas
     audit,
     missingHorizon as unknown as import("./stellar-horizon.service").StellarHorizonService,
   );
-  const expired = await expiryEngine.reconcileIntent(context, expiringIntent.id);
-  assert.equal(expired.status, "EXPIRED");
-  assert.equal(expired.submittedAt, null);
+  await assert.rejects(
+    expiryEngine.reconcileIntent(context, expiringIntent.id),
+    /signature time bound has elapsed, but Horizon has not provided evidence of non-inclusion; the signed reservation remains held/,
+  );
+  const unresolvedExpiry = await prisma.paymentIntent.findUniqueOrThrow({ where: { id: expiringIntent.id } });
+  assert.equal(unresolvedExpiry.status, "SIGNED");
+  assert.equal(unresolvedExpiry.submittedAt, null);
 
   const indexedIntent = await engine.createIntent(context, {
     agentId: activeAgentId,
