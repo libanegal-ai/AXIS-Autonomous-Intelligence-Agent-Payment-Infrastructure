@@ -414,7 +414,7 @@ test("PostgreSQL rejects cross-tenant agent, policy and credential references", 
       data: {
         organizationId,
         agentId: activeAgentId,
-        policyId: (await prisma.paymentPolicy.findUniqueOrThrow({ where: { agentId: activeAgentId } })).id,
+        policyId: (await prisma.paymentPolicy.findUniqueOrThrow({ where: { organizationId_agentId: { organizationId, agentId: activeAgentId } } })).id,
         createdByCredentialId: foreignCredential.id,
         idempotencyKey: `cross-tenant-credential-${suffix}`,
         amount: "1",
