@@ -1,4 +1,5 @@
 ALTER TYPE "PaymentIntentStatus" ADD VALUE IF NOT EXISTS 'SIGNED';
+ALTER TYPE "PaymentIntentStatus" ADD VALUE IF NOT EXISTS 'EXPIRED';
 
 ALTER TABLE "PaymentIntent"
   ADD COLUMN "signedByUserId" UUID,
@@ -11,3 +12,5 @@ ALTER TABLE "PaymentIntent"
 
 CREATE INDEX "PaymentIntent_signedByUserId_idx"
   ON "PaymentIntent"("signedByUserId");
+
+ALTER TABLE "PaymentIntent" ADD COLUMN "signatureExpiresAt" TIMESTAMP(3);
