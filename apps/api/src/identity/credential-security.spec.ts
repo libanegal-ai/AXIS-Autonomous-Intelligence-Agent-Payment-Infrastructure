@@ -24,6 +24,9 @@ test("TOTP verifier accepts RFC 6238 SHA-1 vector at 59 seconds", () => {
   const secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
   assert.equal(verifyTotp(secret, "287082", 59_000), true);
   assert.equal(verifyTotp(secret, "000000", 59_000), false);
+  assert.equal(verifyTotp(secret, "000000", 0), false);
+  assert.equal(verifyTotp(secret, "000000", -1), false);
+  assert.equal(verifyTotp(secret, "000000", Number.NaN), false);
 });
 
 
