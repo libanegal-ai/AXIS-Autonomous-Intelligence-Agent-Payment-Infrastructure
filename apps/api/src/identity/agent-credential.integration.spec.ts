@@ -95,6 +95,24 @@ test("issues one-time agent bearer token, authenticates its own agent and never 
   assert.equal(approved.status, "OWNER_APPROVED");
   assert.equal(approved.approvedByUserId, approverUserId);
 
+  const legacyIntent = await payments.createIntent(
+    { organizationId, agentId, credentialId: issued.id },
+    { agentId, amount: "2", assetId: "native", recipient },
+    "agent-runtime-legacy-provenance-fail-closed",
+  );
+  await prisma.paymentIntent.update({
+    where: { id: legacyIntent.id },
+    data: { createdByCredentialId: null },
+  });
+  await assert.rejects(
+    payments.decideIntent(
+      { organizationId, userId: approverUserId, role: "OWNER" },
+      legacyIntent.id,
+      "APPROVE",
+    ),
+    /lacks credential issuer provenance/u,
+  );
+
   await credentials.revoke({ organizationId, agentId, credentialId: issued.id, userId });
   await assert.rejects(credentials.authenticate(issued.token), /Agent authentication required/);
 });
