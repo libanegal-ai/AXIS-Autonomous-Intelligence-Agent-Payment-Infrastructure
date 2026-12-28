@@ -42,6 +42,25 @@ test("rejects a transaction signed by a different wallet", () => {
   }), BadRequestException);
 });
 
+test("rejects an invalid signature even when the claimed source wallet matches", () => {
+  const fixture = signedPayment();
+  const unsigned = new TransactionBuilder(new Account(fixture.source.publicKey(), "1"), {
+    fee: "100",
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(Operation.payment({ destination: fixture.recipient.publicKey(), asset: Asset.native(), amount: "2.5" }))
+    .setTimeout(180)
+    .build();
+  unsigned.sign(Keypair.random());
+  assert.throws(() => validateSignedPaymentXdr(unsigned.toXdr(), {
+    source: fixture.source.publicKey(),
+    recipient: fixture.recipient.publicKey(),
+    amount: "2.5",
+    assetId: "native",
+    memo: null,
+  }), BadRequestException);
+});
+
 test("rejects recipient or amount changes from the approved intent", () => {
   const fixture = signedPayment();
   assert.throws(() => validateSignedPaymentXdr(fixture.xdr, {
