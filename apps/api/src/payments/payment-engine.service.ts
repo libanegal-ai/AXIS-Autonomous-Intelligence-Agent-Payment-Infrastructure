@@ -443,37 +443,13 @@ export class PaymentEngineService {
       const status = (error as { response?: { status?: number }; status?: number }).response?.status ??
         (error as { status?: number }).status;
       if (status === 404) {
-        const signatureExpiresAt = intent.signatureExpiresAt;
-        if (signatureExpiresAt && signatureExpiresAt <= new Date()) {
-          return this.prisma.$transaction(async (tx) => {
-            const expired = await tx.paymentIntent.updateMany({
-              where: {
-                id: intent.id,
-                organizationId: context.organizationId,
-                status: PaymentIntentStatus.SIGNED,
-                transactionHash: intent.transactionHash,
-              },
-              data: { status: PaymentIntentStatus.EXPIRED },
-            });
-            if (expired.count !== 1) {
-              const current = await tx.paymentIntent.findFirst({
-                where: { id: intent.id, organizationId: context.organizationId },
-              });
-              if (current && current.status === PaymentIntentStatus.EXPIRED) return current;
-              throw new ConflictException("Payment intent changed while expiring an unsubmitted signature.");
-            }
-            await this.audit.recordWithinTransaction(tx, {
-              organizationId: context.organizationId,
-              actorUserId: context.userId,
-              action: "PAYMENT_INTENT_SIGNATURE_EXPIRED",
-              resourceType: "PaymentIntent",
-              resourceId: intent.id,
-              metadata: { transactionHash: intent.transactionHash, signatureExpiresAt: signatureExpiresAt.toISOString() },
-            });
-            return tx.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } });
-          }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-        }
-        throw new ConflictException("The reserved transaction is not yet visible on Stellar Testnet Horizon.");
+        // A 404 is not proof of non-inclusion: Horizon may be behind the ledger.
+        // Keep the signed reservation held until independent evidence resolves it.
+        const signatureExpired = intent.signatureExpiresAt !== null &&
+          intent.signatureExpiresAt <= new Date();
+        throw new ConflictException(signatureExpired
+          ? "The signature time bound has elapsed, but Horizon has not provided evidence of non-inclusion; the signed reservation remains held."
+          : "The reserved transaction is not yet visible on Stellar Testnet Horizon; the signed reservation remains held.");
       }
       throw new ServiceUnavailableException("Stellar Testnet Horizon could not be queried; the signed intent remains reserved.");
     }
