@@ -437,6 +437,9 @@ export class PaymentEngineService {
     }
 
     const records = Array.isArray(operationPage?.records) ? operationPage.records : [];
+    if (record.successful === true && records.length === 0) {
+      throw new ConflictException("The transaction is visible on Horizon, but its operation record is not yet available; retry reconciliation.");
+    }
     const operation = records[0];
     const memoMatches = intent.memo === null
       ? (!record.memo || record.memo_type === "none" || record.memo_type === undefined)
