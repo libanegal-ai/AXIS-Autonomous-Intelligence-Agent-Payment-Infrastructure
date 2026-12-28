@@ -91,7 +91,8 @@ export function validateSignedPaymentXdr(
   if (
     operation?.type !== "payment" ||
     operation.destination !== expected.recipient ||
-    decimalUnits(operation.amount ?? "") === null ||\n    decimalUnits(operation.amount ?? "") !== decimalUnits(expected.amount) ||
+    decimalUnits(operation.amount ?? "") === null ||
+    decimalUnits(operation.amount ?? "") !== decimalUnits(expected.amount) ||
     operation.asset?.isNative?.() !== (expected.assetId === "native")
   ) {
     throw new BadRequestException("Signed transaction operation does not match the approved payment intent.");
