@@ -200,6 +200,47 @@ test("reserves the exact verified wallet-signed transaction hash before broadcas
   assert.equal(reconciled.status, "CONFIRMED");
   assert.ok(reconciled.submittedAt);
   assert.ok(reconciled.confirmedAt);
+
+  const expiringIntent = await engine.createIntent(context, {
+    agentId: activeAgentId,
+    amount: "1.25",
+    assetId: "native",
+    recipient: destination.publicKey(),
+  }, "integration-signature-expiry-001");
+  const expiringTransaction = new TransactionBuilder(new Account(source.publicKey(), "2"), {
+    fee: "100",
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(Operation.payment({
+      destination: destination.publicKey(),
+      asset: Asset.native(),
+      amount: "1.25",
+    }))
+    .setTimeout(180)
+    .build();
+  expiringTransaction.sign(source);
+  await engine.reserveSignedTransaction(context, expiringIntent.id, expiringTransaction.toXdr());
+  await prisma.paymentIntent.update({
+    where: { id: expiringIntent.id },
+    data: { signatureExpiresAt: new Date(Date.now() - 1000) },
+  });
+
+  const missingHorizon = {
+    getTransaction: async () => {
+      const error = new Error("not found") as Error & { response?: { status: number } };
+      error.response = { status: 404 };
+      throw error;
+    },
+    getOperations: async () => ({ records: [] }),
+  };
+  const expiryEngine = new PaymentEngineService(
+    prisma,
+    audit,
+    missingHorizon as unknown as import("./stellar-horizon.service").StellarHorizonService,
+  );
+  const expired = await expiryEngine.reconcileIntent(context, expiringIntent.id);
+  assert.equal(expired.status, "EXPIRED");
+  assert.equal(expired.submittedAt, null);
 });
 
 test("owner cannot approve an intent created under a superseded policy version", async () => {
