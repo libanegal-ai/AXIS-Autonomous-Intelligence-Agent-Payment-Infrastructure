@@ -73,7 +73,7 @@ app.innerHTML = `
         <div class="backend-box">
           <div class="policy-title"><span>AION X ACCOUNT & WALLET LINK</span><span class="policy-state">WALLET IDENTITY API</span></div>
           <label for="apiBase">API base URL</label>
-          <input id="apiBase" value="http://localhost:3000/v1" spellcheck="false" />
+          <input id="apiBase" value="${(runtimeEnv.VITE_API_BASE_URL?.trim() || "https://aion-x-api.onrender.com/v1").replace(/&/gu, "&amp;").replace(/"/gu, "&quot;")}" spellcheck="false" />
           <div class="credentials-grid">
             <div><label for="apiEmail">Account email</label><input id="apiEmail" type="email" autocomplete="username" placeholder="operator@example.com" /></div>
             <div><label for="apiPassword">Password</label><input id="apiPassword" type="password" autocomplete="current-password" placeholder="API account password" /></div>
