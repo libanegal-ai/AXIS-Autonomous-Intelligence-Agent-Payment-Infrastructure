@@ -31,7 +31,7 @@ All routes use the `/v1` prefix, a bearer session token and the `X-Organization-
 - `POST /v1/organizations/current/payment-intents` — OPERATOR or higher creates a policy-checked intent; requires an `Idempotency-Key` header.
 - `GET /v1/organizations/current/payment-intents` — list organization intents.
 - `PATCH /v1/organizations/current/payment-intents/:intentId/cancel` — ADMIN or OWNER cancels an intent that has not been submitted to the network.
-- `PATCH /v1/organizations/current/payment-intents/:intentId/decision` — OWNER approves or rejects an intent awaiting human approval.
+- `PATCH /v1/organizations/current/payment-intents/:intentId/decision` — OWNER approves or rejects an intent awaiting human approval; approval is blocked if its policy has since changed or been disabled.
 
 Policy example:
 
