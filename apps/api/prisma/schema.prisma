@@ -321,6 +321,7 @@ model AgentCredential {
   organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   agent           Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
   createdBy       User      @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  paymentIntents  PaymentIntent[]
 
   @@index([organizationId, agentId, revokedAt])
   @@index([expiresAt])
@@ -353,6 +354,7 @@ model PaymentIntent {
   policyId         String              @db.Uuid
   createdByUserId  String?             @db.Uuid
   createdByAgentId String?             @db.Uuid
+  createdByCredentialId String?        @db.Uuid
   approvedByUserId String?             @db.Uuid
   signedByUserId   String?             @db.Uuid
   signedByWalletAddress String?
@@ -376,6 +378,7 @@ model PaymentIntent {
   policy           PaymentPolicy       @relation(fields: [policyId], references: [id], onDelete: Restrict)
   createdBy        User?               @relation("PaymentIntentCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
   createdByAgent   Agent?              @relation("PaymentIntentAgentCreator", fields: [createdByAgentId], references: [id], onDelete: Restrict)
+  createdByCredential AgentCredential? @relation(fields: [createdByCredentialId], references: [id], onDelete: Restrict)
   approvedBy       User?               @relation("PaymentIntentApprover", fields: [approvedByUserId], references: [id], onDelete: Restrict)
   signedBy         User?               @relation("PaymentIntentSigner", fields: [signedByUserId], references: [id], onDelete: Restrict)
 
