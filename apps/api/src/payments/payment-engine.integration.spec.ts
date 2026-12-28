@@ -61,6 +61,8 @@ test("persists policy and creates an idempotent intent requiring owner signature
     where: { organizationId, resourceType: "PaymentIntent", resourceId: first.id, action: "PAYMENT_INTENT_CREATED" },
   });
   assert.equal(auditEvents.length, 1, "the committed payment intent has exactly one atomic audit event");
+  const auditVerification = await audit.verify(organizationId);
+  assert.equal(auditVerification.verified, true, `audit chain should verify: ${auditVerification.reason}`);
 });
 
 test("threshold crossing requires human approval and owner decision is persisted", async () => {
