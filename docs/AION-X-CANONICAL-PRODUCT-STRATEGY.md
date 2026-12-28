@@ -140,7 +140,7 @@ The following distinctions are mandatory in all project materials:
 **Evidence-backed today (based on repository records and reported test evidence):**
 - AION X repository contains API, identity and wallet-linking implementation work.
 - CI has exercised API builds, identity checks, database migrations and PostgreSQL-backed integration tests in isolated CI infrastructure.
-- Human-controlled Stellar Testnet payment demonstrations have been recorded. The repository currently documents two transactions; the project owner reports seven successful transfers and holds evidence for all seven. Additional hashes must be supplied and independently checked before being added to the public evidence index.
+- Human-controlled Stellar Testnet payment demonstrations have been recorded. The repository's evidence index currently publishes six exact transaction hashes; entries transcribed from owner-provided records are explicitly labelled owner-reported. The project owner reports seven successful transfers in total. The seventh exact hash is intentionally excluded from this update.
 - Wallet identity linking is not the same as payment authorization or permission to spend.
 
 **Not to be represented as complete without new implementation and verification:**
