@@ -18,6 +18,13 @@ const MAX_SIGNED_XDR_LENGTH = 64 * 1024;
 const MAX_FEE_STROOPS = 10_000;
 const MAX_TIMEBOUND_SECONDS = 10 * 60;
 
+function decimalUnits(value: string): bigint | null {
+  if (typeof value !== "string" || !/^(?:0|[1-9][0-9]*)(?:\\.[0-9]{1,7})?$/u.test(value)) return null;
+  const [whole, fraction = ""] = value.split(".");
+  if (whole === undefined) return null;
+  return BigInt(whole) * 10_000_000n + BigInt(fraction.padEnd(7, "0"));
+}
+
 /**
  * Validates a wallet-signed Stellar Testnet envelope against an approved
  * PaymentIntent. It never signs, submits, or broadcasts the transaction.
@@ -84,7 +91,7 @@ export function validateSignedPaymentXdr(
   if (
     operation?.type !== "payment" ||
     operation.destination !== expected.recipient ||
-    operation.amount !== expected.amount ||
+    decimalUnits(operation.amount ?? "") === null ||\n    decimalUnits(operation.amount ?? "") !== decimalUnits(expected.amount) ||
     operation.asset?.isNative?.() !== (expected.assetId === "native")
   ) {
     throw new BadRequestException("Signed transaction operation does not match the approved payment intent.");
