@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ForbiddenException } from "@nestjs/common";
+import { ConflictException, ForbiddenException } from "@nestjs/common";
 import { Keypair } from "@stellar/stellar-sdk";
 import { randomUUID } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
@@ -106,6 +106,47 @@ test("payment policy, idempotency, human approvals and Horizon reconciliation", 
     assert.equal(reconciled.status, "CONFIRMED");
     const replayedReconciliation = await payments.reconcile({ organizationId: organization.id, userId: users[1]!.id, intentId: first.id });
     assert.equal(replayedReconciliation.status, "CONFIRMED");
+    // A policy update after intent creation must invalidate the old approval workflow.
+    const stalePending = await payments.createIntent({
+      ...request, amount: "1", idempotencyKey: "payment-stale-pending-" + suffix,
+    });
+    const staleFirstApproval = await payments.approve({
+      organizationId: organization.id, userId: users[1]!.id, intentId: stalePending.id, decision: "APPROVE",
+    });
+    assert.equal(staleFirstApproval.status, "PENDING_APPROVAL");
+    await payments.upsertPolicy({
+      organizationId: organization.id, userId: users[0]!.id, assetCode: "XLM",
+      maxPerTransaction: "5", maxDailyTotal: "6", approvalCount: 2, enabled: true,
+    });
+    await assert.rejects(
+      payments.approve({ organizationId: organization.id, userId: users[2]!.id, intentId: stalePending.id, decision: "APPROVE" }),
+      (error: unknown) => error instanceof ConflictException && error.message.includes("policy changed"),
+    );
+
+    // A policy update after approval must also block submission of the stale intent.
+    await payments.upsertPolicy({
+      organizationId: organization.id, userId: users[0]!.id, assetCode: "XLM",
+      maxPerTransaction: "5", maxDailyTotal: "6", approvalCount: 1, enabled: true,
+    });
+    const staleApproved = await payments.createIntent({
+      ...request, amount: "1", idempotencyKey: "payment-stale-approved-" + suffix,
+    });
+    const approvedUnderVersion = await payments.approve({
+      organizationId: organization.id, userId: users[1]!.id, intentId: staleApproved.id, decision: "APPROVE",
+    });
+    assert.equal(approvedUnderVersion.status, "APPROVED");
+    await payments.upsertPolicy({
+      organizationId: organization.id, userId: users[0]!.id, assetCode: "XLM",
+      maxPerTransaction: "5", maxDailyTotal: "6", approvalCount: 1, enabled: true,
+    });
+    await assert.rejects(
+      payments.recordSubmission({
+        organizationId: organization.id, userId: users[1]!.id, intentId: staleApproved.id,
+        transactionHash: "b".repeat(64), sourceAddress: sourceWallet,
+      }),
+      (error: unknown) => error instanceof ConflictException && error.message.includes("policy changed"),
+    );
+
     const auditCheck = await audit.verify(organization.id);
     assert.equal(auditCheck.verified, true);
   } finally {
