@@ -66,7 +66,7 @@ export function hashOpaqueSecret(secret: string): string {
 
 function decodeBase32(value: string): Buffer | null {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  const normalized = value.toUpperCase().replace(/=+$/u, "").replace(/\s/gu, "");
+  const normalized = value.toUpperCase().replace(/=+$/u, "").replace(/\\s/gu, "");
   let bits = "";
   for (const character of normalized) {
     const index = alphabet.indexOf(character);
@@ -94,7 +94,7 @@ function hotp(secret: Buffer, counter: bigint): string {
 
 /** Verify six-digit RFC 6238 TOTP with a 30-second step and ±1 step drift. */
 export function verifyTotp(base32Secret: string, candidate: string, nowMs = Date.now()): boolean {
-  if (!/^\d{6}$/u.test(candidate) || !Number.isFinite(nowMs)) return false;
+  if (!/^\\d{6}$/u.test(candidate) || !Number.isFinite(nowMs)) return false;
   const secret = decodeBase32(base32Secret);
   if (!secret || secret.length < 10) return false;
   const counter = BigInt(Math.floor(nowMs / 30_000));
@@ -140,7 +140,7 @@ export function encryptMfaSecret(secret: string): string {
 export function decryptMfaSecret(payload: string): string {
   const [ivText, tagText, encryptedText] = payload.split(".");
   if (!ivText || !tagText || !encryptedText) throw new Error("Invalid encrypted MFA secret.");
-  const decipher = createDecipheriv("aes-256-gcm", mfaEncryptionKey(), Buffer.from(ivText, "base64url"));
+  const decipher = createDecipheriv("aes-256-gcm", mfaEncryptionKey(), Buffer.from(ivText, "base64url"), { authTagLength: 16 });
   decipher.setAuthTag(Buffer.from(tagText, "base64url"));
   return Buffer.concat([
     decipher.update(Buffer.from(encryptedText, "base64url")),
