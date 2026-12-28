@@ -1,9 +1,9 @@
 # AION X
-### AI Agent Wallet & Payment Infrastructure
+### Governed AI Agent Payments & Financial Infrastructure
 
-**Autonomous Financial Operating Infrastructure**
+**AI Agent Wallet & Payment Infrastructure**
 
-> Intelligence That Pays. Infrastructure That Trusts. Payments That Scale.
+> Intelligence That Acts. Payments That Verify. Infrastructure That Scales.
 
 <p align="center"><strong>Developed by Axis Ledger Lab Ltd</strong></p>
 
