@@ -11,6 +11,8 @@ This directory contains the NestJS and Prisma API foundation for AION X.
 - Deterministic payment policy evaluation using exact seven-decimal arithmetic.
 - Per-transaction and UTC-day spend caps, exact asset and Stellar-recipient allowlists, idempotency keys and owner approval workflow.
 - PostgreSQL migration and CI integration tests for the payment engine.
+- Per-agent machine credentials: one-time bearer-token issuance, hash-only storage, expiry, revocation and agent-status enforcement.
+- Dedicated agent-runtime payment-intent endpoint; machine requests are attributed to the authenticated agent and remain subject to the same deterministic policy and audit transaction.
 
 ## Local setup
 
@@ -32,6 +34,10 @@ All routes use the `/v1` prefix, a bearer session token and the `X-Organization-
 - `GET /v1/organizations/current/payment-intents` — list organization intents.
 - `PATCH /v1/organizations/current/payment-intents/:intentId/cancel` — ADMIN or OWNER cancels an intent that has not been submitted to the network.
 - `PATCH /v1/organizations/current/payment-intents/:intentId/decision` — OWNER approves or rejects an intent awaiting human approval; approval is blocked if its policy has since changed or been disabled.
+- `POST /v1/organizations/current/agents/:agentId/credentials` — ADMIN or OWNER issues a scoped machine credential; the raw token is returned once only. Optional `expiresInDays` is limited to 1–90.
+- `GET /v1/organizations/current/agents/:agentId/credentials` — ADMIN or OWNER lists credential metadata; token hashes and raw tokens are never returned.
+- `DELETE /v1/organizations/current/agents/:agentId/credentials/:credentialId` — ADMIN or OWNER revokes a credential.
+- `POST /v1/agent-runtime/payment-intents` — agent bearer credential creates an intent for its own agent identity; requires `Idempotency-Key` and a JSON body containing `amount`, `assetId`, `recipient`, and optional `memo`. The caller cannot choose an organization or another agent ID.
 
 Policy example:
 
@@ -55,6 +61,7 @@ An intent below the approval threshold is marked `READY_FOR_OWNER_SIGNATURE`; on
 - Payment-intent creation uses a PostgreSQL serializable transaction and organization-scoped idempotency key to reduce concurrent overspend and duplicate requests.
 - Audit events for policy changes, intent creation, owner decisions and cancellation are appended to the same PostgreSQL transaction as the corresponding payment write. If audit-chain persistence fails, the payment write rolls back as well.
 - Stellar account/asset identifiers currently receive format checks only; full StrKey checksum and asset verification must be performed by the Stellar SDK integration before signing or submission.\n- This API does not expose private keys to agents and does not implement wallet custody, transaction signing, Stellar submission, Horizon reconciliation or ledger posting.
-- Current payment-intent creation is initiated by an authenticated organization user on behalf of an agent; dedicated agent credentials and machine-to-machine authentication remain future work.
+- Agent credentials carry only `payments:intents:create`. They cannot list organization intents, change policy, approve/reject/cancel intents, sign, broadcast, reconcile, link wallets or access private keys. Paused/revoked agents, expired credentials and revoked credentials fail authentication. Only the token digest is stored; the raw token is shown once at issuance.
+- Machine-created payment intents store `createdByAgentId` and set `createdByUserId` to null; their audit events identify `actorAgentId`. Human approval remains a separate OWNER action. Agent credentials do not confer signing authority.
 - Live desktop/mobile wallet compatibility, PostgreSQL endpoint acceptance tests in the deployed environment and independent security review remain separate release gates.
 - Never commit real secrets, private keys, seed phrases or production database credentials.
