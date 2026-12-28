@@ -158,6 +158,7 @@ Wallet custody choices (non-custodial, custodial or hybrid) require a deliberate
 
 ## Repository documentation
 
+- [API Local Quickstart](docs/API-LOCAL-QUICKSTART.md)
 - [Technical Engineering Blueprint v2.0](docs/AION-X-TECHNICAL-ENGINEERING-BLUEPRINT.md)
 - [Stellar Testnet 1 XLM transaction evidence](docs/evidence/STELLAR-TESTNET-TRANSACTION-95770F22.md)
 
