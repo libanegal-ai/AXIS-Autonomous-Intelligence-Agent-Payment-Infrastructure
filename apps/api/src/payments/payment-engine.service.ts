@@ -449,7 +449,9 @@ export class PaymentEngineService {
       operation?.type === "payment" &&
       operation.from === intent.signedByWalletAddress &&
       operation.to === intent.recipient &&
-      typeof operation.amount === "string" &&\n      /^(?:0|[1-9][0-9]*)(?:\\.[0-9]{1,7})?$/u.test(operation.amount) &&\n      new Prisma.Decimal(operation.amount).eq(intent.amount) &&
+      typeof operation.amount === "string" &&
+      /^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,7})?$/u.test(operation.amount) &&
+      new Prisma.Decimal(operation.amount).eq(intent.amount) &&
       operation.asset_type === "native" &&
       intent.assetId === "native" &&
       memoMatches;
