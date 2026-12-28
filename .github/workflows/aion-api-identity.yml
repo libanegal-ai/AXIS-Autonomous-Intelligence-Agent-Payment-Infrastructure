@@ -64,3 +64,5 @@ jobs:
         run: npm run typecheck
       - name: Run identity and payment unit/integration tests
         run: npm run test:identity
+      - name: Run wallet-link PostgreSQL HTTP integration tests
+        run: npm run test:wallet-links:integration
