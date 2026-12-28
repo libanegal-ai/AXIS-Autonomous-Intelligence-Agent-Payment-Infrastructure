@@ -469,6 +469,20 @@ function renderIntent(intent: NonNullable<typeof currentIntent>) {
 
 async function refreshCurrentIntent() {
   if (!currentIntent) return;
+  if (currentIntent.status === "SIGNED") {
+    try {
+      const reconciled = await apiJson<NonNullable<typeof currentIntent>>(
+        "/organizations/current/payment-intents/" + encodeURIComponent(currentIntent.id) + "/reconcile",
+        { method: "POST" },
+      );
+      renderIntent(reconciled);
+    } catch (error) {
+      // A signed transaction can be submitted but not yet indexed; keep the reservation and allow retry.
+      intentStatus.textContent = error instanceof Error
+        ? "Reconciliation pending · " + error.message
+        : "Reconciliation pending; the signed hash remains reserved.";
+    }
+  }
   const intents = await apiJson<Array<NonNullable<typeof currentIntent>>>("/organizations/current/payment-intents?take=100");
   const latest = intents.find((item) => item.id === currentIntent?.id);
   if (!latest) throw new Error("The current payment intent was not found in this organization.");
