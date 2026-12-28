@@ -22,9 +22,9 @@ export class AgentPaymentController {
         (body.memo !== undefined && typeof body.memo !== "string")) {
       throw new BadRequestException("amount, assetId and recipient strings are required.");
     }
-    const { organizationId, agentId } = request.agentContext;
+    const { organizationId, agentId, credentialId } = request.agentContext;
     return this.payments.createIntent(
-      { organizationId, agentId },
+      { organizationId, agentId, credentialId },
       { agentId, amount: body.amount, assetId: body.assetId, recipient: body.recipient, memo: body.memo as string | undefined },
       idempotencyKey,
     );
