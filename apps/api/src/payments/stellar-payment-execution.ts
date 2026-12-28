@@ -66,14 +66,14 @@ export function validateSignedPaymentXdr(
   if (transaction.source !== expected.source) {
     throw new BadRequestException("Transaction source does not match the authenticated linked wallet.");
   }
-  if (!/^\\d+$/u.test(transaction.fee) || Number(transaction.fee) > MAX_FEE_STROOPS) {
+  if (!/^\d+$/u.test(transaction.fee) || Number(transaction.fee) > MAX_FEE_STROOPS) {
     throw new BadRequestException("Transaction fee exceeds the AION X Testnet fee ceiling.");
   }
 
   const bounds = transaction.timeBounds;
-  if (!bounds || !/^\\d+$/u.test(bounds.maxTime) || Number(bounds.maxTime) <= nowSeconds ||
+  if (!bounds || !/^\d+$/u.test(bounds.maxTime) || Number(bounds.maxTime) <= nowSeconds ||
       Number(bounds.maxTime) > nowSeconds + MAX_TIMEBOUND_SECONDS ||
-      !/^\\d+$/u.test(bounds.minTime) || (Number(bounds.minTime) > 0 && Number(bounds.minTime) > nowSeconds)) {
+      !/^\d+$/u.test(bounds.minTime) || (Number(bounds.minTime) > 0 && Number(bounds.minTime) > nowSeconds)) {
     throw new BadRequestException("Transaction time bounds are missing, expired, or exceed the permitted signing window.");
   }
 
