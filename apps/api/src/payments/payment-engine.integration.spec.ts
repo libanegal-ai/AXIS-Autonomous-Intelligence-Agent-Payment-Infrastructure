@@ -1,0 +1,139 @@
+import test, { before, after } from "node:test";
+import assert from "node:assert/strict";
+import { PrismaService } from "../prisma/prisma.service";
+import { AuditService } from "../identity/audit.service";
+import { PaymentEngineService } from "./payment-engine.service";
+
+const prisma = new PrismaService();
+const audit = new AuditService(prisma);
+const engine = new PaymentEngineService(prisma, audit);
+const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+const context = { organizationId: "", userId: "", role: "OWNER" as const };
+const recipient = "G" + "A".repeat(55);
+let organizationId = "";
+let userId = "";
+let approverUserId = "";
+let activeAgentId = "";
+
+before(async () => {
+  await prisma.$connect();
+  const organization = await prisma.organization.create({
+    data: { name: "Payment Engine Integration Test", slug: `payment-engine-${suffix}` },
+  });
+  organizationId = organization.id;
+  const user = await prisma.user.create({
+    data: { email: `payment-engine-${suffix}@example.invalid`, passwordHash: "test-only-not-a-real-credential", status: "ACTIVE" },
+  });
+  userId = user.id;
+  await prisma.membership.create({
+    data: { organizationId, userId, role: "OWNER" },
+  });
+  const approver = await prisma.user.create({
+    data: { email: `payment-approver-${suffix}@example.invalid`, passwordHash: "test-only-not-a-real-credential", status: "ACTIVE" },
+  });
+  approverUserId = approver.id;
+  await prisma.membership.create({
+    data: { organizationId, userId: approverUserId, role: "OWNER" },
+  });
+  const agent = await prisma.agent.create({
+    data: { organizationId, createdById: userId, name: "Integration Test Agent", status: "ACTIVE" },
+  });
+  activeAgentId = agent.id;
+  context.organizationId = organizationId;
+  context.userId = userId;
+});
+
+after(async () => {
+  // The test database is ephemeral; audit records are append-only by design.
+  await prisma.$disconnect();
+});
+
+test("persists policy and creates an idempotent intent requiring owner signature", async () => {
+  await engine.savePolicy(context, activeAgentId, {
+    enabled: true,
+    maxPerTransaction: "25",
+    dailyLimit: "100",
+    approvalThreshold: "10",
+    allowedAssets: ["native"],
+    allowedRecipients: [recipient],
+  });
+  const first = await engine.createIntent(context, {
+    agentId: activeAgentId, amount: "2.5", assetId: "native", recipient,
+  }, "integration-intent-001");
+  const repeated = await engine.createIntent(context, {
+    agentId: activeAgentId, amount: "2.5", assetId: "native", recipient,
+  }, "integration-intent-001");
+  assert.equal(first.id, repeated.id);
+  assert.equal(first.status, "READY_FOR_OWNER_SIGNATURE");
+  const auditEvents = await prisma.auditEvent.findMany({
+    where: { organizationId, resourceType: "PaymentIntent", resourceId: first.id, action: "PAYMENT_INTENT_CREATED" },
+  });
+  assert.equal(auditEvents.length, 1, "the committed payment intent has exactly one atomic audit event");
+  const auditVerification = await audit.verify(organizationId);
+  assert.equal(auditVerification.verified, true, `audit chain should verify: ${auditVerification.reason}`);
+});
+
+test("threshold crossing requires human approval and owner decision is persisted", async () => {
+  const intent = await engine.createIntent(context, {
+    agentId: activeAgentId, amount: "10", assetId: "native", recipient,
+  }, "integration-intent-002");
+  assert.equal(intent.status, "PENDING_HUMAN_APPROVAL");
+  await assert.rejects(
+    engine.decideIntent(context, intent.id, "APPROVE"),
+    /requester cannot approve their own payment intent/,
+  );
+  const approved = await engine.decideIntent(
+    { ...context, userId: approverUserId },
+    intent.id,
+    "APPROVE",
+  );
+  assert.equal(approved.status, "OWNER_APPROVED");
+  assert.equal(approved.approvedByUserId, approverUserId);
+});
+
+test("policy denies a recipient outside the allowlist", async () => {
+  await assert.rejects(
+    engine.createIntent(context, {
+      agentId: activeAgentId, amount: "1", assetId: "native", recipient: "G" + "B".repeat(55),
+    }, "integration-intent-003"),
+    /Payment denied by policy/,
+  );
+});
+
+test("daily spend reservations prevent the next intent exceeding the daily cap", async () => {
+  await assert.rejects(
+    engine.createIntent(context, {
+      agentId: activeAgentId, amount: "90", assetId: "native", recipient,
+    }, "integration-intent-004"),
+    /Payment denied by policy/,
+  );
+});
+
+test("owner can cancel an intent before network submission", async () => {
+  const intent = await engine.createIntent(context, {
+    agentId: activeAgentId, amount: "3", assetId: "native", recipient,
+  }, "integration-intent-005");
+  const cancelled = await engine.cancelIntent(context, intent.id);
+  assert.equal(cancelled.status, "CANCELLED");
+});
+
+test("owner cannot approve an intent created under a superseded policy version", async () => {
+  const intent = await engine.createIntent(context, {
+    agentId: activeAgentId, amount: "10", assetId: "native", recipient,
+  }, "integration-intent-stale-policy");
+  assert.equal(intent.status, "PENDING_HUMAN_APPROVAL");
+  await engine.savePolicy(context, activeAgentId, {
+    enabled: true,
+    maxPerTransaction: "25",
+    dailyLimit: "100",
+    approvalThreshold: "10",
+    allowedAssets: ["native"],
+    allowedRecipients: [recipient],
+  });
+  await assert.rejects(
+    engine.decideIntent({ ...context, userId: approverUserId }, intent.id, "APPROVE"),
+    /policy changed after this intent was created/,
+  );
+  const unchanged = await prisma.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } });
+  assert.equal(unchanged.status, "PENDING_HUMAN_APPROVAL");
+});

@@ -10,7 +10,7 @@
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "prisma:format": "prisma format",
-    "test:identity": "tsx --test src/identity/*.spec.ts",
+    "test:identity": "tsx --test src/identity/*.spec.ts src/payments/*.spec.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
@@ -26,5 +26,9 @@
     "prisma": "^6.0.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0"
+  },
+  "overrides": {
+    "deepmerge-ts": "^8.0.0",
+    "effect": "^3.22.1"
   }
 }
