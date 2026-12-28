@@ -55,7 +55,7 @@ test("issues one-time agent bearer token, authenticates its own agent and never 
     allowedAssets: ["native"], allowedRecipients: [recipient],
   });
   const intent = await payments.createIntent(
-    { organizationId, agentId },
+    { organizationId, agentId, credentialId: issued.id },
     { agentId, amount: "1.25", assetId: "native", recipient },
     "agent-runtime-integration-001",
   );
