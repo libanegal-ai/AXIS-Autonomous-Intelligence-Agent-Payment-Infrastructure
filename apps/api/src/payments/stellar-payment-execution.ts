@@ -12,6 +12,7 @@ export type ApprovedStellarPayment = {
 export type ValidatedSignedPayment = {
   transactionHash: string;
   source: string;
+  expiresAt: Date;
 };
 
 const MAX_SIGNED_XDR_LENGTH = 64 * 1024;
@@ -116,5 +117,6 @@ export function validateSignedPaymentXdr(
   return {
     transactionHash: Buffer.from(transaction.hash()).toString("hex"),
     source: transaction.source,
+    expiresAt: new Date(Number(bounds.maxTime) * 1000),
   };
 }
