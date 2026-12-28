@@ -1,4 +1,4 @@
-import { FeeBumpTransaction, Keypair, Networks, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
+import { FeeBumpTransaction, Networks, StrKey, TransactionBuilder, WebAuth } from "@stellar/stellar-sdk";
 import { BadRequestException } from "@nestjs/common";
 
 export type ApprovedStellarPayment = {
@@ -63,7 +63,6 @@ export function validateSignedPaymentXdr(
       amount?: string;
       asset?: { isNative?: () => boolean };
     }>;
-    signatures: Array<{ signature: () => Parameters<ReturnType<typeof Keypair.fromPublicKey>["verify"]>[1] }>;
     hash: () => Uint8Array;
   };
 
@@ -109,14 +108,7 @@ export function validateSignedPaymentXdr(
     throw new BadRequestException("Transaction memo does not match the approved payment intent.");
   }
 
-  const signer = Keypair.fromPublicKey(expected.source);
-  const hasValidWalletSignature = transaction.signatures.some((signature) => {
-    try {
-      return signer.verify(transaction.hash(), signature.signature());
-    } catch {
-      return false;
-    }
-  });
+  const hasValidWalletSignature = WebAuth.verifyTxSignedBy(parsed, expected.source);
   if (!hasValidWalletSignature) {
     throw new BadRequestException("The linked wallet's cryptographic transaction signature is missing or invalid.");
   }
