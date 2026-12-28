@@ -1,6 +1,7 @@
 name: AION X API identity and payment engine checks
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "apps/api/**"
@@ -9,6 +10,7 @@ on:
     branches:
       - main
       - "aion-x/**"
+      - "feat/**"
     paths:
       - "apps/api/**"
       - ".github/workflows/aion-api-identity.yml"
