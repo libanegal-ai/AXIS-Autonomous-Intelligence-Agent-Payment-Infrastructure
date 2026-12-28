@@ -21,10 +21,10 @@ type PolicyInput = {
 };
 type IntentInput = { agentId: string; amount: string; assetId: string; recipient: string; memo?: string };
 const DECIMAL = /^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,7})?$/u;
-const ASSET = /^(?:native|[A-Z0-9]{1,12}:[A-Z0-9]{56})$/u;
+const ASSET = /^(?:native|[A-Z0-9]{1,12}:G[A-Z2-7]{55})$/u;
 
 function assertDecimal(value: unknown, field: string): asserts value is string {
-  if (typeof value !== "string" || value.length > 64 || !DECIMAL.test(value)) {
+  if (typeof value !== "string" || value.length > 64 || !DECIMAL.test(value) || value.split(".")[0].length > 29) {
     throw new BadRequestException(`${field} must be a non-negative decimal with at most 7 places.`);
   }
 }
@@ -114,7 +114,7 @@ export class PaymentEngineService {
     if (typeof input.recipient !== "string" || !/^G[A-Z2-7]{55}$/u.test(input.recipient)) {
       throw new BadRequestException("A valid Stellar recipient public address is required.");
     }
-    if (input.memo !== undefined && (typeof input.memo !== "string" || input.memo.length > 28)) {
+    if (input.memo !== undefined && (typeof input.memo !== "string" || Buffer.byteLength(input.memo, "utf8") > 28)) {
       throw new BadRequestException("Memo must be 28 characters or fewer.");
     }
 
