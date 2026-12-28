@@ -584,7 +584,7 @@ signGovernedButton.addEventListener("click", async () => {
     }
     const parsed = TransactionBuilder.fromXDR(signed.signedTxXdr, NETWORK_PASSPHRASE);
     if ("innerTransaction" in parsed) throw new Error("Fee-bump transactions are not supported.");
-    const localHash = Buffer.from(parsed.hash()).toString("hex");
+    const localHash = Array.from(parsed.hash()).map((byte) => byte.toString(16).padStart(2, "0")).join("");
     const reserved = await apiJson<NonNullable<typeof currentIntent>>(
       "/organizations/current/payment-intents/" + encodeURIComponent(currentIntent.id) + "/signature-reservation",
       { method: "POST", body: JSON.stringify({ signedTxXdr: signed.signedTxXdr }) },
@@ -613,13 +613,27 @@ signGovernedButton.addEventListener("click", async () => {
     if (!reconciled) throw lastError instanceof Error ? lastError : new Error("AION X reconciliation is still pending. Refresh the intent before retrying; do not broadcast again.");
     renderIntent(reconciled);
     if (reconciled.status !== "CONFIRMED") throw new Error("Horizon reconciliation did not confirm this payment. Server status: " + reconciled.status);
-    showSuccess({
-      hash: reconciled.transactionHash ?? localHash,
-      ledger: 0,
-      amount: reconciled.amount,
-      destination: reconciled.recipient,
-      source: wallet.address,
-    });
+    resultBox.classList.remove("hidden", "error");
+    resultBox.classList.add("success");
+    resultBox.replaceChildren();
+    const confirmed = document.createElement("div");
+    confirmed.className = "success-head";
+    confirmed.textContent = "✓ AION X PAYMENT RECONCILED · CONFIRMED";
+    resultBox.append(confirmed);
+    for (const [label, value] of [
+      ["Amount", reconciled.amount + " XLM"],
+      ["Recipient", reconciled.recipient],
+      ["Transaction hash", reconciled.transactionHash ?? localHash],
+    ]) {
+      const row = document.createElement("div");
+      row.className = "result-row";
+      const name = document.createElement("span");
+      name.textContent = label;
+      const content = document.createElement("b");
+      content.textContent = value;
+      row.append(name, content);
+      resultBox.append(row);
+    }
     intentStatus.textContent = "AION X independently reconciled the payment as CONFIRMED.";
   } catch (error) {
     intentStatus.textContent = error instanceof Error ? error.message : "Governed payment flow stopped.";
