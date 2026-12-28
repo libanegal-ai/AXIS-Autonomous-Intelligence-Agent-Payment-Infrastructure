@@ -18,7 +18,7 @@ This directory contains the NestJS and Prisma API foundation for AION X.
 2. Copy `.env.example` to `.env` and set `DATABASE_URL`.
 3. Run `npm install`.
 4. Run `npx prisma validate` and `npx prisma generate`.
-5. Apply reviewed migrations with `npx prisma migrate deploy` (or create a development migration with `npx prisma migrate dev`).
+5. Apply reviewed migrations with `npx prisma migrate deploy` (or create a development migration with `npx prisma migrate dev`). The initial-core migration is for a fresh database; an existing database must first be inspected and safely baselined rather than blindly replaying the initial migration.
 6. Run `npm run typecheck` and `npm run test:identity`.
 7. Start the API with `npm run start:dev`.
 
