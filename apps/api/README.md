@@ -53,7 +53,7 @@ An intent below the approval threshold is marked `READY_FOR_OWNER_SIGNATURE`; on
 - The payment policy evaluator is deterministic and fails closed on invalid values or policy violations.
 - Daily reservations include pending approval, ready-for-signature, owner-approved, submitted and confirmed intents. Rejected intents do not consume the daily allowance.
 - Payment-intent creation uses a PostgreSQL serializable transaction and organization-scoped idempotency key to reduce concurrent overspend and duplicate requests.
-- Audit events are recorded for policy changes, intent creation and owner decisions. Audit recording is a separate transaction from the payment-intent write; audit/database atomicity remains a hardening item.
+- Audit events for policy changes, intent creation, owner decisions and cancellation are appended to the same PostgreSQL transaction as the corresponding payment write. If audit-chain persistence fails, the payment write rolls back as well.
 - Stellar account/asset identifiers currently receive format checks only; full StrKey checksum and asset verification must be performed by the Stellar SDK integration before signing or submission.\n- This API does not expose private keys to agents and does not implement wallet custody, transaction signing, Stellar submission, Horizon reconciliation or ledger posting.
 - Current payment-intent creation is initiated by an authenticated organization user on behalf of an agent; dedicated agent credentials and machine-to-machine authentication remain future work.
 - Live desktop/mobile wallet compatibility, PostgreSQL endpoint acceptance tests in the deployed environment and independent security review remain separate release gates.
