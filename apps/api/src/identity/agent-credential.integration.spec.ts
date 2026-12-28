@@ -124,8 +124,8 @@ test("rejects credentials for paused or revoked agents and expired credentials",
   const paused = await prisma.agent.create({
     data: { organizationId, createdById: userId, name: "Paused Agent", status: "PAUSED" },
   });
-  const pausedCredential = await credentials.issue({
-    organizationId, agentId: paused.id, userId, label: "paused-agent",
-  });
-  await assert.rejects(credentials.authenticate(pausedCredential.token), /Agent authentication required/);
+  await assert.rejects(
+    credentials.issue({ organizationId, agentId: paused.id, userId, label: "paused-agent" }),
+    /Active agent not found/u,
+  );
 });
