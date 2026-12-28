@@ -14,8 +14,8 @@ async function bootstrap(): Promise<void> {
       if (isCorsOriginAllowed(origin, allowedOrigins)) callback(null, true);
       else callback(null, false);
     },
-    methods: ["GET", "POST", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Organization-Id", "User-Agent"],
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Organization-Id", "Idempotency-Key"],
     credentials: false,
     maxAge: 600,
   });
