@@ -7,10 +7,11 @@ import { AgentCredentialController } from "../identity/agent-credential.controll
 import { AgentCredentialService } from "../identity/agent-credential.service";
 import { AgentCredentialGuard } from "../identity/agent-credential.guard";
 import { PaymentEngineService } from "./payment-engine.service";
+import { StellarHorizonService } from "./stellar-horizon.service";
 
 @Module({
   imports: [PrismaModule, AuthModule],
   controllers: [PaymentEngineController, AgentPaymentController, AgentCredentialController],
-  providers: [PaymentEngineService, AgentCredentialService, AgentCredentialGuard],
+  providers: [PaymentEngineService, StellarHorizonService, AgentCredentialService, AgentCredentialGuard],
 })
 export class PaymentEngineModule {}

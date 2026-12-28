@@ -26,7 +26,7 @@ export class AgentCredentialService {
       where: { id: input.agentId, organizationId: input.organizationId },
       select: { id: true, status: true },
     });
-    if (!agent || agent.status === "REVOKED") throw new NotFoundException("Agent not found or permanently revoked.");
+    if (!agent || agent.status !== "ACTIVE") throw new NotFoundException("Active agent not found in this organization.");
     const token = TOKEN_PREFIX + createOpaqueSecret(32);
     const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
     const credential = await this.prisma.$transaction(async (tx) => {

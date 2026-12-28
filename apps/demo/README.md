@@ -1,85 +1,84 @@
-# AION X — Full Orbit Testnet Demo
+# AION X — Governed Stellar Testnet Demo
 
-A browser-based demonstration of a user-approved Stellar Testnet payment with browser-local checks and the user's own Varial wallet (formerly Freighter).
+A browser-based demonstration of the AION X non-custodial, policy-governed payment flow. The browser connects a user's Stellar Testnet wallet; the API evaluates policy, records human approval, validates and reserves the signed transaction hash before broadcast, and independently reconciles the transaction through Stellar Horizon.
 
-## What this demo proves
+## Governed flow
 
-- A wallet public address is connected and checked against Stellar Testnet.
-- The local fallback validates a constrained payment intent in the browser (maximum 1 XLM, native XLM only, valid destination and fee ceiling).
-- The exact unsigned transaction is handed to Varial for explicit human review and signature.
-- The signed XDR is checked again against source, destination, amount, native asset, network, fee ceiling and unchanged transaction hash before it is submitted to Stellar Testnet through Horizon.
-- The app independently queries the transaction and its payment operation and compares source, destination, amount, asset type, success and ledger inclusion.
+1. Authenticate a human account with the AION X API and select an organization.
+2. Connect a Stellar Testnet wallet and complete the one-time SEP-53 wallet-link proof for that same account and organization.
+3. As an organization ADMIN, issue a short-lived agent credential for the registered active AION Agent UUID. The raw token is shown once; only its SHA-256 digest is stored by the API. The demo sends the payment request to `/agent-runtime/payment-intents` using that scoped bearer credential, so the API records the agent as the request actor and derives its organization and agent identity from the credential—not from browser-supplied identity fields.
+4. If policy requires human approval, authenticate a **different** OWNER account in the same organization and approve the pending intent. The human who issued the agent credential is also prohibited from approving intents created with that credential; the API enforces this against the persisted credential-to-intent relationship, not just the browser UI.
+5. The linked wallet owner reviews and signs the exact transaction locally. The browser sends only the signed XDR to AION X.
+6. The API verifies the signer and exact intent fields, then persists the transaction hash and audit event before the browser broadcasts the exact signed transaction.
+7. The browser submits the reserved transaction to Stellar Testnet. The API independently queries Horizon and checks the reserved hash, source, successful ledger record and exact payment operation before marking the intent CONFIRMED.
 
-## Optional AION X account and wallet identity integration
+The browser-local direct-payment demo path is disabled. A wallet signature alone is not treated as payment authorization or settlement evidence.
 
-The demo can authenticate to the implemented NestJS account API, list the user's organization memberships, and verify/link a Stellar Testnet public address through the one-time SEP-53 wallet-link challenge. This proves control of the public address for the authenticated organization member; it does **not** grant payment authority or agent spending permission.
+## Security boundary and scope
 
-The current API branch implements authentication, organization membership lookup, and wallet-link challenge/verification/revocation. It does **not** currently implement payment-authorization endpoints, a spending-policy engine, an approval workflow, an isolated signing coordinator, or a backend payment-reconciliation endpoint. The demo therefore uses local browser-only checks for its Testnet payment flow, whether or not the account API is connected.
+- Non-custodial: private keys and seed phrases remain inside the wallet; the API never receives keys, signs or broadcasts.
+- The API only accepts native XLM on Stellar Testnet in this demo. USDC and Mainnet are not enabled.
+- Payment limits, permitted recipients/assets and approval thresholds are evaluated by the server-side PaymentPolicy, not by browser-local demo rules.
+- The agent credential can create payment intents only; it cannot manage policy, approve, sign, broadcast, reconcile or access wallet keys.
+- The agent identity and organization are derived from the credential by the API; the browser cannot substitute another agent identity.
+- The requester cannot self-approve. The optional second approver must authenticate as an OWNER in the same organization.
+- The API reserves the exact signed transaction hash before broadcast. The browser must broadcast only that signed transaction.
+- A reserved hash is not proof of submission. Only independent Horizon reconciliation can produce CONFIRMED.
+- A missing transaction may remain retryable until the signed transaction time bound expires. A transaction visible on Horizon whose operation record is not yet indexed remains retryable and is not incorrectly expired.
+- The demo and API are still a Testnet engineering candidate, not production payment infrastructure. No Mainnet, autonomous agent signing, key custody, certification, or production readiness is claimed.
 
-To use account and wallet linking, start the API with PostgreSQL, apply migrations, configure the exact CORS origin, authenticate with an existing account, select an organization, connect a Testnet wallet, and request wallet-link verification. The password and MFA input fields are cleared after successful login; the access token remains in page memory only.
-
-## Important security boundary
-
-This is a hackathon prototype, not a production payment service. The optional NestJS API currently supports account authentication, organization membership lookup, and SEP-53 wallet identity linking only. It does **not** enforce payment spending policies, authorize payment intents, run an approval workflow, operate an isolated signing coordinator, broadcast payments, or reconcile Testnet payments to a backend authorization record.
-
-The Testnet payment demo applies browser-local validation rules. These rules are demonstration controls, not trusted server-side authorization, and must not be treated as a security boundary against a modified client. A connected wallet retains its private keys and requires explicit human review and signature; AION X never requests or receives a secret key. The demo submits the signed transaction to Stellar Testnet through Horizon and reads back the transaction and payment operation for ledger verification. This does not demonstrate autonomous agent spending or backend-authorized payment execution. Use Testnet funds only.
-
-## Requirements
+## Prerequisites
 
 - Node.js 22+
-- A browser with the Varial wallet extension installed
-- A Stellar Testnet account with test XLM
+- PostgreSQL 16 for the API
+- AION X API running with its ordered migrations applied
+- An active agent in the selected organization with an enabled PaymentPolicy
+- Two separate organization accounts when human approval is required: requester/operator and OWNER approver
+- A Stellar Testnet wallet with test XLM
+- An exact CORS origin and WALLET_LINK_DOMAIN configured on the API
+- WalletConnect project ID for mobile WalletConnect sessions
 
-## API endpoint configuration
+## API configuration
 
-The account and wallet-link panel reads its API base URL from the Vite build-time variable `VITE_API_BASE_URL`. Include the API version path (for example, `/v1`). If the variable is unset, local development defaults to `http://localhost:3000/v1`.
+Set VITE_API_BASE_URL to the public API URL including the version prefix, for example https://api.example.test/v1. For local development the default is http://localhost:3000/v1. Remote API origins must use HTTPS. This Vite variable is public configuration only and must never contain credentials.
 
-For local development, copy `.env.example` to `.env.local` and set the URL if your API runs somewhere other than the default. For a deployed static site, configure `VITE_API_BASE_URL` in that site's build environment and rebuild/redeploy; Vite embeds `VITE_*` values into the public browser bundle, so this value must be a public URL and must never contain credentials or secrets. Remote API URLs must use HTTPS. Configure the API's exact CORS origin separately.
+For mobile WalletConnect, set VITE_WALLETCONNECT_PROJECT_ID in apps/demo/.env.local. Allow the exact demo origin in the WalletConnect project settings. Do not store private keys, seed phrases or recovery codes in environment files.
 
-Do not point a staging frontend at a production API. AION X staging requires its own API deployment and isolated database; until those exist, leave the staging API variable unset rather than reusing another project's or production database.
+Do not point the demo at another project's database or a production API. Use an isolated AION X PostgreSQL database for staging and validation.
 
 ## Run locally
 
-```bash
+~~~bash
 cd apps/demo
 npm install
 npm run dev
-```
+~~~
 
-Open the local URL printed by Vite. Connect Varial with its network set to **Testnet**, enter a recipient G... public key and an amount up to 1 XLM, then run the local checks. Review the transaction in Varial and approve it only if the details are correct.
+Open the Vite URL. Authenticate an organization ADMIN with AION X, select the organization, and enter an existing active Agent UUID. Issue a short-lived scoped agent credential and keep the one-time token secret (or paste a previously issued token). Connect the Testnet wallet and verify/link it to the human account. Enter recipient and amount, then send the agent-originated request using the credential. If the server-side policy requires approval, authenticate a separate OWNER account and approve it. Finally, sign in the linked wallet and allow the demo to reserve, broadcast and request independent reconciliation.
+
+If the policy rejects the intent, the API returns the policy reason. Do not weaken a production policy merely to make the demo succeed.
 
 ## Build
 
-```bash
+~~~bash
 npm run build
 npm run preview
-```
+~~~
 
 ## Network and asset
 
 - Network: Stellar Testnet
 - Horizon: https://horizon-testnet.stellar.org
-- Asset: native XLM (not USDC)
-- Wallet SDK: `@stellar/varial-sdk` 7.0.0
-- Stellar SDK: `@stellar/stellar-sdk` 17.5.0
+- Asset: native XLM only
+- Stellar SDK: @stellar/stellar-sdk 17.5.0
+- Wallet: Varial browser extension or Stellar Wallets Kit / WalletConnect
 
-The app only displays a transaction hash after Horizon submission and a subsequent transaction/operation read-back match. A successful local build, wallet prompt, or submission response alone is not represented as independent ledger verification.
+## iPhone / mobile wallet linking
 
-## iPhone / mobile wallet linking (WalletConnect v2)
+Configure VITE_WALLETCONNECT_PROJECT_ID, use an HTTPS demo origin, and connect through the WalletConnect option. The wallet must be on Stellar Testnet. The live iPhone connection, wallet approval and return-to-app flow still require physical-device validation; a successful TypeScript/Vite build does not prove mobile wallet compatibility.
 
-The demo includes a mobile-browser connection path through Stellar Wallets Kit and WalletConnect v2. Configure the public WalletConnect project ID before starting the Vite demo:
+## Validation and release gates
 
-```bash
-# apps/demo/.env.local
-VITE_WALLETCONNECT_PROJECT_ID=your_walletconnect_project_id
-```
+Exact-head CI must pass Prisma generation/schema validation, PostgreSQL migrations, API type-check, payment/identity tests, wallet-link PostgreSQL HTTP integration tests and the demo build. Before merge/release, additionally complete live desktop and iPhone wallet tests, a governed Stellar Testnet end-to-end payment with independent Horizon evidence, an isolated staging deployment and an independent security review.
 
-Create the project ID in the WalletConnect Dashboard and allow the exact demo origin in its project settings. The ID is a public client identifier, not a wallet secret. Do not place private keys, seed phrases, or wallet recovery codes in this file.
-
-On an iPhone, open the HTTPS demo URL in Safari (or open the URL in Varial's in-app browser), choose WalletConnect in the wallet selector, and approve the connection in Varial. The demo requests only the Stellar Testnet chain (`stellar:testnet`). For account linking, AION X issues a short-lived one-time challenge and asks the wallet to sign it using SEP-53; the API verifies the signature and signer address. The Testnet payment demo uses browser-local checks; the connected wallet reviews and signs the unsigned XLM transaction before the browser submits it to Stellar Testnet through Horizon. The SEP-53 account-link message signature does not authorize spending.
-
-The browser-extension path remains available on desktop. Mobile WalletConnect requires a configured project ID and a real Varial Mobile approval; a successful local build does not prove a live wallet session or return-to-app compatibility. See the [Varial mobile connection guide](https://help.varialwallet.com/article/y848tzczm2-how-do-i-connect-to-dapps) and [Stellar Wallets Kit WalletConnect docs](https://stellarwalletskit.dev/wallets/wallet-connect.html).
-
-## CI verification
-
-The `AION X demo build` GitHub Actions workflow installs the demo dependencies and runs the TypeScript/Vite production build for changes to this demo.
+Use Testnet funds only.

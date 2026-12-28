@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../identity/audit.service";
 import { PaymentEngineService } from "./payment-engine.service";
+import { Account, Asset, Keypair, Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 
 const prisma = new PrismaService();
 const audit = new AuditService(prisma);
@@ -117,7 +118,190 @@ test("owner can cancel an intent before network submission", async () => {
   assert.equal(cancelled.status, "CANCELLED");
 });
 
+test("reserves the exact verified wallet-signed transaction hash before broadcast", async () => {
+  const source = Keypair.random();
+  const destination = Keypair.random();
+  await engine.savePolicy(context, activeAgentId, {
+    enabled: true,
+    maxPerTransaction: "25",
+    dailyLimit: "100",
+    approvalThreshold: "10",
+    allowedAssets: ["native"],
+    allowedRecipients: [destination.publicKey()],
+  });
+  const intent = await engine.createIntent(context, {
+    agentId: activeAgentId,
+    amount: "2.5",
+    assetId: "native",
+    recipient: destination.publicKey(),
+  }, "integration-signature-reservation-001");
+
+  await prisma.connectedWallet.create({
+    data: {
+      organizationId,
+      userId,
+      network: "stellar-testnet",
+      publicAddress: source.publicKey(),
+      status: "VERIFIED",
+      verifiedAt: new Date(),
+    },
+  });
+
+  const transaction = new TransactionBuilder(new Account(source.publicKey(), "1"), {
+    fee: "100",
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(Operation.payment({
+      destination: destination.publicKey(),
+      asset: Asset.native(),
+      amount: "2.5",
+    }))
+    .setTimeout(180)
+    .build();
+  transaction.sign(source);
+
+  const reserved = await engine.reserveSignedTransaction(context, intent.id, transaction.toXdr());
+  assert.equal(reserved.status, "SIGNED");
+  assert.equal(reserved.transactionHash, Buffer.from(transaction.hash()).toString("hex"));
+
+  assert.equal(reserved.signedByUserId, userId);
+  assert.equal(reserved.signedByWalletAddress, source.publicKey());
+  assert.equal(reserved.submittedAt, null);
+
+  const repeated = await engine.reserveSignedTransaction(context, intent.id, transaction.toXdr());
+  assert.equal(repeated.id, intent.id);
+  assert.equal(repeated.transactionHash, reserved.transactionHash);
+
+  const fakeHorizon = {
+    getTransaction: async (hash: string) => ({
+      hash,
+      source_account: source.publicKey(),
+      successful: true,
+      ledger: 6476000,
+      memo_type: "none",
+      memo: null,
+    }),
+    getOperations: async () => ({
+      records: [{
+        type: "payment",
+        from: source.publicKey(),
+        to: destination.publicKey(),
+        amount: "2.5",
+        asset_type: "native",
+      }],
+    }),
+  };
+  const reconciliationEngine = new PaymentEngineService(
+    prisma,
+    audit,
+    fakeHorizon as unknown as import("./stellar-horizon.service").StellarHorizonService,
+  );
+  const reconciled = await reconciliationEngine.reconcileIntent(context, intent.id);
+  assert.equal(reconciled.status, "CONFIRMED");
+  assert.ok(reconciled.submittedAt);
+  assert.ok(reconciled.confirmedAt);
+
+  const expiringIntent = await engine.createIntent(context, {
+    agentId: activeAgentId,
+    amount: "1.25",
+    assetId: "native",
+    recipient: destination.publicKey(),
+  }, "integration-signature-expiry-001");
+  const expiringTransaction = new TransactionBuilder(new Account(source.publicKey(), "2"), {
+    fee: "100",
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(Operation.payment({
+      destination: destination.publicKey(),
+      asset: Asset.native(),
+      amount: "1.25",
+    }))
+    .setTimeout(180)
+    .build();
+  expiringTransaction.sign(source);
+  await engine.reserveSignedTransaction(context, expiringIntent.id, expiringTransaction.toXdr());
+  await prisma.paymentIntent.update({
+    where: { id: expiringIntent.id },
+    data: { signatureExpiresAt: new Date(Date.now() - 1000) },
+  });
+
+  const missingHorizon = {
+    getTransaction: async () => {
+      const error = new Error("not found") as Error & { response?: { status: number } };
+      error.response = { status: 404 };
+      throw error;
+    },
+    getOperations: async () => ({ records: [] }),
+  };
+  const expiryEngine = new PaymentEngineService(
+    prisma,
+    audit,
+    missingHorizon as unknown as import("./stellar-horizon.service").StellarHorizonService,
+  );
+  const expired = await expiryEngine.reconcileIntent(context, expiringIntent.id);
+  assert.equal(expired.status, "EXPIRED");
+  assert.equal(expired.submittedAt, null);
+
+  const indexedIntent = await engine.createIntent(context, {
+    agentId: activeAgentId,
+    amount: "1.5",
+    assetId: "native",
+    recipient: destination.publicKey(),
+  }, "integration-signature-operation-index-delay-001");
+  const indexedTransaction = new TransactionBuilder(new Account(source.publicKey(), "3"), {
+    fee: "100",
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(Operation.payment({
+      destination: destination.publicKey(),
+      asset: Asset.native(),
+      amount: "1.5",
+    }))
+    .setTimeout(180)
+    .build();
+  indexedTransaction.sign(source);
+  await engine.reserveSignedTransaction(context, indexedIntent.id, indexedTransaction.toXdr());
+  await prisma.paymentIntent.update({
+    where: { id: indexedIntent.id },
+    data: { signatureExpiresAt: new Date(Date.now() - 1000) },
+  });
+  const delayedOperationsHorizon = {
+    getTransaction: async () => ({
+      hash: Buffer.from(indexedTransaction.hash()).toString("hex"),
+      source_account: source.publicKey(),
+      successful: true,
+      ledger: 6476001,
+      memo_type: "none",
+      memo: null,
+    }),
+    getOperations: async () => {
+      const error = new Error("operation not indexed yet") as Error & { response?: { status: number } };
+      error.response = { status: 404 };
+      throw error;
+    },
+  };
+  const delayedOperationsEngine = new PaymentEngineService(
+    prisma,
+    audit,
+    delayedOperationsHorizon as unknown as import("./stellar-horizon.service").StellarHorizonService,
+  );
+  await assert.rejects(
+    delayedOperationsEngine.reconcileIntent(context, indexedIntent.id),
+    /operation record is not yet available/,
+  );
+  const stillSigned = await prisma.paymentIntent.findUniqueOrThrow({ where: { id: indexedIntent.id } });
+  assert.equal(stillSigned.status, "SIGNED");
+});
+
 test("owner cannot approve an intent created under a superseded policy version", async () => {
+  await engine.savePolicy(context, activeAgentId, {
+    enabled: true,
+    maxPerTransaction: "25",
+    dailyLimit: "100",
+    approvalThreshold: "10",
+    allowedAssets: ["native"],
+    allowedRecipients: [recipient],
+  });
   const intent = await engine.createIntent(context, {
     agentId: activeAgentId, amount: "10", assetId: "native", recipient,
   }, "integration-intent-stale-policy");

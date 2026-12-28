@@ -61,6 +61,25 @@ export class PaymentEngineController {
     return this.payments.createIntent(request.organizationContext, body, idempotencyKey);
   }
 
+  @Post("payment-intents/:intentId/signature-reservation")
+  @MinimumOrganizationRole("VIEWER")
+  reserveSignedTransaction(
+    @Req() request: RequestContext,
+    @Param("intentId") intentId: string,
+    @Body() body: { signedTxXdr?: unknown },
+  ) {
+    if (typeof body?.signedTxXdr !== "string") {
+      throw new BadRequestException("signedTxXdr must be a base64 Stellar transaction envelope.");
+    }
+    return this.payments.reserveSignedTransaction(request.organizationContext, intentId, body.signedTxXdr);
+  }
+
+  @Post("payment-intents/:intentId/reconcile")
+  @MinimumOrganizationRole("VIEWER")
+  reconcileIntent(@Req() request: RequestContext, @Param("intentId") intentId: string) {
+    return this.payments.reconcileIntent(request.organizationContext, intentId);
+  }
+
   @Patch("payment-intents/:intentId/cancel")
   @MinimumOrganizationRole("ADMIN")
   cancelIntent(@Req() request: RequestContext, @Param("intentId") intentId: string) {

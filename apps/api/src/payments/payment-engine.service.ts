@@ -4,11 +4,14 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from "@nestjs/common";
 import { PaymentIntentStatus, Prisma } from "@prisma/client";
 import { AuditService } from "../identity/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { evaluatePaymentPolicy } from "./payment-policy";
+import { validateSignedPaymentXdr } from "./stellar-payment-execution";
+import { StellarHorizonService } from "./stellar-horizon.service";
 
 type OrganizationContext = { organizationId: string; userId: string; role: "OWNER" | "ADMIN" | "OPERATOR" | "VIEWER" };
 type PolicyInput = {
@@ -40,6 +43,7 @@ export class PaymentEngineService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly horizon: StellarHorizonService = new StellarHorizonService(),
   ) {}
 
   async savePolicy(context: OrganizationContext, agentId: string, input: PolicyInput) {
@@ -180,8 +184,10 @@ export class PaymentEngineService {
                 PaymentIntentStatus.PENDING_HUMAN_APPROVAL,
                 PaymentIntentStatus.READY_FOR_OWNER_SIGNATURE,
                 PaymentIntentStatus.OWNER_APPROVED,
+                PaymentIntentStatus.SIGNED,
                 PaymentIntentStatus.SUBMITTED,
                 PaymentIntentStatus.CONFIRMED,
+                PaymentIntentStatus.FAILED,
               ] },
             },
             _sum: { amount: true },
@@ -210,6 +216,7 @@ export class PaymentEngineService {
               policyId: policy.id,
               createdByUserId: context.userId,
               createdByAgentId: context.agentId,
+              createdByCredentialId: context.credentialId,
               idempotencyKey,
               amount: new Prisma.Decimal(input.amount),
               assetId: input.assetId,
@@ -268,6 +275,18 @@ export class PaymentEngineService {
       if (intent.createdByUserId && intent.createdByUserId === context.userId) {
         throw new ForbiddenException("The requester cannot approve their own payment intent.");
       }
+      if (intent.createdByAgentId && !intent.createdByCredentialId) {
+        throw new ForbiddenException("Agent-originated payment intent lacks credential issuer provenance and cannot be approved.");
+      }
+      if (intent.createdByCredentialId) {
+        const issuingCredential = await tx.agentCredential.findUnique({
+          where: { id: intent.createdByCredentialId },
+          select: { createdByUserId: true },
+        });
+        if (!issuingCredential || issuingCredential.createdByUserId === context.userId) {
+          throw new ForbiddenException("The human who issued the agent credential cannot approve its payment intent.");
+        }
+      }
       if (decision === "APPROVE") {
         const currentPolicy = await tx.paymentPolicy.findFirst({
           where: { id: intent.policyId, organizationId: context.organizationId },
@@ -291,6 +310,253 @@ export class PaymentEngineService {
         resourceType: "PaymentIntent",
         resourceId: intent.id,
         metadata: { previousStatus: intent.status },
+      });
+      return tx.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  }
+
+  async reserveSignedTransaction(context: OrganizationContext, intentId: string, signedTxXdr: string) {
+    if (typeof signedTxXdr !== "string" || signedTxXdr.length === 0 || signedTxXdr.length > 64 * 1024) {
+      throw new BadRequestException("A bounded signed transaction XDR is required.");
+    }
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const intent = await tx.paymentIntent.findFirst({
+          where: { id: intentId, organizationId: context.organizationId },
+        });
+        if (!intent) throw new NotFoundException("Payment intent not found.");
+        if (intent.status !== PaymentIntentStatus.READY_FOR_OWNER_SIGNATURE &&
+            intent.status !== PaymentIntentStatus.OWNER_APPROVED &&
+            intent.status !== PaymentIntentStatus.SIGNED) {
+          throw new ConflictException("Only a policy-cleared or owner-approved intent can reserve a wallet signature.");
+        }
+
+        const policy = await tx.paymentPolicy.findFirst({
+          where: { id: intent.policyId, organizationId: context.organizationId },
+          select: { enabled: true, version: true },
+        });
+        if (!policy || !policy.enabled || policy.version !== intent.policyVersion) {
+          throw new ConflictException("The payment policy is disabled or changed; this intent cannot be signed.");
+        }
+
+        const linkedWallets = await tx.connectedWallet.findMany({
+          where: {
+            organizationId: context.organizationId,
+            userId: context.userId,
+            network: "stellar-testnet",
+            status: "VERIFIED",
+          },
+          select: { publicAddress: true },
+        });
+        if (linkedWallets.length === 0) {
+          throw new ForbiddenException("The authenticated user has no verified Stellar Testnet wallet linked to this organization.");
+        }
+
+        let validated: ReturnType<typeof validateSignedPaymentXdr> | null = null;
+        let validationError: unknown;
+        for (const wallet of linkedWallets) {
+          try {
+            validated = validateSignedPaymentXdr(signedTxXdr, {
+              source: wallet.publicAddress,
+              recipient: intent.recipient,
+              amount: intent.amount.toString(),
+              assetId: intent.assetId,
+              memo: intent.memo,
+            });
+            break;
+          } catch (error) {
+            validationError = error;
+          }
+        }
+        if (!validated) {
+          if (validationError instanceof BadRequestException) throw validationError;
+          throw new ForbiddenException("The signed transaction was not authorised by one of this user's verified linked wallets.");
+        }
+
+        if (intent.status === PaymentIntentStatus.SIGNED) {
+          if (intent.transactionHash === validated.transactionHash) return intent;
+          throw new ConflictException("A different transaction hash is already reserved for this payment intent.");
+        }
+        if (intent.transactionHash) {
+          throw new ConflictException("This payment intent already has a transaction hash reserved.");
+        }
+
+        const updated = await tx.paymentIntent.updateMany({
+          where: {
+            id: intent.id,
+            organizationId: context.organizationId,
+            status: { in: [PaymentIntentStatus.READY_FOR_OWNER_SIGNATURE, PaymentIntentStatus.OWNER_APPROVED] },
+            transactionHash: null,
+          },
+          data: {
+            transactionHash: validated.transactionHash,
+            status: PaymentIntentStatus.SIGNED,
+            signedByUserId: context.userId,
+            signedByWalletAddress: validated.source,
+            signatureExpiresAt: validated.expiresAt,
+          },
+        });
+        if (updated.count !== 1) {
+          throw new ConflictException("Payment intent changed concurrently; reload it before signing.");
+        }
+
+        await this.audit.recordWithinTransaction(tx, {
+          organizationId: context.organizationId,
+          actorUserId: context.userId,
+          action: "PAYMENT_INTENT_SIGNATURE_RESERVED",
+          resourceType: "PaymentIntent",
+          resourceId: intent.id,
+          metadata: {
+            transactionHash: validated.transactionHash,
+            source: validated.source,
+            network: "stellar-testnet",
+            broadcastedByApi: false,
+          },
+        });
+        return tx.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if ((error as { code?: string }).code === "P2002") {
+        throw new ConflictException("This Stellar transaction hash has already been reserved for another payment intent.");
+      }
+      throw error;
+    }
+  }
+
+  async reconcileIntent(context: OrganizationContext, intentId: string) {
+    const intent = await this.prisma.paymentIntent.findFirst({
+      where: { id: intentId, organizationId: context.organizationId },
+    });
+    if (!intent) throw new NotFoundException("Payment intent not found.");
+    if (intent.status === PaymentIntentStatus.CONFIRMED || intent.status === PaymentIntentStatus.FAILED || intent.status === PaymentIntentStatus.EXPIRED) return intent;
+    if (intent.status !== PaymentIntentStatus.SIGNED || !intent.transactionHash ||
+        !intent.signedByUserId || !intent.signedByWalletAddress) {
+      throw new ConflictException("Only a signed intent with a reserved transaction hash can be reconciled.");
+    }
+
+    let record: any;
+    let operationPage: any;
+    try {
+      record = await this.horizon.getTransaction(intent.transactionHash);
+    } catch (error) {
+      const status = (error as { response?: { status?: number }; status?: number }).response?.status ??
+        (error as { status?: number }).status;
+      if (status === 404) {
+        const signatureExpiresAt = intent.signatureExpiresAt;
+        if (signatureExpiresAt && signatureExpiresAt <= new Date()) {
+          return this.prisma.$transaction(async (tx) => {
+            const expired = await tx.paymentIntent.updateMany({
+              where: {
+                id: intent.id,
+                organizationId: context.organizationId,
+                status: PaymentIntentStatus.SIGNED,
+                transactionHash: intent.transactionHash,
+              },
+              data: { status: PaymentIntentStatus.EXPIRED },
+            });
+            if (expired.count !== 1) {
+              const current = await tx.paymentIntent.findFirst({
+                where: { id: intent.id, organizationId: context.organizationId },
+              });
+              if (current && current.status === PaymentIntentStatus.EXPIRED) return current;
+              throw new ConflictException("Payment intent changed while expiring an unsubmitted signature.");
+            }
+            await this.audit.recordWithinTransaction(tx, {
+              organizationId: context.organizationId,
+              actorUserId: context.userId,
+              action: "PAYMENT_INTENT_SIGNATURE_EXPIRED",
+              resourceType: "PaymentIntent",
+              resourceId: intent.id,
+              metadata: { transactionHash: intent.transactionHash, signatureExpiresAt: signatureExpiresAt.toISOString() },
+            });
+            return tx.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } });
+          }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+        }
+        throw new ConflictException("The reserved transaction is not yet visible on Stellar Testnet Horizon.");
+      }
+      throw new ServiceUnavailableException("Stellar Testnet Horizon could not be queried; the signed intent remains reserved.");
+    }
+
+    try {
+      operationPage = await this.horizon.getOperations(intent.transactionHash);
+    } catch (error) {
+      const status = (error as { response?: { status?: number }; status?: number }).response?.status ??
+        (error as { status?: number }).status;
+      if (status === 404) {
+        throw new ConflictException("The transaction is visible on Horizon, but its operation record is not yet available; retry reconciliation.");
+      }
+      throw new ServiceUnavailableException("Stellar Testnet Horizon operation lookup failed; the signed intent remains reserved.");
+    }
+
+    const records = Array.isArray(operationPage?.records) ? operationPage.records : [];
+    if (record.successful === true && records.length === 0) {
+      throw new ConflictException("The transaction is visible on Horizon, but its operation record is not yet available; retry reconciliation.");
+    }
+    const operation = records[0];
+    const memoMatches = intent.memo === null
+      ? (record.memo_type === "none" || record.memo_type === undefined) &&
+        (record.memo === null || record.memo === undefined)
+      : record.memo_type === "text" && record.memo === intent.memo;
+    const exactPayment = record.hash === intent.transactionHash &&
+      record.source_account === intent.signedByWalletAddress &&
+      record.successful === true &&
+      Number(record.ledger ?? record.ledger_attr) > 0 &&
+      records.length === 1 &&
+      operation?.type === "payment" &&
+      operation.from === intent.signedByWalletAddress &&
+      operation.to === intent.recipient &&
+      typeof operation.amount === "string" &&
+      /^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,7})?$/u.test(operation.amount) &&
+      new Prisma.Decimal(operation.amount).eq(intent.amount) &&
+      operation.asset_type === "native" &&
+      intent.assetId === "native" &&
+      memoMatches;
+
+    const now = new Date();
+    const nextStatus = exactPayment ? PaymentIntentStatus.CONFIRMED : PaymentIntentStatus.FAILED;
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.paymentIntent.updateMany({
+        where: {
+          id: intent.id,
+          organizationId: context.organizationId,
+          status: PaymentIntentStatus.SIGNED,
+          transactionHash: intent.transactionHash,
+        },
+        data: {
+          status: nextStatus,
+          submittedAt: intent.submittedAt ?? now,
+          confirmedAt: exactPayment ? now : null,
+        },
+      });
+      if (updated.count !== 1) {
+        const current = await tx.paymentIntent.findFirst({
+          where: { id: intent.id, organizationId: context.organizationId },
+        });
+        if (current && (current.status === PaymentIntentStatus.CONFIRMED || current.status === PaymentIntentStatus.FAILED)) return current;
+        throw new ConflictException("Payment intent changed during Horizon reconciliation; reload it.");
+      }
+
+      await this.audit.recordWithinTransaction(tx, {
+        organizationId: context.organizationId,
+        actorUserId: context.userId,
+        action: "PAYMENT_INTENT_SUBMITTED",
+        resourceType: "PaymentIntent",
+        resourceId: intent.id,
+        metadata: { transactionHash: intent.transactionHash, horizonSuccessful: record.successful === true },
+      });
+      await this.audit.recordWithinTransaction(tx, {
+        organizationId: context.organizationId,
+        actorUserId: context.userId,
+        action: exactPayment ? "PAYMENT_INTENT_CONFIRMED" : "PAYMENT_INTENT_RECONCILIATION_FAILED",
+        resourceType: "PaymentIntent",
+        resourceId: intent.id,
+        metadata: {
+          transactionHash: intent.transactionHash,
+          exactPaymentMatch: exactPayment,
+          ledger: record.ledger ?? record.ledger_attr ?? null,
+          failureReason: exactPayment ? null : "HORIZON_RECORD_DID_NOT_MATCH_RESERVED_PAYMENT_INTENT",
+        },
       });
       return tx.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });

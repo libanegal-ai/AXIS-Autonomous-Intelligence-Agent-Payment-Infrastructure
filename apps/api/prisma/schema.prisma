@@ -74,6 +74,8 @@ enum PaymentIntentStatus {
   PENDING_HUMAN_APPROVAL
   READY_FOR_OWNER_SIGNATURE
   OWNER_APPROVED
+  SIGNED
+  EXPIRED
   REJECTED
   SUBMITTED
   CONFIRMED
@@ -113,6 +115,7 @@ model User {
   mfaCredential MfaCredential?
   createdPaymentIntents PaymentIntent[] @relation("PaymentIntentCreator")
   approvedPaymentIntents PaymentIntent[] @relation("PaymentIntentApprover")
+  signedPaymentIntents PaymentIntent[] @relation("PaymentIntentSigner")
   issuedAgentCredentials AgentCredential[]
 }
 
@@ -318,6 +321,7 @@ model AgentCredential {
   organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   agent           Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
   createdBy       User      @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  paymentIntents  PaymentIntent[]
 
   @@index([organizationId, agentId, revokedAt])
   @@index([expiresAt])
@@ -350,7 +354,11 @@ model PaymentIntent {
   policyId         String              @db.Uuid
   createdByUserId  String?             @db.Uuid
   createdByAgentId String?             @db.Uuid
+  createdByCredentialId String?        @db.Uuid
   approvedByUserId String?             @db.Uuid
+  signedByUserId   String?             @db.Uuid
+  signedByWalletAddress String?
+  signatureExpiresAt DateTime?
   idempotencyKey   String
   amount           Decimal             @db.Decimal(36, 7)
   assetId          String
@@ -370,7 +378,9 @@ model PaymentIntent {
   policy           PaymentPolicy       @relation(fields: [policyId], references: [id], onDelete: Restrict)
   createdBy        User?               @relation("PaymentIntentCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
   createdByAgent   Agent?              @relation("PaymentIntentAgentCreator", fields: [createdByAgentId], references: [id], onDelete: Restrict)
+  createdByCredential AgentCredential? @relation(fields: [createdByCredentialId], references: [id], onDelete: Restrict)
   approvedBy       User?               @relation("PaymentIntentApprover", fields: [approvedByUserId], references: [id], onDelete: Restrict)
+  signedBy         User?               @relation("PaymentIntentSigner", fields: [signedByUserId], references: [id], onDelete: Restrict)
 
   @@unique([organizationId, idempotencyKey])
   @@index([organizationId, status, createdAt])
