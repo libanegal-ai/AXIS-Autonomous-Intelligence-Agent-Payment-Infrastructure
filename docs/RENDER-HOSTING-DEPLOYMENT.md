@@ -5,7 +5,7 @@
 
 ## Hosting decision
 
-Render is the selected hosting platform for AION X. Vercel is not part of the intended hosting architecture. Existing Render services were discovered in the Axis Ledger Lab workspace and linked to this GitHub repository.
+Render is the selected hosting platform for AION X. Vercel is not part of the intended hosting architecture. Existing Render services were discovered in the connected Render account workspace and are linked to this GitHub repository.
 
 ## Existing Render services
 
