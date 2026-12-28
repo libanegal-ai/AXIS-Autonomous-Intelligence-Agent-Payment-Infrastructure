@@ -27,7 +27,7 @@ export type PaymentPolicyDecision =
   | { outcome: "REQUIRE_HUMAN_APPROVAL"; reason: "APPROVAL_THRESHOLD_REACHED"; policyVersion: number };
 
 const DECIMAL = /^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,7})?$/u;
-const ASSET_ID = /^(?:native|[A-Z0-9]{1,12}:[A-Z0-9]{56})$/u;
+const ASSET_ID = /^(?:native|[A-Z0-9]{1,12}:G[A-Z2-7]{55})$/u;
 
 /** Parse non-negative Stellar-precision decimal strings without floating-point arithmetic. */
 function toUnits(value: string): bigint | null {
