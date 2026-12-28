@@ -473,7 +473,8 @@ export class PaymentEngineService {
     }
     const operation = records[0];
     const memoMatches = intent.memo === null
-      ? (!record.memo || record.memo_type === "none" || record.memo_type === undefined)
+      ? (record.memo_type === "none" || record.memo_type === undefined) &&
+        (record.memo === null || record.memo === undefined)
       : record.memo_type === "text" && record.memo === intent.memo;
     const exactPayment = record.hash === intent.transactionHash &&
       record.source_account === intent.signedByWalletAddress &&
