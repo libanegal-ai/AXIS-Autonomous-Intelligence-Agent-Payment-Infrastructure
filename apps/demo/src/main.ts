@@ -165,6 +165,14 @@ const createIntentButton = el<HTMLButtonElement>("createIntent");
 const issueAgentCredentialButton = el<HTMLButtonElement>("issueAgentCredential");
 const copyAgentCredentialButton = el<HTMLButtonElement>("copyAgentCredential");
 const agentCredentialStatus = el<HTMLDivElement>("agentCredentialStatus");
+el<HTMLInputElement>("agentCredentialToken").addEventListener("input", () => {
+  const value = el<HTMLInputElement>("agentCredentialToken").value.trim();
+  if (value !== agentCredentialToken) {
+    agentCredentialToken = null;
+    issuedCredentialAgentId = null;
+    copyAgentCredentialButton.disabled = !value;
+  }
+});
 const approveIntentButton = el<HTMLButtonElement>("approveIntent");
 const signGovernedButton = el<HTMLButtonElement>("signGovernedIntent");
 const refreshIntentButton = el<HTMLButtonElement>("refreshIntent");
