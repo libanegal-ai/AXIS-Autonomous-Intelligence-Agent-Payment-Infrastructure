@@ -108,7 +108,7 @@ app.innerHTML = `
             <label for="approverMfa">Approver MFA code <span>if enabled</span></label>
             <input id="approverMfa" inputmode="numeric" maxlength="6" placeholder="000000" />
             <button id="connectApprover" class="btn secondary">Authenticate distinct OWNER</button>
-            <div id="approverStatus" class="wallet-state">Required only when policy requests human approval.</div>
+            <div id="approverStatus" class="wallet-state">Required only when policy requests human approval. The agent-credential issuer cannot approve this request.</div>
             <button id="approveIntent" class="btn secondary" disabled>Approve pending intent</button>
           </div>
           <button id="signGovernedIntent" class="btn primary" disabled>Wallet sign · reserve · broadcast · reconcile <span>↗</span></button>
