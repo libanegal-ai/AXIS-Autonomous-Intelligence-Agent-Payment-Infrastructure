@@ -67,7 +67,7 @@ The design groups capabilities into logical modules. It does not require a separ
 - **Smart contracts:** Soroban where a contract is required and justified.
 - **Future network research:** Ethereum and Solana; no production support is implied.
 
-## Verified Stellar Testnet payment demonstrations
+## Recorded Stellar Testnet payment demonstrations
 
 ### 10 XLM native payment
 
@@ -137,7 +137,7 @@ The following exact hashes were recovered from earlier project records and added
 
 **Evidence caveat:** These records preserve the exact hashes and metadata recovered from earlier project records. The fifth transaction's amount is not available in the recovered record. The explorer links are provided for independent inspection; this documentation update does not claim a fresh Horizon API verification.
 
-**Scope clarification:** These records demonstrate successful payments signed through a human-controlled wallet and verified on Stellar Testnet. They do not demonstrate autonomous AI-agent signing, unrestricted agent control of funds, or production payment readiness. They do not constitute a security audit, certification or regulatory approval.
+**Scope clarification:** These records document successful payments reported or previously verified on Stellar Testnet; see the evidence index for per-transaction evidence labels. They do not demonstrate autonomous AI-agent signing, unrestricted agent control of funds, or production payment readiness. They do not constitute a security audit, certification or regulatory approval.
 
 ## Transaction lifecycle
 
@@ -201,6 +201,7 @@ These levels are planning categories, not a claim that the listed future capabil
 
 - [Canonical Product Strategy & DoraHacks Alignment](docs/AION-X-CANONICAL-PRODUCT-STRATEGY.md)
 - [Stellar Hacks 2026 Official Rules Alignment Checklist](docs/STELLAR-HACKS-2026-RULES-ALIGNMENT.md)
+- [API Local Quickstart](docs/API-LOCAL-QUICKSTART.md)
 - [Technical Engineering Blueprint v2.0](docs/AION-X-TECHNICAL-ENGINEERING-BLUEPRINT.md)
 - [Stellar Testnet transaction evidence index](docs/evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md)
 - [Stellar Testnet 1 XLM transaction evidence](docs/evidence/STELLAR-TESTNET-TRANSACTION-95770F22.md)
@@ -219,4 +220,4 @@ This repository's architecture describes intended design. A capability must not 
 
 ---
 
-<p align="center"><strong>AION X</strong><br/>Intelligence That Pays.<br/>Infrastructure That Trusts.<br/>Payments That Scale.</p>
+<p align="center"><strong>AION X</strong><br/>Intelligence That Acts.<br/>Payments That Verify.<br/>Infrastructure That Scales.</p>
