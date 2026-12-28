@@ -6,7 +6,7 @@ A browser-based demonstration of the AION X non-custodial, policy-governed payme
 
 1. Authenticate a human account with the AION X API and select an organization.
 2. Connect a Stellar Testnet wallet and complete the one-time SEP-53 wallet-link proof for that same account and organization.
-3. Enter the registered active AION Agent UUID, recipient and amount. The API creates a persisted PaymentIntent under the agent's enabled server-side policy.
+3. As an organization ADMIN, issue a short-lived agent credential for the registered active AION Agent UUID. The raw token is shown once; only its SHA-256 digest is stored by the API. The demo sends the payment request to `/agent-runtime/payment-intents` using that scoped bearer credential, so the API records the agent as the request actor and derives its organization and agent identity from the credential—not from browser-supplied identity fields.
 4. If policy requires human approval, authenticate a **different** OWNER account in the same organization and approve the pending intent. The requester cannot approve their own intent.
 5. The linked wallet owner reviews and signs the exact transaction locally. The browser sends only the signed XDR to AION X.
 6. The API verifies the signer and exact intent fields, then persists the transaction hash and audit event before the browser broadcasts the exact signed transaction.
@@ -19,6 +19,8 @@ The browser-local direct-payment demo path is disabled. A wallet signature alone
 - Non-custodial: private keys and seed phrases remain inside the wallet; the API never receives keys, signs or broadcasts.
 - The API only accepts native XLM on Stellar Testnet in this demo. USDC and Mainnet are not enabled.
 - Payment limits, permitted recipients/assets and approval thresholds are evaluated by the server-side PaymentPolicy, not by browser-local demo rules.
+- The agent credential can create payment intents only; it cannot manage policy, approve, sign, broadcast, reconcile or access wallet keys.
+- The agent identity and organization are derived from the credential by the API; the browser cannot substitute another agent identity.
 - The requester cannot self-approve. The optional second approver must authenticate as an OWNER in the same organization.
 - The API reserves the exact signed transaction hash before broadcast. The browser must broadcast only that signed transaction.
 - A reserved hash is not proof of submission. Only independent Horizon reconciliation can produce CONFIRMED.
@@ -52,7 +54,7 @@ npm install
 npm run dev
 ~~~
 
-Open the Vite URL. Authenticate with AION X, select the organization, connect the Testnet wallet, and verify/link the wallet. Enter an existing active Agent UUID, recipient and amount, then create the governed intent. If the server-side policy requires approval, authenticate a separate OWNER account and approve it. Finally, sign in the linked wallet and allow the demo to reserve, broadcast and request independent reconciliation.
+Open the Vite URL. Authenticate an organization ADMIN with AION X, select the organization, and enter an existing active Agent UUID. Issue a short-lived scoped agent credential and keep the one-time token secret (or paste a previously issued token). Connect the Testnet wallet and verify/link it to the human account. Enter recipient and amount, then send the agent-originated request using the credential. If the server-side policy requires approval, authenticate a separate OWNER account and approve it. Finally, sign in the linked wallet and allow the demo to reserve, broadcast and request independent reconciliation.
 
 If the policy rejects the intent, the API returns the policy reason. Do not weaken a production policy merely to make the demo succeed.
 
