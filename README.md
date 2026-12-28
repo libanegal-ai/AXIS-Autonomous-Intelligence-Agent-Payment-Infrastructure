@@ -125,6 +125,18 @@ A third exact transaction hash is available from the project owner's supplied ev
 
 **Evidence status:** This record is transcribed from project-owner-supplied evidence. The Horizon endpoint could not be independently queried during this documentation update, so it is labelled owner-reported rather than freshly network-verified.
 
+### Three additional recovered Stellar Testnet transactions
+
+The following exact hashes were recovered from earlier project records and added to the consolidated evidence index. They are labelled owner-reported where fresh independent verification has not been performed in this update.
+
+| Evidence | Amount | Status | Ledger | Processed (UTC) | Transaction |
+|---|---:|---|---:|---|---|
+| Transaction 4 | 10 XLM | Successful (owner-reported) | 6475275 | 2026-12-27 19:33:55 | [4c7196c9…f887414](https://horizon-testnet.stellar.org/transactions/4c7196c9073cf7e74d8b86ee7ba3461b65191803a69031b8813691ef0f887414) |
+| Transaction 5 | Not recorded | Successful (owner-reported) | 6475293 | 2026-12-27 19:35:25 | [cc25fab7…da322b2](https://horizon-testnet.stellar.org/transactions/cc25fab77b95e2225818a2467dc569c79b9e2499a7ba6daea728bce97da322b2) |
+| Transaction 6 | 10 XLM | Successful (owner-reported) | 6447384 | 2026-12-26 04:49:40 | [d60b7eb7…09d5099](https://horizon-testnet.stellar.org/transactions/d60b7eb73a8367064ad5379c21c0c367ade48475f73e842cba0d08ed509d5099) |
+
+**Evidence caveat:** These records preserve the exact hashes and metadata recovered from earlier project records. The fifth transaction's amount is not available in the recovered record. The explorer links are provided for independent inspection; this documentation update does not claim a fresh Horizon API verification.
+
 **Scope clarification:** These records demonstrate successful payments signed through a human-controlled wallet and verified on Stellar Testnet. They do not demonstrate autonomous AI-agent signing, unrestricted agent control of funds, or production payment readiness. They do not constitute a security audit, certification or regulatory approval.
 
 ## Transaction lifecycle
