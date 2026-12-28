@@ -69,9 +69,9 @@ jobs:
         run: npm run test:identity
       - name: Run wallet-link PostgreSQL HTTP integration tests
         run: npm run test:wallet-links:integration
-      - name: Install demo dependencies
+      - name: Install demo dependencies from lockfile
         working-directory: apps/demo
-        run: npm install
+        run: npm ci
       - name: Enforce demo dependency security threshold
         working-directory: apps/demo
         run: |
