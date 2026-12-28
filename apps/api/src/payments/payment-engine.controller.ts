@@ -74,6 +74,12 @@ export class PaymentEngineController {
     return this.payments.reserveSignedTransaction(request.organizationContext, intentId, body.signedTxXdr);
   }
 
+  @Post("payment-intents/:intentId/reconcile")
+  @MinimumOrganizationRole("VIEWER")
+  reconcileIntent(@Req() request: RequestContext, @Param("intentId") intentId: string) {
+    return this.payments.reconcileIntent(request.organizationContext, intentId);
+  }
+
   @Patch("payment-intents/:intentId/cancel")
   @MinimumOrganizationRole("ADMIN")
   cancelIntent(@Req() request: RequestContext, @Param("intentId") intentId: string) {
