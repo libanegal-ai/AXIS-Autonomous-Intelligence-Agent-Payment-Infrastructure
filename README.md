@@ -1,9 +1,7 @@
 # AION X
-### AI Agent Wallet & Payment Infrastructure
+### Governed AI Agent Payments & Financial Infrastructure
 
-**Autonomous Financial Operating Infrastructure**
-
-> Intelligence That Pays. Infrastructure That Trusts. Payments That Scale.
+> Intelligence That Acts. Payments That Verify. Infrastructure That Scales.
 
 <p align="center"><strong>Developed by Axis Ledger Lab Ltd</strong></p>
 
@@ -11,11 +9,23 @@
 
 ## Overview
 
-AION X is a proposed financial infrastructure platform for AI agents, programmable wallets and policy-governed digital payments. It is designed to let developers and organisations create agents that can request, coordinate and execute financial actions within explicit permissions, spending controls and verifiable transaction workflows.
+AION X is a proposed financial infrastructure platform centred on an **Agent Wallet with Real Limits**. It connects AI agents, human authorization, digital wallets and verifiable blockchain payment workflows. Agents may prepare and coordinate payment requests, while explicit policies and wallet-owner authorization govern whether funds can move.
 
 AION X is not intended to give AI models unrestricted control of funds or private keys. The core principle is:
 
 **AI may initiate. Policies must authorize. Secure infrastructure must execute. Independent evidence must verify.**
+
+## Official product framework
+
+AION X is organised around five official product pillars:
+
+1. **AION Agent Wallet** — agent identity, wallet connectivity, spending controls, approved recipients and human authorization.
+2. **AION Payment Infrastructure** — payment orchestration, Stellar integration, transaction verification and future protocol adapters.
+3. **AION Payments Intelligence** — payment dashboard, transaction indexing, analytics and audit evidence.
+4. **AION Treasury & Cross-chain** — treasury workflows, validated stablecoin support and future cross-chain orchestration.
+5. **AION Trust & Security** — identity, deterministic policy enforcement, risk controls, key isolation and security governance.
+
+The primary product direction is **Medium — Agent Wallet with Real Limits**, aligned with the DoraHacks 2026 Inspiration Ideas. The Mild, Spicy and Wild levels are staged roadmap directions, not claims that every capability is implemented or mandatory for the hackathon.
 
 ## Product direction
 
@@ -147,17 +157,18 @@ Wallet custody choices (non-custodial, custodial or hybrid) require a deliberate
 | Observability | OpenTelemetry |
 | API specification | OpenAPI |
 
-## Development roadmap
+## Development roadmap — DoraHacks alignment
 
-1. **Financial core:** organisations, authentication, agent identity, wallet abstraction, database and double-entry ledger.
-2. **Secure payments:** Stellar Testnet adapter, payment lifecycle, idempotency, signing boundary and independent verification.
-3. **Governance:** spending policies, approvals, emergency controls and audit evidence.
-4. **AI intelligence:** agent orchestration, risk checks, simulation and constrained tool execution.
-5. **Developer ecosystem:** API, SDK, webhooks, sandbox and integration documentation.
-6. **Enterprise expansion:** merchant workflows, treasury features and carefully validated additional networks.
+- **🟢 Mild — reliable foundations:** wallet connection, ownership proof, human-controlled Stellar Testnet payments, independent verification and repeatable developer setup.
+- **🟡 Medium — core product:** agent-originated payment intents, deterministic policy checks, enforceable spending limits, merchant allowlists, human approval, wallet-owner signing, audit trail and end-to-end tests.
+- **🟠 Spicy — advanced security:** stronger risk intelligence, advanced account/signing research, privacy controls and more sophisticated payment indexing.
+- **🔴 Wild — financial network expansion:** governed cross-chain treasury and streaming/per-token AI payments, subject to implementation, independent security review and legal assessment.
+
+These levels are planning categories, not a claim that the listed future capabilities are currently available.
 
 ## Repository documentation
 
+- [Canonical Product Strategy & DoraHacks Alignment](docs/AION-X-CANONICAL-PRODUCT-STRATEGY.md)
 - [Technical Engineering Blueprint v2.0](docs/AION-X-TECHNICAL-ENGINEERING-BLUEPRINT.md)
 - [Stellar Testnet 1 XLM transaction evidence](docs/evidence/STELLAR-TESTNET-TRANSACTION-95770F22.md)
 
