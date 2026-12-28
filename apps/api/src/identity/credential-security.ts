@@ -109,19 +109,34 @@ export function hashOpaqueSecret(secret: string): string {
 
 function decodeBase32(value: string): Buffer | null {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  const normalized = value.toUpperCase().replace(/=+$/u, "").replace(/\s/gu, "");
-  let bits = "";
+  const compact = value.toUpperCase().replace(/\s/gu, "");
+  if (!compact || !/^[A-Z2-7]+={0,6}$/u.test(compact)) return null;
 
+  const normalized = compact.replace(/=+$/u, "");
+  const remainder = normalized.length % 8;
+  if (![0, 2, 4, 5, 7].includes(remainder)) return null;
+
+  const padding = compact.length - normalized.length;
+  const expectedPadding = remainder === 0 ? 0 : 8 - remainder;
+  if (padding > 0 && (padding !== expectedPadding || compact.length % 8 !== 0)) return null;
+
+  let accumulator = 0;
+  let bitCount = 0;
+  const output: number[] = [];
   for (const character of normalized) {
     const index = alphabet.indexOf(character);
     if (index < 0) return null;
-    bits += index.toString(2).padStart(5, "0");
+    accumulator = (accumulator << 5) | index;
+    bitCount += 5;
+    if (bitCount >= 8) {
+      bitCount -= 8;
+      output.push((accumulator >> bitCount) & 0xff);
+      accumulator &= (1 << bitCount) - 1;
+    }
   }
 
-  const output: number[] = [];
-  for (let offset = 0; offset + 8 <= bits.length; offset += 8) {
-    output.push(Number.parseInt(bits.slice(offset, offset + 8), 2));
-  }
+  // RFC 4648 requires unused trailing bits to be zero.
+  if (bitCount > 0 && accumulator !== 0) return null;
   return Buffer.from(output);
 }
 
@@ -191,22 +206,22 @@ export function encryptMfaSecret(secret: string): string {
 }
 
 export function decryptMfaSecret(payload: string): string {
-  const [ivText, tagText, encryptedText] = payload.split(".");
-  if (!ivText || !tagText || !encryptedText) {
+  const parts = payload.split(".");
+  if (parts.length !== 3 || parts.some((part) => !part)) {
     throw new Error("Invalid encrypted MFA secret.");
   }
 
-  const decipher = createDecipheriv(
-    "aes-256-gcm",
-    mfaEncryptionKey(),
-    Buffer.from(ivText, "base64url"),
-  );
-  decipher.setAuthTag(Buffer.from(tagText, "base64url"));
+  const [ivText, tagText, encryptedText] = parts as [string, string, string];
+  const iv = Buffer.from(ivText, "base64url");
+  const tag = Buffer.from(tagText, "base64url");
+  const encrypted = Buffer.from(encryptedText, "base64url");
+  if (iv.length !== 12 || tag.length !== 16 || encrypted.length === 0) {
+    throw new Error("Invalid encrypted MFA secret.");
+  }
 
-  return Buffer.concat([
-    decipher.update(Buffer.from(encryptedText, "base64url")),
-    decipher.final(),
-  ]).toString("utf8");
+  const decipher = createDecipheriv("aes-256-gcm", mfaEncryptionKey(), iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(encrypted), decipher.final()]).toString("utf8");
 }
 
 export function generateRecoveryCodes(count = 10): string[] {
