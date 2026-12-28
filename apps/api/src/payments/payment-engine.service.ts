@@ -192,7 +192,7 @@ export class PaymentEngineService {
           const intent = await tx.paymentIntent.create({
             data: {
               organizationId: context.organizationId,
-              agentId: input.agentId,
+              agentId: effectiveAgentId,
               policyId: policy.id,
               createdByUserId: context.userId,
               createdByAgentId: context.agentId,
