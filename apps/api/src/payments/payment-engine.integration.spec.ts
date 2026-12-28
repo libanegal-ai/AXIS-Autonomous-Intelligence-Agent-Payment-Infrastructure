@@ -57,6 +57,10 @@ test("persists policy and creates an idempotent intent requiring owner signature
   }, "integration-intent-001");
   assert.equal(first.id, repeated.id);
   assert.equal(first.status, "READY_FOR_OWNER_SIGNATURE");
+  const auditEvents = await prisma.auditEvent.findMany({
+    where: { organizationId, resourceType: "PaymentIntent", resourceId: first.id, action: "PAYMENT_INTENT_CREATED" },
+  });
+  assert.equal(auditEvents.length, 1, "the committed payment intent has exactly one atomic audit event");
 });
 
 test("threshold crossing requires human approval and owner decision is persisted", async () => {
