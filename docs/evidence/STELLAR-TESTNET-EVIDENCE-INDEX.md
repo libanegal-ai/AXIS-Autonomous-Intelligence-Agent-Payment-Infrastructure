@@ -16,6 +16,20 @@
 | 5 | Not stated | Successful (owner-reported evidence) | 6475293 | 2026-12-27 19:35:25 | [cc25fab7…da322b2](https://horizon-testnet.stellar.org/transactions/cc25fab77b95e2225818a2467dc569c79b9e2499a7ba6daea728bce97da322b2) |
 | 6 | 10 XLM | Successful (owner-reported evidence) | 6447384 | 2026-12-26 04:49:40 | [d60b7eb7…09d5099](https://horizon-testnet.stellar.org/transactions/d60b7eb73a8367064ad5379c21c0c367ade48475f73e842cba0d08ed509d5099) |
 
+
+## Individual transaction evidence files
+
+Each of the six earlier transactions now has its own detailed GitHub record:
+
+1. [Transaction 1 — 10 XLM — cb325c84](STELLAR-TESTNET-TRANSACTION-CB325C84.md)
+2. [Transaction 2 — 1 XLM — 95770f22](STELLAR-TESTNET-TRANSACTION-95770F22.md)
+3. [Transaction 3 — 1 XLM — f3bce35a](STELLAR-TESTNET-TRANSACTION-F3BCE35A.md)
+4. [Transaction 4 — 10 XLM — 4c7196c9](STELLAR-TESTNET-TRANSACTION-4C7196C9.md)
+5. [Transaction 5 — amount not recorded — cc25fab7](STELLAR-TESTNET-TRANSACTION-CC25FAB7.md)
+6. [Transaction 6 — 10 XLM — d60b7eb7](STELLAR-TESTNET-TRANSACTION-D60B7EB7.md)
+
+The records preserve only the exact metadata recovered from the earlier project evidence. Where amounts or account details were unavailable, they remain unspecified. Owner-reported entries are labelled as such; no fresh Horizon API verification is claimed.
+
 ## Detailed references
 
 ### 1. 10 XLM — transaction cb325c84…
