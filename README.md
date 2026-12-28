@@ -13,7 +13,7 @@ AION X is a proposed financial infrastructure platform centred on an **Agent Wal
 
 AION X is not intended to give AI models unrestricted control of funds or private keys. The core principle is:
 
-**AI may initiate. Policies must authorize. Secure infrastructure must execute. Independent evidence must verify.**
+**AI may propose. Policies must authorize. The wallet owner controls signing. Independent evidence must verify.**
 
 ## Official product framework
 
@@ -169,6 +169,7 @@ These levels are planning categories, not a claim that the listed future capabil
 ## Repository documentation
 
 - [Canonical Product Strategy & DoraHacks Alignment](docs/AION-X-CANONICAL-PRODUCT-STRATEGY.md)
+- [Stellar Hacks 2026 Official Rules Alignment Checklist](docs/STELLAR-HACKS-2026-RULES-ALIGNMENT.md)
 - [Technical Engineering Blueprint v2.0](docs/AION-X-TECHNICAL-ENGINEERING-BLUEPRINT.md)
 - [Stellar Testnet 1 XLM transaction evidence](docs/evidence/STELLAR-TESTNET-TRANSACTION-95770F22.md)
 
