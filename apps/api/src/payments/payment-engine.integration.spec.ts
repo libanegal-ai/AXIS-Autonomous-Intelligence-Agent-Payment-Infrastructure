@@ -131,7 +131,7 @@ test("owner cannot approve an intent created under a superseded policy version",
     allowedRecipients: [recipient],
   });
   await assert.rejects(
-    engine.decideIntent(context, intent.id, "APPROVE"),
+    engine.decideIntent({ ...context, userId: approverUserId }, intent.id, "APPROVE"),
     /policy changed after this intent was created/,
   );
   const unchanged = await prisma.paymentIntent.findUniqueOrThrow({ where: { id: intent.id } });
