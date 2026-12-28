@@ -86,3 +86,17 @@ This record does not close external security, device, hosted-staging or live end
 4. Obtain independent security review before merging payment, wallet or migration changes.
 
 Do not claim 100% completion until these checks have passed and their evidence is linked.
+
+
+## Additional Stellar Testnet transaction evidence — 28 December 2026
+
+A further successful Stellar Testnet transaction was supplied and recorded:
+
+- Transaction: [`505e08ebd84be05dfab90648a2c1bc08bf8393b34f848d6277d6230700f72c9d`](https://stellar.expert/explorer/testnet/tx/505e08ebd84be05dfab90648a2c1bc08bf8393b34f848d6277d6230700f72c9d)
+- Ledger: [6493679](https://stellar.expert/explorer/testnet/ledger/6493679)
+- Processed: 2026-12-28 21:07:36 UTC
+- Status: Successful
+- Fee charged: 0.00001 XLM
+- Full metadata and evidence limitations: [transaction evidence record](evidence/STELLAR-TESTNET-TRANSACTION-505E08EB.md)
+
+This increases the number of individually documented successful Testnet transaction records by one, but it does not by itself prove a complete governed AION X payment workflow. The supplied summary did not identify the transfer amount, destination, operation list, or matching AION X payment-intent/audit record. Do not count it as proof of agent-policy approval or end-to-end wallet authorization until those records are linked.
