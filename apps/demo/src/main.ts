@@ -93,7 +93,7 @@ app.innerHTML = `
           <input id="agentId" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
           <button id="issueAgentCredential" class="btn secondary">Issue scoped agent credential (ADMIN)</button>
           <label for="agentCredentialToken">Agent credential <span>shown once · keep secret</span></label>
-          <input id="agentCredentialToken" type="text" autocomplete="off" spellcheck="false" placeholder="Issue or paste aionx_agent_… token" />
+          <input id="agentCredentialToken" type="password" autocomplete="off" spellcheck="false" placeholder="Issue or paste aionx_agent_… token" />
           <button id="copyAgentCredential" class="btn secondary" disabled>Copy agent credential</button>
           <div id="agentCredentialStatus" class="wallet-state">Agent credential is restricted to payment-intent creation.</div>
           <button id="createIntent" class="btn secondary">Send agent-originated payment request</button>
