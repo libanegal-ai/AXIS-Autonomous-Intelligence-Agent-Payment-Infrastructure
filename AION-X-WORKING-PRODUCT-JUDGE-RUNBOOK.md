@@ -89,7 +89,7 @@ This lifecycle is the product's security model. Do not claim every stage is impl
 ## 7. Known limitations and release gates
 
 - The live Render PostgreSQL resource is reachable by the configured inspection path, but the database currently has **zero application tables**. The API service is still deployed from `main`.
-- PR #71 contains the governed-payment integration and is intentionally Draft. GitHub Actions run #648 passed on a clean disposable PostgreSQL 18 database using `prisma migrate deploy`, Prisma schema-drift comparison against `schema.prisma`, `prisma migrate status`, the governed-payment integration test and direct audit-trigger UPDATE/DELETE assertions.
+- PR #71 contains the governed-payment integration and is intentionally Draft. GitHub Actions run #649 passed on a clean disposable PostgreSQL 18 database using `prisma migrate deploy`, Prisma schema-drift comparison against `schema.prisma`, `prisma migrate status`, the governed-payment integration test and direct audit-trigger UPDATE/DELETE assertions. Full Orbit demo build CI run #46 also passed.
 - A foundational baseline migration is now included before the AuthSession, MFA, audit-chain and policy/payment migrations. This validates a clean database migration path in CI, but does not authorize applying it to Render before independent review and backup/restore rehearsal.
 - The audit-chain migration intentionally refuses to run when legacy AuditEvent rows exist. Preserve this safeguard; do not fabricate or discard audit history.
 - All twelve payments are owner-reported; ten complete hashes and two partial hashes are currently recorded.
