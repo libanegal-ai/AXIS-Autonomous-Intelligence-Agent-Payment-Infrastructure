@@ -57,7 +57,6 @@ CREATE TABLE "Agent" (
   CONSTRAINT "Agent_pkey" PRIMARY KEY ("id")
 );
 CREATE INDEX "Agent_organizationId_status_idx" ON "Agent"("organizationId", "status");
-CREATE UNIQUE INDEX "Agent_organizationId_id_key" ON "Agent"("organizationId", "id");
 
 CREATE TABLE "AgentPermission" (
   "id" UUID NOT NULL,
