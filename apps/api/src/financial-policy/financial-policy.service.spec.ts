@@ -44,7 +44,6 @@ function fixture(overrides: Record<string, unknown> = {}) {
         allowedNetworks: ["stellar-testnet"],
       }),
     },
-    paymentAuthorizationRequestAggregate: undefined,
   };
   tx.paymentAuthorizationRequest.aggregate = async () => ({ _sum: { amount: new Prisma.Decimal("0") } });
   const prisma: any = { $transaction: async (callback: (value: any) => unknown) => callback(tx) };
@@ -69,7 +68,7 @@ test("requester cannot approve their own payment authorization", async () => {
 test("expired payment authorization is marked EXPIRED and cannot be approved", async () => {
   const f = fixture({ expiresAt: new Date(Date.now() - 1) });
   await assert.rejects(
-    () => f.service.decide("org-1", "approver-1", "authorization-1", "APPROVE"),
+    () => f.service.decide("org-1", "approver-1", "authorization-1", PaymentAuthorizationDecision.APPROVE),
     (error: unknown) => error instanceof ConflictException && /has expired/u.test(error.message),
   );
   assert.equal((f.updated as any).data.status, "EXPIRED");
@@ -79,7 +78,7 @@ test("expired payment authorization is marked EXPIRED and cannot be approved", a
 test("only pending authorizations can receive a decision", async () => {
   const f = fixture({ status: "AUTHORIZED" });
   await assert.rejects(
-    () => f.service.decide("org-1", "approver-1", "authorization-1", "APPROVE"),
+    () => f.service.decide("org-1", "approver-1", "authorization-1", PaymentAuthorizationDecision.APPROVE),
     (error: unknown) => error instanceof ConflictException && /no longer awaiting approval/u.test(error.message),
   );
   assert.equal(f.updated, undefined);
