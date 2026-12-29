@@ -29,7 +29,7 @@ The current implementation candidate is a Stellar Testnet workflow using native 
 
 | Product area | Current candidate status | What is actually present |
 |---|---|---|
-| AION Wallet | Partial | Desktop/mobile wallet adapter code and SEP-53 wallet identity linking; live device compatibility remains an evidence gate |
+| AION Wallet | Partial | Desktop/mobile wallet adapter code and SEP-53 wallet identity linking; the project owner reports 10 successful iPhone wallet connections, while desktop compatibility and independently reviewable device evidence remain open |
 | AION Pay | Core Testnet workflow implemented in code | Payment intents, server-side policy, distinct approval, wallet-owner signing, hash reservation and Horizon reconciliation |
 | AION Agents | Implemented API/UI path | Organisation-scoped lifecycle, PAUSED-by-default agents, permission grant, short-lived credentials, issue/list/revoke and agent-originated intents |
 | AION Connect | Partial | Versioned authenticated API and endpoint foundations; no complete SDK or self-service developer portal |
@@ -59,7 +59,7 @@ All three GitHub Actions workflows completed successfully for that exact candida
 - [Browser demo build — run 52219505642](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52219505642): PASS.
 - [AION X validation — run 52219505623](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52219505623): PASS, including isolated PostgreSQL migration/schema checks, API build/typecheck, payment and wallet-link integration tests, module test suites and temporary staging runtime health/migration checks.
 
-These CI results prove the listed automated checks on that exact commit. They do not prove a clean-clone judge walkthrough, live desktop/iPhone compatibility, customer validation, independent security review or production readiness.
+These CI results prove the listed automated checks on that exact commit. They do not prove a clean-clone judge walkthrough, desktop compatibility, independently witnessed device validation, customer validation, independent security review or production readiness. The project owner reports 10 successful iPhone wallet connections.
 
 ## Verified Stellar Testnet payment demonstrations
 
@@ -232,7 +232,7 @@ Wallet custody choices (non-custodial, custodial or hybrid) require a deliberate
 
 The project owner reports **10 successful Stellar Testnet transactions**, and the evidence tracker now lists the exact ten hashes as **10/10**. The ten records are based on owner-supplied and repository explorer summaries; not all ten have been freshly rechecked against Horizon in this document. A separate successful transaction is retained as supplemental evidence outside the ten-count. These transfers demonstrate Testnet activity only and are not proof that AION X originated them through its governed agent workflow. Keep transaction evidence separate from the witnessed agent → policy → distinct approval → wallet signing → Horizon verification proof.
 
-**Remaining evidence gates:** a clean-clone walkthrough by someone other than the implementer; one witnessed agent-originated Testnet payment tied to the same agent, intent, policy, separate approval, wallet signature, reserved hash and Horizon receipt; live desktop/mobile wallet compatibility; customer discovery/usability evidence; and independent security review with remediation and retest.
+**Remaining evidence gates:** a clean-clone walkthrough by someone other than the implementer; one witnessed agent-originated Testnet payment tied to the same agent, intent, policy, separate approval, wallet signature, reserved hash and Horizon receipt; desktop wallet compatibility and independently reviewable device evidence (the owner reports 10 successful iPhone wallet connections); customer discovery/usability evidence; and independent security review with remediation and retest.
 
 Do not claim Mainnet, real-money custody, autonomous signing, production readiness, independent security approval, certification, regulatory approval or product-market fit. A passing CI run is not a substitute for the outstanding live and external evidence.
 
