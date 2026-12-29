@@ -1,10 +1,10 @@
-# AION X — 12 Stellar Testnet Payment Evidence
+# AION X — Stellar Testnet Payment Evidence
 
-**Purpose:** Consolidate the twelve successful Stellar Testnet payments reported by the project owner. This file distinguishes records recoverable from the conversation archive from records whose complete evidence is still missing.
+**Purpose:** Preserve the payment evidence currently recoverable from the project conversation archive. The project owner has reported 12 successful payments; this file includes only the transaction information currently available and does not invent missing records.
 
 **Network:** Stellar Testnet  
 **Asset scope:** Native XLM where the amount is recorded  
-**Verification standard:** A transaction is independently verifiable only when its complete 64-character transaction hash is available and resolves on Stellar Testnet. Amounts and timestamps below are reported evidence, not independently re-queried Horizon results.
+**Verification standard:** A transaction is independently verifiable only when its complete 64-character transaction hash resolves on Stellar Testnet. The details below are recovered from prior user-provided evidence and have not all been freshly queried against Horizon.
 
 ## Recovered transaction records
 
@@ -20,34 +20,31 @@
 | 8 | `505e08ebd84be05dfab90648a2c1bc08bf8393b34f848d6277d6230700f72c9d` | 6493679 | Not recorded | 2026-12-28 21:07:36 | Successful; fee 0.00001 XLM |
 | 9 | `51f7234bd06cb5848f433d8f4a09c65fc1adb07a66637e9b4391de1e769bd296` | 6506927 | Not recorded | 2026-12-29 15:31:36 | Successful; source account shown as GAVZAL…JAUQFL |
 
-\* The 10 XLM amount for ledger 6470858 was recorded in the project evidence summary; one earlier transaction detail omitted the amount. Confirm against the Stellar Testnet explorer before treating the amount as independently verified.
+\* The 10 XLM amount for ledger 6470858 was recorded in the project evidence summary; confirm against the Stellar Testnet explorer before treating the amount as independently verified.
 
-## Additional reported entries awaiting complete identifiers
+## Partial transaction record
 
-| Report slot | Recovered information | What is missing |
+| Reported slot | Recovered information | Missing information |
 |---:|---|---|
 | 10 | Hash prefix: `706fff4648579c8e31427014b2d79d21904dc044…` | Full hash, ledger, amount and timestamp |
-| 11 | User-reported successful payment | Full hash and transaction details not recovered from the available archive |
-| 12 | User-reported successful payment | Full hash and transaction details not recovered from the available archive |
 
 ## Evidence status
 
 - **9** records have complete transaction hashes in the recovered archive.
 - **1** additional record has only a truncated hash and cannot yet be independently verified.
-- **2** reported payment entries do not yet have transaction identifiers in the recovered archive.
-- Therefore, this document records the user's report of **12 payments**, but it does **not** claim that all 12 have been independently verified.
+- The project owner reports **12 successful payments in total**; the other two transaction records are not included here because their identifiers and details are not present in the recovered archive.
 - Do not invent missing hashes, amounts, ledger numbers, timestamps, or explorer links.
 
 ## Verification procedure
 
 For each complete hash:
-1. Open the Stellar Laboratory / Horizon Testnet transaction lookup.
+1. Open the Stellar Testnet explorer.
 2. Query the exact 64-character hash on **Testnet**, not Mainnet.
-3. Confirm transaction result is successful.
-4. Record the actual ledger, operation/payment amount, asset, source account, fee, and timestamp.
+3. Confirm the transaction result is successful.
+4. Record the actual ledger, payment amount, asset, source account, fee, and timestamp.
 5. Attach or link the explorer/Horizon response in the evidence folder.
 
 Suggested public explorer:
 - https://stellar.expert/explorer/testnet
 
-**Release note:** This file is an evidence index, not proof of a single end-to-end governed-agent workflow. Agent intent, policy decision, distinct human approval, wallet-owner signature, broadcast, Horizon verification, and application reconciliation must each have their own demonstrable evidence.
+**Release note:** This is a transaction evidence index, not proof of a single end-to-end governed-agent workflow. Agent intent, policy decision, distinct human approval, wallet-owner signature, broadcast, Horizon verification, and application reconciliation each require their own demonstrable evidence.
