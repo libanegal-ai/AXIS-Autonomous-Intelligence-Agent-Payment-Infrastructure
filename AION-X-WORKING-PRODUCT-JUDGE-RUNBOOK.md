@@ -43,9 +43,9 @@ If a step is unavailable or fails, report the observed result. Do not substitute
 
 ## 4. Transaction evidence
 
-The project owner reports ten successful Stellar Testnet payments. The evidence document currently records eight complete transaction hashes, plus two partial hashes and one reported payment's complete hash is still missing from the retrieved records.
+The project owner reports **twelve successful Stellar Testnet payments**. The current evidence document records **ten complete transaction hashes** and **two partial hashes**. Amounts and metadata are marked “Not recorded” wherever they were not supplied. These are owner-reported records; complete hashes still require independent Horizon checks.
 
-Use [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) to inspect evidence labels and open the available transaction-specific explorer links. Do not state that all ten transactions have been independently verified until all ten complete hashes have been checked on Stellar Horizon.
+Use [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) to inspect all twelve records and open the available transaction-specific explorer links. Do not claim twelve independently verified transactions: rows 9 and 10 lack complete hashes, and the remaining explorer records must be checked individually.
 
 A successful Testnet transfer proves a network transaction, not that the AION X agent-policy-approval workflow initiated it.
 
@@ -87,8 +87,8 @@ This lifecycle is the product's security model. Do not claim every stage is impl
 
 ## 7. Known limitations and release gates
 
-- Some transaction records remain owner-reported and need fresh explorer verification.
-- The complete ten-transaction hash set is not yet present in this evidence pack.
+- All twelve payments are owner-reported; ten complete hashes and two partial hashes are currently recorded.
+- Rows 9 and 10 need their complete 64-character hashes recovered; all available explorer records need independent checking.
 - The live demo must be tested in a clean judge session and on supported desktop/mobile wallets.
 - PostgreSQL integration tests must cover persistence, challenge consumption, audit rollback and rate limiting.
 - Desktop and mobile wallet compatibility, including WalletConnect return-to-app, must be documented with reproducible results.
