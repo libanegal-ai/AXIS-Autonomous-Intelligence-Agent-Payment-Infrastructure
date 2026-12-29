@@ -65,7 +65,7 @@ The project owner reports **10 successful Stellar Testnet transactions**, and th
 - No Mainnet, production stablecoin, cross-chain settlement or real-money custody support is claimed.
 - Agents do not sign or autonomously move funds.
 - A witnessed clean-clone, agent-originated payment through every governance step is still required.
-- Live desktop and iPhone WalletConnect compatibility evidence remains outstanding.
+- The project owner reports 10 successful iPhone wallet connections; desktop compatibility and independently reviewable device evidence remain outstanding.
 - Customer discovery/usability validation and independent security review remain outstanding.
 - This is a prototype, not a production payment service or audited financial product.
 
