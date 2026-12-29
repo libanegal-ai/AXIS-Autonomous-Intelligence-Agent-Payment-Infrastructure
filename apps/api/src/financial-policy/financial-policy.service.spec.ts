@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ConflictException, ForbiddenException } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { PaymentAuthorizationDecision, Prisma } from "@prisma/client";
 import { FinancialPolicyService } from "./financial-policy.service";
 
 const future = new Date(Date.now() + 60_000);
@@ -59,7 +59,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
 test("requester cannot approve their own payment authorization", async () => {
   const f = fixture();
   await assert.rejects(
-    () => f.service.decide("org-1", "requester-1", "authorization-1", "APPROVE"),
+    () => f.service.decide("org-1", "requester-1", "authorization-1", PaymentAuthorizationDecision.APPROVE),
     (error: unknown) => error instanceof ForbiddenException && /cannot approve their own payment/u.test(error.message),
   );
   assert.equal(f.updated, undefined);
@@ -87,7 +87,7 @@ test("only pending authorizations can receive a decision", async () => {
 
 test("a distinct approver can authorize a valid pending Testnet payment", async () => {
   const f = fixture();
-  const result = await f.service.decide("org-1", "approver-2", "authorization-1", "APPROVE", "Reviewed");
+  const result = await f.service.decide("org-1", "approver-2", "authorization-1", PaymentAuthorizationDecision.APPROVE, "Reviewed");
   assert.equal(result.status, "AUTHORIZED");
   assert.equal((f.updated as any).data.approvedByUserId, "approver-2");
   assert.equal((f.auditEvent as any).action, "PAYMENT_APPROVAL_GRANTED");
