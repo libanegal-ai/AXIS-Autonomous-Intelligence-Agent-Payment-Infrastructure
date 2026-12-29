@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - "aion-x/full-orbit-wallet-demo"
+      - "submission/full-orbit-final-ready"
     paths:
       - "apps/demo/**"
       - ".github/workflows/full-orbit-demo.yml"
@@ -32,8 +33,41 @@ jobs:
       - name: Type-check and build demo
         working-directory: apps/demo
         run: npm run build
-      - name: Summarize dependency audit findings
+      - name: Enforce JavaScript chunk budget
         working-directory: apps/demo
+        shell: bash
         run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { readdirSync, statSync } from "node:fs";
+          const files = readdirSync("dist/assets").filter((file) => file.endsWith(".js"));
+          const oversized = files
+            .map((file) => ({ file, bytes: statSync(`dist/assets/${file}`).size }))
+            .filter((item) => item.bytes > 500 * 1024);
+          for (const item of oversized) {
+            console.error(`Chunk exceeds 500 KiB: ${item.file} (${(item.bytes / 1024).toFixed(1)} KiB)`);
+          }
+          if (oversized.length > 0) process.exit(1);
+          console.log(`Chunk budget passed for ${files.length} JavaScript chunks.`);
+          NODE
+      - name: Audit demo dependencies and block high or critical findings
+        working-directory: apps/demo
+        shell: bash
+        run: |
+          set -euo pipefail
           npm audit --json > audit.json || true
-          node -e 'const audit = require("./audit.json"); for (const [name, finding] of Object.entries(audit.vulnerabilities ?? {})) console.log(name + ": " + finding.severity + "; fixAvailable=" + JSON.stringify(finding.fixAvailable));'
+          node --input-type=commonjs <<'NODE'
+          const audit = require("./audit.json");
+          const findings = Object.entries(audit.vulnerabilities ?? {});
+          for (const [name, finding] of findings) {
+            console.log(`${name}: ${finding.severity}; fixAvailable=${JSON.stringify(finding.fixAvailable)}`);
+          }
+          const blocking = findings.filter(([, finding]) =>
+            finding.severity === "high" || finding.severity === "critical"
+          );
+          if (blocking.length) {
+            console.error("High/critical dependency advisories must be resolved before merge.");
+            process.exit(1);
+          }
+          console.log("No high or critical dependency advisories detected.");
+          NODE
