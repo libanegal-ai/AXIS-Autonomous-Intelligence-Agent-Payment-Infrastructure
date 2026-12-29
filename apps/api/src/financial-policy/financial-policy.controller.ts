@@ -4,13 +4,14 @@ import { OrganizationAccessGuard } from "../identity/organization-access.guard";
 import { MinimumOrganizationRole } from "../identity/organization-role.decorator";
 import { MembershipRole } from "../identity/role-policy";
 import { FinancialPolicyService } from "./financial-policy.service";
+import { TestnetPaymentReconciliationService } from "./testnet-payment-reconciliation.service";
 
 type PolicyRequest = { organizationContext: { organizationId: string; userId: string; role: MembershipRole } };
 
 @Controller("organizations/current")
 @UseGuards(OrganizationAccessGuard)
 export class FinancialPolicyController {
-  constructor(private readonly policies: FinancialPolicyService) {}
+  constructor(private readonly policies: FinancialPolicyService, private readonly reconciliation: TestnetPaymentReconciliationService) {}
 
   @Get("payment-policies")
   @MinimumOrganizationRole("ADMIN")
@@ -56,6 +57,7 @@ export class FinancialPolicyController {
       agentId: String(body.agentId ?? ""), idempotencyKey: String(body.idempotencyKey ?? ""),
       amount: String(body.amount ?? ""), assetCode: String(body.assetCode ?? ""),
       network: String(body.network ?? ""), recipient: String(body.recipient ?? ""),
+      sourceAddress: String(body.sourceAddress ?? ""),
     });
   }
 
@@ -63,6 +65,13 @@ export class FinancialPolicyController {
   @MinimumOrganizationRole("OPERATOR")
   getAuthorization(@Req() request: PolicyRequest, @Param("id") id: string) {
     return this.policies.getAuthorization(request.organizationContext.organizationId, id);
+  }
+
+  @Post("payment-authorizations/:id/verify-testnet")
+  @MinimumOrganizationRole("OPERATOR")
+  verifyTestnetPayment(@Req() request: PolicyRequest, @Param("id") id: string, @Body() body: Record<string, unknown>) {
+    return this.reconciliation.verify(request.organizationContext.organizationId, request.organizationContext.userId, id,
+      typeof body.transactionHash === "string" ? body.transactionHash : "");
   }
 
   @Post("payment-authorizations/:id/decision")

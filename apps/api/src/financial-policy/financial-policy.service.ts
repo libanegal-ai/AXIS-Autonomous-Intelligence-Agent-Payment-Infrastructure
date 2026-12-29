@@ -1,5 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { PaymentAuthorizationDecision, PaymentAuthorizationStatus, Prisma } from "@prisma/client";
+import { StrKey } from "@stellar/stellar-sdk";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../identity/audit.service";
 import { evaluatePaymentPolicy } from "./policy-engine";
@@ -8,7 +9,7 @@ type ConfigurePolicyInput = {
   agentId?: string; assetCode: string; perTransactionLimit: string; dailyLimit: string;
   monthlyLimit: string; approvalThreshold: string; allowedRecipients: string[]; allowedNetworks: string[];
 };
-type RequestPaymentInput = { agentId: string; idempotencyKey: string; amount: string; assetCode: string; network: string; recipient: string };
+type RequestPaymentInput = { agentId: string; idempotencyKey: string; amount: string; assetCode: string; network: string; recipient: string; sourceAddress: string };
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 function decimal(value: string, field: string, allowZero = false): Prisma.Decimal {
@@ -17,9 +18,10 @@ function decimal(value: string, field: string, allowZero = false): Prisma.Decima
   if (allowZero ? result.lt(0) : result.lte(0)) throw new ConflictException(field + " is outside the permitted range.");
   return result;
 }
-function sameIntent(existing: { agentId: string; amount: Prisma.Decimal; assetCode: string; network: string; recipient: string }, input: RequestPaymentInput): boolean {
+function sameIntent(existing: { agentId: string; amount: Prisma.Decimal; assetCode: string; network: string; recipient: string; sourceAddress: string | null }, input: RequestPaymentInput): boolean {
   return existing.agentId === input.agentId && existing.amount.eq(input.amount) &&
-    existing.assetCode === input.assetCode && existing.network === input.network && existing.recipient === input.recipient;
+    existing.assetCode === input.assetCode && existing.network === input.network &&
+    existing.recipient === input.recipient && existing.sourceAddress === input.sourceAddress;
 }
 
 @Injectable()
@@ -68,8 +70,8 @@ export class FinancialPolicyService {
     if (!UUID_PATTERN.test(input.agentId)) throw new ConflictException("Invalid agent ID.");
     if (!/^[A-Za-z0-9:_-]{12,128}$/u.test(input.idempotencyKey)) throw new ConflictException("A 12-128 character idempotency key is required.");
     if (!/^[A-Z0-9]{2,12}$/u.test(input.assetCode) || !/^[A-Za-z0-9_-]{2,40}$/u.test(input.network) ||
-        typeof input.recipient !== "string" || input.recipient.length < 3 || input.recipient.length > 256) {
-      throw new ConflictException("Invalid asset, network or recipient.");
+        !StrKey.isValidEd25519PublicKey(input.recipient) || !StrKey.isValidEd25519PublicKey(input.sourceAddress)) {
+      throw new ConflictException("Invalid asset, network, source or recipient Stellar address.");
     }
     const amount = decimal(input.amount, "amount");
     const existing = await this.prisma.paymentAuthorizationRequest.findUnique({
@@ -120,7 +122,7 @@ export class FinancialPolicyService {
           return tx.paymentAuthorizationRequest.create({
             data: { organizationId, agentId: input.agentId, policyId: policy.id, requestedByUserId: actorUserId,
               idempotencyKey: input.idempotencyKey, amount, assetCode: input.assetCode, network: input.network,
-              recipient: input.recipient, status, expiresAt: new Date(now.getTime() + 15 * 60 * 1000) },
+              recipient: input.recipient, sourceAddress: input.sourceAddress, status, expiresAt: new Date(now.getTime() + 15 * 60 * 1000) },
           });
         }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
         break;

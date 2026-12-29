@@ -266,6 +266,7 @@ model PaymentAuthorizationRequest {
   assetCode          String
   network            String
   recipient          String
+  sourceAddress      String?
   status             PaymentAuthorizationStatus @default(PENDING_APPROVAL)
   decision           PaymentAuthorizationDecision?
   decisionReason     String?
@@ -274,6 +275,9 @@ model PaymentAuthorizationRequest {
   updatedAt          DateTime                    @updatedAt
   decidedAt          DateTime?
   executedAt         DateTime?
+  stellarTransactionHash String? @unique
+  stellarLedger      Int?
+  stellarVerifiedAt  DateTime?
   organization       Organization                @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   agent              Agent                       @relation(fields: [agentId], references: [id], onDelete: Restrict)
   policy             AgentSpendingPolicy         @relation(fields: [policyId], references: [id], onDelete: Restrict)
