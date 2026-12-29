@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { ConflictException, ForbiddenException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+import { FinancialPolicyService } from "./financial-policy.service";
+
+const future = new Date(Date.now() + 60_000);
+const request = {
+  id: "authorization-1",
+  organizationId: "org-1",
+  agentId: "agent-1",
+  policyId: "policy-1",
+  requestedByUserId: "requester-1",
+  amount: new Prisma.Decimal("2"),
+  assetCode: "XLM",
+  network: "stellar-testnet",
+  recipient: "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+  status: "PENDING_APPROVAL",
+  expiresAt: future,
+};
+
+function fixture(overrides: Record<string, unknown> = {}) {
+  let updated: unknown;
+  let auditEvent: unknown;
+  const tx: any = {
+    paymentAuthorizationRequest: {
+      findFirst: async () => ({ ...request, ...overrides }),
+      update: async (args: any) => {
+        updated = args;
+        return { ...request, status: args.data.status, approvedByUserId: args.data.approvedByUserId };
+      },
+    },
+    organizationPaymentControl: { findUnique: async () => null },
+    agent: { findFirst: async () => ({ id: "agent-1" }) },
+    agentSpendingPolicy: {
+      findFirst: async () => ({
+        id: "policy-1",
+        agentId: "agent-1",
+        perTransactionLimit: new Prisma.Decimal("10"),
+        dailyLimit: new Prisma.Decimal("100"),
+        monthlyLimit: new Prisma.Decimal("1000"),
+        approvalThreshold: new Prisma.Decimal("1"),
+        allowedRecipients: [request.recipient],
+        allowedNetworks: ["stellar-testnet"],
+      }),
+    },
+    paymentAuthorizationRequestAggregate: undefined,
+  };
+  tx.paymentAuthorizationRequest.aggregate = async () => ({ _sum: { amount: new Prisma.Decimal("0") } });
+  const prisma: any = { $transaction: async (callback: (value: any) => unknown) => callback(tx) };
+  const audit: any = { record: async (event: unknown) => { auditEvent = event; } };
+  return {
+    service: new FinancialPolicyService(prisma as never, audit as never),
+    get updated() { return updated; },
+    get auditEvent() { return auditEvent; },
+  };
+}
+
+test("requester cannot approve their own payment authorization", async () => {
+  const f = fixture();
+  await assert.rejects(
+    () => f.service.decide("org-1", "requester-1", "authorization-1", "APPROVE"),
+    (error: unknown) => error instanceof ForbiddenException && /cannot approve their own payment/u.test(error.message),
+  );
+  assert.equal(f.updated, undefined);
+  assert.equal(f.auditEvent, undefined);
+});
+
+test("expired payment authorization is marked EXPIRED and cannot be approved", async () => {
+  const f = fixture({ expiresAt: new Date(Date.now() - 1) });
+  await assert.rejects(
+    () => f.service.decide("org-1", "approver-1", "authorization-1", "APPROVE"),
+    (error: unknown) => error instanceof ConflictException && /has expired/u.test(error.message),
+  );
+  assert.equal((f.updated as any).data.status, "EXPIRED");
+  assert.equal(f.auditEvent, undefined);
+});
+
+test("only pending authorizations can receive a decision", async () => {
+  const f = fixture({ status: "AUTHORIZED" });
+  await assert.rejects(
+    () => f.service.decide("org-1", "approver-1", "authorization-1", "APPROVE"),
+    (error: unknown) => error instanceof ConflictException && /no longer awaiting approval/u.test(error.message),
+  );
+  assert.equal(f.updated, undefined);
+});
+
+test("a distinct approver can authorize a valid pending Testnet payment", async () => {
+  const f = fixture();
+  const result = await f.service.decide("org-1", "approver-2", "authorization-1", "APPROVE", "Reviewed");
+  assert.equal(result.status, "AUTHORIZED");
+  assert.equal((f.updated as any).data.approvedByUserId, "approver-2");
+  assert.equal((f.auditEvent as any).action, "PAYMENT_APPROVAL_GRANTED");
+});
