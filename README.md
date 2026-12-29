@@ -48,11 +48,11 @@ cd apps/api && npm ci && DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_
 
 See [AGENTS.md](AGENTS.md) for the judge/automation quick reference and [docs/DORAHACKS-SUBMISSION-COPY.md](docs/DORAHACKS-SUBMISSION-COPY.md) for the aligned Full Orbit summary.
 
-### Live links (HTTP 200 checked `2026-12-29T18:22Z`)
+### Render deployment status (updated `2026-12-29T19:51Z`)
 
-- **Full Orbit demo (`apps/demo`):** https://aion-x-full-orbit.onrender.com
-- **Demo:** https://aion-x-demo.onrender.com
-- **API health:** https://aion-x-api-knbr.onrender.com/v1/health
+- **Full Orbit demo (`apps/demo`):** https://aion-x-full-orbit-demo.onrender.com — Render reports the deployment as `live` from branch `submission/full-orbit-final-ready`.
+- **API health:** https://aion-x-api-knbr.onrender.com/v1/health — the current API service remains deployed from `main`; the governed-payment integration branch has not yet been promoted to it.
+- **Verification boundary:** Render's `live` deployment state is not a browser-level smoke test or proof of the complete agent-to-Horizon workflow. A clean judge-session walkthrough remains open.
 
 ### '26 Mixtape alignment
 
@@ -92,7 +92,7 @@ See the concise [AION X project summary](docs/AION-X-PROJECT-SUMMARY.md) for the
 - **Judge walkthrough:** [AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md](AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
 - **Consolidated Testnet evidence:** [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md)
 
-All **12 reported Stellar Testnet payments** have complete 64-character hashes and returned `successful: true` when independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z` (**3,143.0000000 XLM** total). At `2026-12-29T18:22Z`, `aion-x-api-knbr.onrender.com/v1/health`, `aion-x-demo.onrender.com`, and `aion-x-full-orbit.onrender.com` each returned HTTP 200. See [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) for the exact evidence boundaries.
+All **12 reported Stellar Testnet payments** have complete 64-character hashes and returned `successful: true` when independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z` (**3,143.0000000 XLM** total). The Full Orbit static demo was deployed to Render at `2026-12-29T19:51:00Z`; see [docs/RENDER-HOSTING-DEPLOYMENT.md](docs/RENDER-HOSTING-DEPLOYMENT.md) for the current service record and verification boundaries. See [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) for the exact transaction evidence.
 
 ## Overview
 
