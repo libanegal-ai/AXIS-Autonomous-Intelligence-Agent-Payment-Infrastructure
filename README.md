@@ -11,7 +11,7 @@
 
 - **Public source repository:** this GitHub repository.
 - **Live Render demo:** https://aion-x-demo.onrender.com
-- **Render API health endpoint:** https://aion-x-api.onrender.com/v1/health
+- **Render API health endpoint:** https://aion-x-api-knbr.onrender.com/v1/health
 - **Judge walkthrough:** [AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md](AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
 - **Consolidated Testnet evidence:** [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md)
 
