@@ -7,9 +7,9 @@
 
 ## Summary
 
-The project owner reports **10 successful Stellar Testnet payments**. The repository records below contain eight complete transaction hashes recovered from the project records. Two further reported payments are represented only by partial hashes in the conversation records available for this update.
+The project owner reports **11 successful Stellar Testnet payments**. The repository records below contain **nine complete transaction hashes** supplied in project records. Two further reported payments are represented only by partial hashes in the conversation records available for this update.
 
-Accordingly, the project may state that **10 successful payments are owner-reported**, while only **eight complete hashes are currently recorded in this document**. Do not describe all ten as independently verified until both missing complete hashes are recovered and all explorer results are checked.
+Accordingly, the project may state that **11 successful payments are owner-reported**, while **nine complete hashes are currently recorded in this document**. Do not describe all eleven as independently verified until all explorer records are checked and the two missing complete hashes are recovered.
 
 ## Complete transaction hashes currently recorded
 
@@ -21,16 +21,19 @@ Accordingly, the project may state that **10 successful payments are owner-repor
 | 4 | 10 XLM | Successful; owner-reported | 6475275 | 2026-12-27 19:33:55 | [4c7196c9…f887414](https://horizon-testnet.stellar.org/transactions/4c7196c9073cf7e74d8b86ee7ba3461b65191803a69031b8813691ef0f887414) |
 | 5 | Not recorded | Successful; owner-reported | 6475293 | 2026-12-27 19:35:25 | [cc25fab7…da322b2](https://horizon-testnet.stellar.org/transactions/cc25fab77b95e2225818a2467dc569c79b9e2499a7ba6daea728bce97da322b2) |
 | 6 | 10 XLM | Successful; owner-reported | 6447384 | 2026-12-26 04:49:40 | [d60b7eb7…09d5099](https://horizon-testnet.stellar.org/transactions/d60b7eb73a8367064ad5379c21c0c367ade48475f73e842cba0d08ed509d5099) |
-| 7 | Not recorded | Successful; owner-reported | Not recorded | Not recorded | [15f44be0…1ffe67b3](https://horizon-testnet.stellar.org/transactions/15f44be0c9379d236b7be316a4a4645239edabbd9c9830710387b47b1ffe67b3) |
-| 8 | Not recorded | Successful; owner-reported | Not recorded | Not recorded | [505e08eb…0f72c9d](https://horizon-testnet.stellar.org/transactions/505e08ebd84be05dfab90648a2c1bc08bf8393b34f848d6277d6230700f72c9d) |
+| 7 | Not recorded | Successful; owner-reported | 6496019 | Not recorded | [15f44be0…1ffe67b3](https://horizon-testnet.stellar.org/transactions/15f44be0c9379d236b7be316a4a4645239edabbd9c9830710387b47b1ffe67b3) |
+| 8 | Not recorded | Successful; owner-reported | 6493679 | Not recorded | [505e08eb…0f72c9d](https://horizon-testnet.stellar.org/transactions/505e08ebd84be05dfab90648a2c1bc08bf8393b34f848d6277d6230700f72c9d) |
 | 9 | Not recorded | Successful; owner-reported | Not recorded | Not recorded | Partial hash: `71fcafe…b604` (full hash required) |
 | 10 | Not recorded | Successful; owner-reported | Not recorded | Not recorded | Partial hash: `706fff4648579c8e31427014b2d79d21904dc044…` (full hash required) |
+| 11 | Not recorded | Successful; owner-reported | 6506900 | 2026-12-29 15:29:21 | [bf268992…a3ce3d3](https://horizon-testnet.stellar.org/transactions/bf2689922fccede7a1c39e73a36f6af434b6ed73b20d94e84119ca8e8a3ce3d3) |
 
-**Important:** Rows 9 and 10 contain partial hashes only, not transaction-specific explorer links. Neither is counted among the eight complete hashes.
+**Transaction #11 additional metadata:** Source account: `GAVZAL2GD6XSSQ6LCYNACHQDTFSZPAMHOVY6VN7XN4TXE2MD6SJAUQFL`; sequence number: `27690551805476880`; transaction size: 216 bytes; max fee: 0.0001 XLM; fee charged: 0.00001 XLM; precondition valid before 2026-12-29 15:32:12 UTC. The payment amount was not included in the supplied transaction summary and is therefore marked “Not recorded”.
+
+**Important:** Rows 9 and 10 contain partial hashes only, not transaction-specific explorer links. They are not counted among the nine complete hashes. Transaction #11 has a complete hash supplied by the owner, but its explorer record should still be checked independently.
 
 ## Remaining incomplete hash records
 
-The owner reports ten successful payments in total. Rows 9 and 10 have only partial hashes in the records retrieved for this update. Recover both complete 64-character hashes and add transaction-specific Horizon links before claiming ten individually verifiable transactions.
+The owner reports eleven successful payments in total. Rows 9 and 10 have only partial hashes in the records retrieved for this update. Recover both complete 64-character hashes and add transaction-specific Horizon links before claiming eleven individually verifiable transactions.
 
 ## What these records prove — and do not prove
 
