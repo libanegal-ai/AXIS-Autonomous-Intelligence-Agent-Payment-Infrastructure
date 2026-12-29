@@ -21,7 +21,7 @@ This directory contains the initial NestJS and Prisma foundation for the AION X 
 ## Important implementation boundaries
 
 - This is an initial code foundation, not a production payment service.
-- Authentication, session management, authorization guards and account recovery are not implemented yet.
+- Signup, password reset and self-service account provisioning are not included in this baseline. Create/manage test users and organizations through a controlled development setup.
 - No wallet key generation, custody, signing or blockchain transaction execution is implemented.
 - Ledger posting must be implemented transactionally. A journal may only be posted after server-side validation confirms total debits equal total credits for each asset; posted entries must be immutable and corrections must use reversals.
 - Tenant scoping must be enforced in every service and query. Database row-level security is a defence-in-depth option, not a replacement for application authorization.
