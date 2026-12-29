@@ -14,7 +14,7 @@
 - **Stellar Testnet evidence:** [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md)
 - **DoraHacks submission:** https://dorahacks.io/build/56947
 
-The Full Orbit demo is deployed from the integration branch. The API service is currently deployed from `main`; it is not yet running the integration-branch governed-payment API. The API process has been observed starting successfully, but its connected Render PostgreSQL database is currently empty (no application tables). Therefore authenticated persistence, policy/approval persistence and audit endpoints are not yet judge-ready on the live API.
+The Full Orbit demo URL is recorded in PR #71, but the demo service ID in that PR could not be found in the currently connected Render workspace inventory; its present deployment status is therefore not independently confirmed here. The API service is deployed from `main`; it is not yet running the integration-branch governed-payment API. The API process has been observed starting successfully, but its connected Render PostgreSQL database is currently empty (no application tables). Therefore authenticated persistence, policy/approval persistence and audit endpoints are not yet judge-ready on the live API.
 
 Render deployment status alone does not prove the end-to-end application workflow or release gates pass.
 
