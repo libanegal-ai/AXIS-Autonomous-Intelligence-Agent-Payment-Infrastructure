@@ -57,7 +57,7 @@ The current implementation candidate is `feat/aion-x-module-dashboard-shell` at 
 - [Browser demo build](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52219505642)
 - [Full AION X validation, including isolated PostgreSQL integration and staging runtime checks](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52219505623)
 
-The project owner reports **10 successful Stellar Testnet transactions**. Individual records are being reconciled across the evidence pull requests and the 10-transaction tracker; do not claim 10/10 until the exact ten hashes, ledger references and successful statuses are aligned in one index. These transfers demonstrate Testnet activity only and do not prove that AION X originated payments through its governed agent workflow.
+The project owner reports **10 successful Stellar Testnet transactions**, and the evidence tracker now lists the exact ten hashes as **10/10**. The records are based on owner-supplied and repository explorer summaries; not all ten have been freshly rechecked against Horizon. A separate successful transaction is retained as supplemental evidence outside the ten-count. These transfers demonstrate Testnet activity only and do not prove that AION X originated payments through its governed agent workflow.
 
 ## Current scope and limitations
 
