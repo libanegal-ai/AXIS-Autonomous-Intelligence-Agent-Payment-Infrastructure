@@ -23,13 +23,14 @@ Accordingly, the project may state that **10 successful payments are owner-repor
 | 6 | 10 XLM | Successful; owner-reported | 6447384 | 2026-12-26 04:49:40 | [d60b7eb7…09d5099](https://horizon-testnet.stellar.org/transactions/d60b7eb73a8367064ad5379c21c0c367ade48475f73e842cba0d08ed509d5099) |
 | 7 | Not recorded | Successful; owner-reported | Not recorded | Not recorded | [15f44be0…1ffe67b3](https://horizon-testnet.stellar.org/transactions/15f44be0c9379d236b7be316a4a4645239edabbd9c9830710387b47b1ffe67b3) |
 | 8 | Not recorded | Successful; owner-reported | Not recorded | Not recorded | [505e08eb…0f72c9d](https://horizon-testnet.stellar.org/transactions/505e08ebd84be05dfab90648a2c1bc08bf8393b34f848d6277d6230700f72c9d) |
-| 9 | Not recorded | Successful; owner-reported | Not recorded | Not recorded | [71fcafe…b604](https://horizon-testnet.stellar.org/) |
+| 9 | Not recorded | Successful; owner-reported | Not recorded | Not recorded | Partial hash: `71fcafe…b604` (full hash required) |
+| 10 | Not recorded | Successful; owner-reported | Not recorded | Not recorded | Partial hash: `706fff4648579c8e31427014b2d79d21904dc044…` (full hash required) |
 
 **Important correction:** Row 9 above is a partial hash only, not a transaction-specific explorer link. The full hash must be recovered before this row can be independently checked. It is therefore not counted among the nine complete hashes.
 
-## Tenth reported payment
+## Remaining incomplete hash records
 
-The owner reports a tenth successful payment. Its exact transaction hash and metadata were not available in the records retrieved for this update. Add the complete hash and explorer link before claiming ten individually verifiable transactions.
+The owner reports ten successful payments in total. Rows 9 and 10 have only partial hashes in the records retrieved for this update. Recover both complete 64-character hashes and add transaction-specific Horizon links before claiming ten individually verifiable transactions.
 
 ## What these records prove — and do not prove
 
