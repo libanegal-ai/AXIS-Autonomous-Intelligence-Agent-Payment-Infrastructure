@@ -228,6 +228,9 @@ executeButton.addEventListener("click", async () => {
     const destination = el<HTMLInputElement>("destination").value.trim();
     const amountText = el<HTMLInputElement>("amount").value.trim();
     const { amount } = validateIntent(destination, amountText);
+    if ((pendingApiIntent || pendingApiTransactionHash) && !apiToken) {
+      throw new Error("Reconnect to the AION X API to resume the existing authorized payment. Local demo mode cannot bypass a pending server authorization.");
+    }
     setStep(1, "active", apiToken ? "Requesting server-side policy authorization" : "Checking local demo policy constraints");
     if (apiToken) {
       const organizationId = organizationSelect.value;
@@ -276,6 +279,10 @@ executeButton.addEventListener("click", async () => {
     }
 
     if (apiToken && apiAuthorizationId && pendingApiTransactionHash) {
+      const recoveredRecord = await server.transactions().transaction(pendingApiTransactionHash).call();
+      if (recoveredRecord.hash !== pendingApiTransactionHash || recoveredRecord.successful !== true || !recoveredRecord.ledger_attr) {
+        throw new Error("The previously submitted transaction could not be re-verified on Stellar Testnet. Do not submit another payment.");
+      }
       const reconciliationResponse = await fetch(apiBaseUrl() + "/organizations/current/payment-authorizations/" + encodeURIComponent(apiAuthorizationId) + "/verify-testnet", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationSelect.value },
@@ -285,7 +292,7 @@ executeButton.addEventListener("click", async () => {
       if (!reconciliationResponse.ok || reconciliation.status !== "EXECUTED") {
         throw new Error(reconciliation.message ?? "The payment is already on Testnet; backend reconciliation is still pending. Do not submit another payment.");
       }
-      showSuccess({ hash: pendingApiTransactionHash, ledger: 0, amount, destination, source: wallet.address, apiReconciled: true });
+      showSuccess({ hash: pendingApiTransactionHash, ledger: recoveredRecord.ledger_attr, amount, destination, source: wallet.address, apiReconciled: true });
       pendingApiIntent = null;
       pendingApiTransactionHash = null;
       return;
