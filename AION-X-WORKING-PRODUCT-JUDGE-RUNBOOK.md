@@ -58,7 +58,7 @@ High-level steps:
 
 1. Install Node.js 22 or newer, npm and PostgreSQL.
 2. Change directory to `apps/api`.
-3. Install dependencies with `npm install`.
+3. Install the exact locked dependencies with `npm ci`.
 4. Copy `.env.example` to `.env` and configure a disposable local PostgreSQL database.
 5. Generate a local MFA encryption key; never commit secrets.
 6. Generate Prisma client and prepare only a disposable local database.
@@ -89,7 +89,7 @@ This lifecycle is the product's security model. Do not claim every stage is impl
 ## 7. Known limitations and release gates
 
 - The live Render PostgreSQL resource has **zero application tables** in the prior inspection; the API service remains deployed from `main` until reviewed migrations and deployment are approved.
-- A foundational baseline migration precedes AuthSession, MFA, audit-chain and policy/payment migrations. The audit-chain migration intentionally refuses to run when legacy `AuditEvent` rows exist; preserve this safeguard.
+- A foundational baseline migration precedes AuthSession, MFA, audit-chain and policy/payment migrations. The payment-authorization source-address migration now has a unique timestamp (`20261226061000`) to avoid duplicate migration prefixes. The audit-chain migration intentionally refuses to run when legacy `AuditEvent` rows exist; preserve this safeguard.
 - All twelve Testnet payments are Horizon-verified as native XLM transfers (`3,143.0000000 XLM` total); they do **not** yet prove an end-to-end agent-originated governed workflow.
 - At `2026-12-29T18:22Z`, `aion-x-api-knbr.onrender.com/v1/health`, `aion-x-demo.onrender.com`, and `aion-x-full-orbit.onrender.com` returned HTTP 200.
 - All 6 high-severity advisories in `apps/api` and both high-severity advisories in `apps/demo` are resolved via compatible npm overrides and committed lockfiles (`apps/api`: `0 vulnerabilities`; `apps/demo`: `0 high`, 2 moderate in `semver` via `@stellar/varial-sdk`).
