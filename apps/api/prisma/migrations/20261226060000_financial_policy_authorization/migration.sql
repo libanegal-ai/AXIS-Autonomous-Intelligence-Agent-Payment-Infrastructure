@@ -85,16 +85,10 @@ CREATE INDEX "PaymentAuthorizationRequest_organizationId_status_expiresAt_idx"
 ALTER TABLE "AgentSpendingPolicy"
   ADD CONSTRAINT "AgentSpendingPolicy_organizationId_fkey"
   FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
-  ADD CONSTRAINT "AgentSpendingPolicy_agentId_fkey"
-  FOREIGN KEY ("agentId") REFERENCES "Agent"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "PaymentAuthorizationRequest"
   ADD CONSTRAINT "PaymentAuthorizationRequest_organizationId_fkey"
   FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
-  ADD CONSTRAINT "PaymentAuthorizationRequest_agentId_fkey"
-  FOREIGN KEY ("agentId") REFERENCES "Agent"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
-  ADD CONSTRAINT "PaymentAuthorizationRequest_policyId_fkey"
-  FOREIGN KEY ("policyId") REFERENCES "AgentSpendingPolicy"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   ADD CONSTRAINT "PaymentAuthorizationRequest_requestedByUserId_fkey"
   FOREIGN KEY ("requestedByUserId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   ADD CONSTRAINT "PaymentAuthorizationRequest_approvedByUserId_fkey"
@@ -108,17 +102,17 @@ ALTER TABLE "OrganizationPaymentControl"
 
 -- Defense in depth: database-level tenant consistency for agent and policy references.
 ALTER TABLE "AgentSpendingPolicy"
-  ADD CONSTRAINT "AgentSpendingPolicy_org_agent_fkey"
+  ADD CONSTRAINT "AgentSpendingPolicy_organizationId_agentId_fkey"
   FOREIGN KEY ("organizationId", "agentId")
   REFERENCES "Agent"("organizationId", "id")
   ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "PaymentAuthorizationRequest"
-  ADD CONSTRAINT "PaymentAuthorizationRequest_org_agent_fkey"
+  ADD CONSTRAINT "PaymentAuthorizationRequest_organizationId_agentId_fkey"
   FOREIGN KEY ("organizationId", "agentId")
   REFERENCES "Agent"("organizationId", "id")
   ON DELETE RESTRICT ON UPDATE CASCADE,
-  ADD CONSTRAINT "PaymentAuthorizationRequest_org_policy_fkey"
+  ADD CONSTRAINT "PaymentAuthorizationRequest_organizationId_policyId_fkey"
   FOREIGN KEY ("organizationId", "policyId")
   REFERENCES "AgentSpendingPolicy"("organizationId", "id")
   ON DELETE RESTRICT ON UPDATE CASCADE;
