@@ -84,7 +84,7 @@ CREATE INDEX "PaymentAuthorizationRequest_organizationId_status_expiresAt_idx"
 
 ALTER TABLE "AgentSpendingPolicy"
   ADD CONSTRAINT "AgentSpendingPolicy_organizationId_fkey"
-  FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+  FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "PaymentAuthorizationRequest"
   ADD CONSTRAINT "PaymentAuthorizationRequest_organizationId_fkey"
