@@ -14,7 +14,7 @@
 | Public API health | PASS, HTTP 200 and expected service identity | [Smoke test run 52602170775](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52602170775) |
 | Demo-origin CORS | PASS, allowed origin returned on preflight | [Smoke test run 52602170775](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52602170775) |
 | Public demo HTTP | PASS, HTTP 200 and AION X page content | [Smoke test run 52602170775](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52602170775) |
-| Demo CI | PASS for latest payment recovery implementation | [CI run 52604824524](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52604824524) |
+| Demo CI | PASS for payment recovery and technical hardening; chunk budget and high/critical dependency gate passed | [CI run 52606109700](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52606109700) |
 | PostgreSQL migrations | 7 applied; 17 application tables; 0 incomplete at last inspection | Render/API deployment record |
 
 ## Confirmed product evidence
@@ -23,6 +23,12 @@
 - The demo preserves pending API payment intent and transaction hash across reloads, resumes the existing authorization, and attempts safe reconciliation rather than blindly broadcasting a duplicate.
 - The API-governed path requires API authentication, an organization, an active agent and a distinct human approval where policy requires it.
 - Wallet signing remains explicit and user-controlled. No private key is stored in the demo.
+
+## Latest technical hardening
+
+- The demo branch now splits the Stellar SDK and Varial wallet provider into separate chunks. The successful CI build emitted a 487.01 KiB Stellar SDK chunk and a 12.06 KiB wallet-provider chunk; all JavaScript chunks passed the 500 KiB budget.
+- CI now fails on high/critical demo dependency advisories. Two moderate advisories remain (`@stellar/varial-sdk` and `semver`), both previously reported with `fixAvailable=false`; no unsafe forced upgrade was made.
+- The new hardening commit has passed GitHub Actions, but Render deploy history has not yet shown that commit as live. Do not treat the optimized build as deployed until Render confirms it.
 
 ## Mandatory acceptance gates still open
 
