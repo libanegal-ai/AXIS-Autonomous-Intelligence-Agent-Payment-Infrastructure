@@ -1,7 +1,7 @@
 # AION X — Render Hosting & Deployment Record
 
 **Date:** 29 December 2026  
-**Status:** Current connected Render workspace inspected. API service is live; PostgreSQL is available but empty. Full Orbit demo service was not present in the current service inventory. This record does not claim production readiness.
+**Status:** Current connected Render workspace inspected. API service is live from `main`; PostgreSQL is available but empty; a new Full Orbit static demo service was created from the submission candidate branch and Render reports its deploy as live. This record does not claim production readiness.
 
 ## Hosting decision
 
@@ -15,7 +15,7 @@ The current connected workspace is `Cali's workspace` (`tea-dcptj93rjlhs738n8bb0
 |---|---|---|---|---|
 | `aion-x-api` | Web service | `srv-dcptlj59fdbs73csum1g` | `main` / `apps/api` | Live; NestJS application startup observed |
 | `aion-x-postgres` | PostgreSQL 18 | `dpg-dcptmevb9u1s738l2ig0-a` | Database `aion_x_postgres` | Available; empty schema (0 application tables) |
-| Full Orbit demo | Static site | Not found in current inventory | Not confirmed | Current live status not independently verified |
+| `aion-x-full-orbit-demo` | Static site | `srv-dcq0u4ijnfac73drpkeg` | `submission/full-orbit-final-ready` / `apps/demo` | Render deploy `live` at `2026-12-29T19:51:00Z` (commit `8c7a36d`) |
 
 Earlier records contain other Render demo service IDs and URLs. Those records may refer to a different workspace or previous account state; do not treat them as currently available until they appear in the connected workspace and are inspected again.
 
@@ -65,9 +65,9 @@ This validates the checked-in migration chain on a disposable CI database. It do
 
 ## Demo and public endpoint verification
 
-- The Full Orbit demo URL recorded in PR #71 is https://aion-x-full-orbit.onrender.com, but its service ID was not present in the current Render inventory.
-- The earlier demo URL https://aion-x-demo.onrender.com is also not confirmed against the current workspace.
-- Direct public fetch attempts for the demo and API health endpoint were unavailable through the current verification channel.
+- The new Full Orbit demo URL is https://aion-x-full-orbit-demo.onrender.com; service `srv-dcq0u4ijnfac73drpkeg` was created from PR #72's submission branch and its first deploy is reported `live`.
+- The earlier demo URL https://aion-x-demo.onrender.com is not confirmed against the current workspace.
+- Direct public fetch attempts for the new demo and API health endpoint were unavailable through the current verification channel. Render's `live` deploy status does not replace a browser-level smoke test.
 - A Render `live` state or successful process startup is not an end-to-end acceptance test.
 
 Do not claim the demo is live or fully working until its current service and a clean judge walkthrough are verified.
