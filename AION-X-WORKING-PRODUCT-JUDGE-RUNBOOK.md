@@ -10,8 +10,8 @@
 
 - **GitHub repository:** https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure
 - **Live demo:** https://aion-x-demo.onrender.com
-- **API service:** https://aion-x-api.onrender.com
-- **API health endpoint:** https://aion-x-api.onrender.com/v1/health
+- **API service:** https://aion-x-api-knbr.onrender.com
+- **API health endpoint:** https://aion-x-api-knbr.onrender.com/v1/health
 - **Stellar Testnet evidence:** [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md)
 - **DoraHacks submission:** https://dorahacks.io/build/56947
 
