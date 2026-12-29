@@ -182,23 +182,23 @@ CREATE INDEX "MfaRecoveryCode_credentialId_usedAt_idx" ON "MfaRecoveryCode"("cre
 
 ALTER TABLE "Membership"
   ADD CONSTRAINT "Membership_organizationId_fkey"
-  FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   ADD CONSTRAINT "Membership_userId_fkey"
-  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "Agent"
   ADD CONSTRAINT "Agent_organizationId_fkey"
-  FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   ADD CONSTRAINT "Agent_createdById_fkey"
   FOREIGN KEY ("createdById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE "AgentPermission"
   ADD CONSTRAINT "AgentPermission_agentId_fkey"
-  FOREIGN KEY ("agentId") REFERENCES "Agent"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  FOREIGN KEY ("agentId") REFERENCES "Agent"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "Wallet"
   ADD CONSTRAINT "Wallet_organizationId_fkey"
-  FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "LedgerAccount"
   ADD CONSTRAINT "LedgerAccount_organizationId_fkey"
@@ -224,12 +224,12 @@ ALTER TABLE "AuditEvent"
 
 ALTER TABLE "AuthSession"
   ADD CONSTRAINT "AuthSession_userId_fkey"
-  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "MfaCredential"
   ADD CONSTRAINT "MfaCredential_userId_fkey"
-  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "MfaRecoveryCode"
   ADD CONSTRAINT "MfaRecoveryCode_credentialId_fkey"
-  FOREIGN KEY ("credentialId") REFERENCES "MfaCredential"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  FOREIGN KEY ("credentialId") REFERENCES "MfaCredential"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
