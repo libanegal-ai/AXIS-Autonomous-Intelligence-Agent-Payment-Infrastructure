@@ -84,6 +84,9 @@ const server = new Horizon.Server(HORIZON_URL);
 let wallet: WalletState = null;
 let apiToken: string | null = null;
 let apiOrganizations: ApiOrganization[] = [];
+type PendingApiIntent = { id: string; organizationId: string; agentId: string; amount: string; recipient: string; sourceAddress: string };
+let pendingApiIntent: PendingApiIntent | null = null;
+let pendingApiTransactionHash: string | null = null;
 let busy = false;
 
 const el = <T extends HTMLElement>(id: string) => {
@@ -225,6 +228,9 @@ executeButton.addEventListener("click", async () => {
     const destination = el<HTMLInputElement>("destination").value.trim();
     const amountText = el<HTMLInputElement>("amount").value.trim();
     const { amount } = validateIntent(destination, amountText);
+    if ((pendingApiIntent || pendingApiTransactionHash) && !apiToken) {
+      throw new Error("Reconnect to the AION X API to resume the existing authorized payment. Local demo mode cannot bypass a pending server authorization.");
+    }
     setStep(1, "active", apiToken ? "Requesting server-side policy authorization" : "Checking local demo policy constraints");
     if (apiToken) {
       const organizationId = organizationSelect.value;
@@ -232,23 +238,64 @@ executeButton.addEventListener("click", async () => {
       if (!organizationId || !apiOrganizations.some((org) => org.id === organizationId)) throw new Error("Select a valid organization.");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(agentId)) throw new Error("Enter the UUID of an ACTIVE AION X agent.");
       const base = apiBaseUrl();
-      const policyResponse = await fetch(base + "/organizations/current/payment-authorizations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationId },
-        body: JSON.stringify({
-          agentId, idempotencyKey: "aion-demo-" + crypto.randomUUID(),
-          amount, assetCode: "XLM", network: "stellar-testnet", recipient: destination, sourceAddress: wallet.address,
-        }),
-      });
-      const authorization = await policyResponse.json() as ApiAuthorization & { message?: string };
-      if (!policyResponse.ok) throw new Error(authorization.message ?? "AION X policy engine rejected the request.");
-      apiAuthorizationId = authorization.id;
-      if (authorization.status !== "AUTHORIZED") {
-        throw new Error("AION X authorization status: " + authorization.status + ". Obtain separate approval in the AION X API before retrying.");
+      let authorization: ApiAuthorization & { message?: string };
+      if (pendingApiIntent) {
+        if (
+          pendingApiIntent.organizationId !== organizationId ||
+          pendingApiIntent.agentId !== agentId ||
+          pendingApiIntent.amount !== amount ||
+          pendingApiIntent.recipient !== destination ||
+          pendingApiIntent.sourceAddress !== wallet.address
+        ) {
+          throw new Error("A payment intent is already awaiting approval. Keep the same organization, agent, amount, recipient and wallet until it is approved or rejected.");
+        }
+        const statusResponse = await fetch(base + "/organizations/current/payment-authorizations/" + encodeURIComponent(pendingApiIntent.id), {
+          headers: { Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationId },
+        });
+        authorization = await statusResponse.json() as ApiAuthorization & { message?: string };
+        if (!statusResponse.ok) throw new Error(authorization.message ?? "Could not reload the existing AION X authorization.");
+        apiAuthorizationId = pendingApiIntent.id;
+      } else {
+        const idempotencyKey = "aion-demo-" + crypto.randomUUID();
+        const policyResponse = await fetch(base + "/organizations/current/payment-authorizations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationId },
+          body: JSON.stringify({
+            agentId, idempotencyKey,
+            amount, assetCode: "XLM", network: "stellar-testnet", recipient: destination, sourceAddress: wallet.address,
+          }),
+        });
+        authorization = await policyResponse.json() as ApiAuthorization & { message?: string };
+        if (!policyResponse.ok) throw new Error(authorization.message ?? "AION X policy engine rejected the request.");
+        apiAuthorizationId = authorization.id;
+        pendingApiIntent = { id: authorization.id, organizationId, agentId, amount, recipient: destination, sourceAddress: wallet.address };
       }
-      setStep(1, "done", "AION X API authorized source wallet, recipient, amount and Testnet policy");
+      if (authorization.status !== "AUTHORIZED") {
+        throw new Error("AION X authorization " + authorization.id + " is " + authorization.status + ". Obtain approval from a different authorized human, then click Run policy checks again. The same payment intent will be reused.");
+      }
+      setStep(1, "done", "AION X API authorized the existing payment intent and its source, recipient, amount and Testnet policy");
     } else {
       setStep(1, "done", "Local demo rules passed; no backend authorization was requested");
+    }
+
+    if (apiToken && apiAuthorizationId && pendingApiTransactionHash) {
+      const recoveredRecord = await server.transactions().transaction(pendingApiTransactionHash).call();
+      if (recoveredRecord.hash !== pendingApiTransactionHash || recoveredRecord.successful !== true || !recoveredRecord.ledger_attr) {
+        throw new Error("The previously submitted transaction could not be re-verified on Stellar Testnet. Do not submit another payment.");
+      }
+      const reconciliationResponse = await fetch(apiBaseUrl() + "/organizations/current/payment-authorizations/" + encodeURIComponent(apiAuthorizationId) + "/verify-testnet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationSelect.value },
+        body: JSON.stringify({ transactionHash: pendingApiTransactionHash }),
+      });
+      const reconciliation = await reconciliationResponse.json() as { status?: string; message?: string };
+      if (!reconciliationResponse.ok || reconciliation.status !== "EXECUTED") {
+        throw new Error(reconciliation.message ?? "The payment is already on Testnet; backend reconciliation is still pending. Do not submit another payment.");
+      }
+      showSuccess({ hash: pendingApiTransactionHash, ledger: recoveredRecord.ledger_attr, amount, destination, source: wallet.address, apiReconciled: true });
+      pendingApiIntent = null;
+      pendingApiTransactionHash = null;
+      return;
     }
 
     const fee = await server.fetchBaseFee();
@@ -307,6 +354,7 @@ executeButton.addEventListener("click", async () => {
       payment.asset_type !== "native"
     ) throw new Error("Independent ledger verification did not match the requested payment intent.");
     setStep(3, "done", "Horizon transaction and payment operation match the intent");
+    if (apiToken && apiAuthorizationId) pendingApiTransactionHash = record.hash;
     let apiReconciled = false;
     let apiReconciliationError: string | undefined;
     if (apiToken && apiAuthorizationId) {
@@ -324,6 +372,10 @@ executeButton.addEventListener("click", async () => {
       }
     }
     showSuccess({ hash: record.hash, ledger: record.ledger_attr, amount, destination, source: wallet.address, apiReconciled, apiReconciliationError });
+    if (apiReconciled || !apiToken) {
+      pendingApiIntent = null;
+      pendingApiTransactionHash = null;
+    }
   } catch (error) {
     setStep(currentStep, "error", error instanceof Error ? error.message : "Execution stopped");
     showError(error instanceof Error ? error.message : "Payment flow failed. No success is claimed.");
