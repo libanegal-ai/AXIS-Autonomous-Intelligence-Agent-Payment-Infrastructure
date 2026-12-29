@@ -93,6 +93,7 @@ See the concise [AION X project summary](docs/AION-X-PROJECT-SUMMARY.md) for the
 - **Live Render demo:** https://aion-x-full-orbit-demo.onrender.com
 - **Render API health endpoint:** https://aion-x-api-knbr.onrender.com/v1/health
 - **Judge walkthrough:** [AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md](AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
+- **Final release status and acceptance gates:** [AION-X-FINAL-RELEASE-STATUS.md](AION-X-FINAL-RELEASE-STATUS.md)
 - **Consolidated Testnet evidence:** [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md)
 
 All **12 reported Stellar Testnet payments** have complete 64-character hashes and returned `successful: true` when independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z` (**3,143.0000000 XLM** total). The Full Orbit static demo's latest recovery build was deployed to Render at `2026-12-29T20:15:37Z`; see [docs/RENDER-HOSTING-DEPLOYMENT.md](docs/RENDER-HOSTING-DEPLOYMENT.md) for the current service record and verification boundaries. See [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) for the exact transaction evidence.
