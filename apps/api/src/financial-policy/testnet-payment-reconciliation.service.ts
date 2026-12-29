@@ -35,8 +35,11 @@ export class TestnetPaymentReconciliationService {
         txRecord?.source_account !== authorization.sourceAddress || txRecord?.memo_type !== "none" || records.length !== 1)
       throw new ConflictException("Horizon transaction evidence does not match this authorization.");
     const payment = records[0];
+    if (authorization.amount.decimalPlaces() > 7) {
+      throw new ConflictException("Authorized amount exceeds Stellar's 7-decimal precision.");
+    }
     if (payment?.type !== "payment" || payment?.from !== authorization.sourceAddress ||
-        payment?.to !== authorization.recipient || payment?.amount !== authorization.amount.toFixed() ||
+        payment?.to !== authorization.recipient || payment?.amount !== authorization.amount.toFixed(7) ||
         payment?.asset_type !== "native")
       throw new ConflictException("Confirmed payment differs from the authorized source, destination, asset or amount.");
 

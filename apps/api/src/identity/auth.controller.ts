@@ -61,8 +61,14 @@ export class AuthController {
     @Headers("authorization") authorization: string | undefined,
     @Body() body: { password?: unknown; code?: unknown },
   ) {
-    if (typeof body?.password !== "string" || typeof body?.code !== "string") {
-      throw new UnauthorizedException("Password and MFA code are required.");
+    if (
+      typeof body?.password !== "string" ||
+      body.password.length === 0 ||
+      body.password.length > 1024 ||
+      typeof body?.code !== "string" ||
+      !/^\d{6}$/u.test(body.code)
+    ) {
+      throw new UnauthorizedException("Password and a six-digit MFA code are required.");
     }
     return this.auth.disableMfa(this.extractBearer(authorization), body.password, body.code);
   }

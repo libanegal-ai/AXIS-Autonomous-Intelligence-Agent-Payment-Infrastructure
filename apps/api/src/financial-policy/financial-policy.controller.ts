@@ -8,6 +8,15 @@ import { TestnetPaymentReconciliationService } from "./testnet-payment-reconcili
 
 type PolicyRequest = { organizationContext: { organizationId: string; userId: string; role: MembershipRole } };
 
+const UUID_PARAM_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+
+function assertUuid(value: string): string {
+  if (!UUID_PARAM_PATTERN.test(value)) {
+    throw new ConflictException("Invalid authorization ID.");
+  }
+  return value;
+}
+
 @Controller("organizations/current")
 @UseGuards(OrganizationAccessGuard)
 export class FinancialPolicyController {
@@ -55,7 +64,7 @@ export class FinancialPolicyController {
   requestPayment(@Req() request: PolicyRequest, @Body() body: Record<string, unknown>) {
     return this.policies.requestAuthorization(request.organizationContext.organizationId, request.organizationContext.userId, {
       agentId: String(body.agentId ?? ""), idempotencyKey: String(body.idempotencyKey ?? ""),
-      amount: String(body.amount ?? ""), assetCode: String(body.assetCode ?? ""),
+      amount: String(body.amount ?? ""), assetCode: String(body.assetCode ?? "").trim().toUpperCase(),
       network: String(body.network ?? ""), recipient: String(body.recipient ?? ""),
       sourceAddress: String(body.sourceAddress ?? ""),
     });
@@ -64,13 +73,13 @@ export class FinancialPolicyController {
   @Get("payment-authorizations/:id")
   @MinimumOrganizationRole("OPERATOR")
   getAuthorization(@Req() request: PolicyRequest, @Param("id") id: string) {
-    return this.policies.getAuthorization(request.organizationContext.organizationId, id);
+    return this.policies.getAuthorization(request.organizationContext.organizationId, assertUuid(id));
   }
 
   @Post("payment-authorizations/:id/verify-testnet")
   @MinimumOrganizationRole("OPERATOR")
   verifyTestnetPayment(@Req() request: PolicyRequest, @Param("id") id: string, @Body() body: Record<string, unknown>) {
-    return this.reconciliation.verify(request.organizationContext.organizationId, request.organizationContext.userId, id,
+    return this.reconciliation.verify(request.organizationContext.organizationId, request.organizationContext.userId, assertUuid(id),
       typeof body.transactionHash === "string" ? body.transactionHash : "");
   }
 
@@ -78,7 +87,7 @@ export class FinancialPolicyController {
   @MinimumOrganizationRole("ADMIN")
   decide(@Req() request: PolicyRequest, @Param("id") id: string, @Body() body: Record<string, unknown>) {
     if (body.decision !== "APPROVE" && body.decision !== "REJECT") throw new ConflictException("decision must be APPROVE or REJECT.");
-    return this.policies.decide(request.organizationContext.organizationId, request.organizationContext.userId, id,
+    return this.policies.decide(request.organizationContext.organizationId, request.organizationContext.userId, assertUuid(id),
       body.decision as PaymentAuthorizationDecision, typeof body.reason === "string" ? body.reason : undefined);
   }
 }

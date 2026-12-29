@@ -28,7 +28,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
   };
   const operation: Record<string, unknown> = {
     type: "payment", from: SOURCE, to: DESTINATION,
-    amount: "10", asset_type: "native",
+    amount: "10.0000000", asset_type: "native",
   };
   const prisma: any = {
     paymentAuthorizationRequest: {
@@ -150,4 +150,18 @@ test("rejects a concurrent or previously consumed authorization without overwrit
   prisma.paymentAuthorizationRequest.updateMany = async () => ({ count: 0 });
   await assert.rejects(() => service.verify("org-1", "user-1", "authorization-1", HASH),
     /Authorization was reconciled or changed concurrently/);
+});
+
+test("matches fractional amounts formatted to Horizon 7-decimal precision", async () => {
+  const { service, operation } = fixture({ amount: new Prisma.Decimal("1.25") });
+  operation.amount = "1.2500000";
+  const result = await service.verify("org-1", "user-1", "authorization-1", HASH);
+  assert.equal(result?.id, "authorization-1");
+});
+
+test("rejects authorized amounts exceeding Stellar 7-decimal precision", async () => {
+  const { service, operation } = fixture({ amount: new Prisma.Decimal("1.12345678") });
+  operation.amount = "1.1234568";
+  await assert.rejects(() => service.verify("org-1", "user-1", "authorization-1", HASH),
+    /exceeds Stellar's 7-decimal precision/);
 });
