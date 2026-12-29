@@ -19,7 +19,7 @@ const request = {
   expiresAt: future,
 };
 
-function fixture(overrides: Record<string, unknown> = {}) {
+function fixture(overrides: Record<string, unknown> = {}, frozen = false) {
   let updated: unknown;
   let auditEvent: unknown;
   const tx: any = {
@@ -30,7 +30,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
         return { ...request, status: args.data.status, approvedByUserId: args.data.approvedByUserId };
       },
     },
-    organizationPaymentControl: { findUnique: async () => null },
+    organizationPaymentControl: { findUnique: async () => frozen ? { frozen: true } : null },
     agent: { findFirst: async () => ({ id: "agent-1" }) },
     agentSpendingPolicy: {
       findFirst: async () => ({
@@ -90,4 +90,14 @@ test("a distinct approver can authorize a valid pending Testnet payment", async 
   assert.equal(result.status, "AUTHORIZED");
   assert.equal((f.updated as any).data.approvedByUserId, "approver-2");
   assert.equal((f.auditEvent as any).action, "PAYMENT_APPROVAL_GRANTED");
+});
+
+test("emergency payment freeze blocks a distinct approver", async () => {
+  const f = fixture({}, true);
+  await assert.rejects(
+    () => f.service.decide("org-1", "approver-3", "authorization-1", PaymentAuthorizationDecision.APPROVE),
+    (error: unknown) => error instanceof ForbiddenException && /Emergency payment freeze is active/u.test(error.message),
+  );
+  assert.equal(f.updated, undefined);
+  assert.equal(f.auditEvent, undefined);
 });
