@@ -7,6 +7,63 @@
 
 ---
 
+## Product quickstart
+
+AI agent payments on Stellar Testnet, designed around policy checks and human approval.
+
+### Who it is for
+
+Finance and treasury operators at businesses experimenting with AI agents who need to let agents prepare payment requests without giving those agents independent authority to move funds. AION X is designed to address the gap between automated payment initiation and accountable human authorization.
+
+### Intended flow
+
+`Agent → Policy → Human Approval → Wallet Signing → Stellar → Horizon Verification → Reconciliation`
+
+This is the intended governed workflow. The complete end-to-end path must be demonstrated against the deployed application before it is described as fully verified.
+
+### Try it
+
+- **Live demo:** https://aion-x-demo.onrender.com (deployment and current commit must be confirmed before judging).
+- **Video:** Not yet published.
+- **Tested commit:** Not yet confirmed for the current public deployment. See the integration branch and its CI checks; do not treat a branch SHA as proof of the deployed commit.
+
+### Run locally
+
+The demo's documented local commands are:
+
+```bash
+cd apps/demo
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite. These commands are documented in the repository; a clean-machine reproduction has not yet been independently recorded, so they are not labelled as clean-machine tested.
+
+### Verification status
+
+| Part | Status | Evidence |
+|---|---|---|
+| Policy check | Not yet verified end-to-end | [Policy and governed-payment acceptance plan](docs/AION-X-WORKING-PRODUCT-28-POINT-ACCEPTANCE.md) |
+| Human approval | Not yet verified end-to-end | [Policy and governed-payment acceptance plan](docs/AION-X-WORKING-PRODUCT-28-POINT-ACCEPTANCE.md) |
+| Wallet signing | Not yet verified end-to-end | [Full Orbit judge runbook](AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md) |
+| Horizon verification | Not yet verified end-to-end | [Testnet evidence index](docs/evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md) |
+| Reconciliation | Not yet verified end-to-end | [Policy and governed-payment acceptance plan](docs/AION-X-WORKING-PRODUCT-28-POINT-ACCEPTANCE.md) |
+
+### Testnet evidence
+
+See [docs/evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md](docs/evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md).
+
+These transfers are evidence of Testnet transactions only. They do not establish that the AION X application or an AI agent initiated those transfers, or that the complete governed workflow works end-to-end.
+
+### Limitations
+
+- Stellar Testnet only; native XLM demonstration.
+- No independent security review has been completed.
+- A successful Testnet transfer is not proof of production readiness, autonomous agent execution, or full application workflow verification.
+- The agent credential is intended to create payment intents only; human approval and wallet-owner signing remain separate authorization boundaries.
+
+---
+
 ## Full Orbit judge quick links
 
 - **Public source repository:** this GitHub repository.
