@@ -48,11 +48,12 @@ cd apps/api && npm ci && DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_
 
 See [AGENTS.md](AGENTS.md) for the judge/automation quick reference and [docs/DORAHACKS-SUBMISSION-COPY.md](docs/DORAHACKS-SUBMISSION-COPY.md) for the aligned Full Orbit summary.
 
-### Render deployment status (updated `2026-12-29T19:51Z`)
+### Render deployment status (updated `2026-12-29T19:57Z`)
 
-- **Full Orbit demo (`apps/demo`):** https://aion-x-full-orbit-demo.onrender.com — Render reports the deployment as `live` from branch `submission/full-orbit-final-ready`.
-- **API health:** https://aion-x-api-knbr.onrender.com/v1/health — the current API service remains deployed from `main`; the governed-payment integration branch has not yet been promoted to it.
-- **Verification boundary:** Render's `live` deployment state is not a browser-level smoke test or proof of the complete agent-to-Horizon workflow. A clean judge-session walkthrough remains open.
+- **Full Orbit demo (`apps/demo`):** https://aion-x-full-orbit-demo.onrender.com — Render reports `live` from branch `submission/full-orbit-final-ready`.
+- **API health:** https://aion-x-api-knbr.onrender.com/v1/health — Render reports the API deployment `live` from `main`, commit `12565bfb6c859cbd3ba669c1956e1ae955d2d3a6`.
+- **PostgreSQL:** 7/7 Prisma migrations applied successfully; 17 application tables; 0 incomplete migrations.
+- **Verification boundary:** API startup and route registration are confirmed in Render logs. Browser-level judge walkthrough and a witnessed end-to-end agent-to-Horizon payment remain open.
 
 ### '26 Mixtape alignment
 
@@ -67,7 +68,7 @@ See [AGENTS.md](AGENTS.md) for the judge/automation quick reference and [docs/DO
 | Identity, MFA, RBAC, rate limiting & atomic audit chain | Implemented & unit-tested | `apps/api/src/identity/` (`test:identity` PASS) |
 | Policy engine, approval separation & 7-decimal Horizon reconciliation | Implemented & unit-tested | `apps/api/src/financial-policy/` (`test:policy` PASS) |
 | Wallet, Stellar SDK, XDR verifier & custody boundary | Implemented & unit-tested | `apps/api/src/wallet/`, `src/stellar/`, `src/signing/` |
-| Demo UI (`@stellar/varial-sdk` `7.0.0`) | Builds cleanly & HTTP 200 live | `apps/demo/` (`npm run build` PASS) |
+| Demo UI (`@stellar/varial-sdk` `7.0.0`) | Build PASS; Render deployment reported live; browser smoke test pending | `apps/demo/` (`npm run build` PASS) |
 | Stellar Testnet payment hashes | **12 / 12 Horizon-verified (`3,143 XLM`)** | [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) |
 | Dependency audit | `apps/api`: **`0 vulnerabilities`** · `apps/demo`: **`0 high`** | `npm audit` (2 moderate in `semver` via `@stellar/varial-sdk`) |
 | Single witnessed agent-to-Horizon live run, wallet device matrix, 5 user interviews/pilot & signed security review | **Open release gates** | Not yet claimed |
