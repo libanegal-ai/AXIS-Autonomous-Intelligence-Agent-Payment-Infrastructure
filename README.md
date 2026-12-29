@@ -64,6 +64,10 @@ These transfers are evidence of Testnet transactions only. They do not establish
 
 ---
 
+## Project summary for judges
+
+See the concise [AION X project summary](docs/AION-X-PROJECT-SUMMARY.md) for the problem, target users, governed payment workflow, current evidence, unfinished release gates, demo status and security scope.
+
 ## Full Orbit judge quick links
 
 - **Public source repository:** this GitHub repository.
