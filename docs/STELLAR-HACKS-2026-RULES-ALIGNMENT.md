@@ -11,11 +11,11 @@
 | DoraHacks registration and submission before deadline | Project owner reports the AION X entry has already been submitted. | Preserve the submitted entry; verify its final status and timestamp on DoraHacks. |
 | Public source repository | Repository is public. | [AION X GitHub repository](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure). |
 | Runs on Stellar Testnet or Mainnet | Successful human-controlled Stellar Testnet payment demonstrations are documented. | Public transaction hashes and independent Stellar network links in README. |
-| Contract IDs or transaction hashes | Six exact transaction hashes are currently published in the repository evidence index. Several entries are labelled owner-reported because this documentation update did not perform a fresh live Horizon check. Project owner reports seven successful transfers in total. | Do not describe all six as freshly network-verified; preserve the owner-reported labels until each hash is independently checked. |
-| Clear run instructions or live link | Local API quickstart is included in this branch at `docs/API-LOCAL-QUICKSTART.md`; it documents local development only and does not claim an active public demo. | Ensure the quickstart is visible from the judged default branch or provide a valid public live demo link; do not claim a live service if unavailable. |
+| Contract IDs or transaction hashes | **12 complete 64-character hashes** are published in `AION-X-TESTNET-EVIDENCE.md` and returned `successful: true` when independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z` (**3,143.0000000 XLM** total). | Links verified against `horizon-testnet.stellar.org`. Transfers prove Testnet settlement, not end-to-end autonomous agent initiation. |
+| Clear run instructions or live link | Local API quickstart is at `docs/API-LOCAL-QUICKSTART.md`. Live HTTP 200 verified at `2026-12-29T18:22Z` for `aion-x-api-knbr.onrender.com/v1/health`, `aion-x-demo.onrender.com`, and `aion-x-full-orbit.onrender.com`. | Ensure the judged default branch contains the intended integrated code (currently in Draft PR #71). |
 | Work created during the submission period | The project owner states the project work was developed during the hackathon window. | Retain dated commits, PRs and transaction evidence; Organizer/judges make the final determination. |
 | Original work / lawful third-party materials | No blanket license or originality conclusion is asserted here. | Review dependency, asset and dataset licenses; retain attribution and license notices. |
-| No secrets or private keys in public repository | Security principle is documented; this file does not constitute a complete secret scan. | Run repository secret scanning and inspect history before deadline. Rotate any exposed credential immediately. |
+| No secrets or private keys in public repository | Regex scan of the working tree and full Git history (`2026-12-29`) found no Stellar secret seeds (`S...`), private keys, GitHub/AWS/Slack tokens, or real database credentials (only placeholder values in `.env.example` and quickstart docs). | Keep GitHub secret scanning enabled and rotate any credential if ever exposed. |
 
 ## 2. Judging rubric alignment
 
@@ -47,16 +47,16 @@ The rubric below is the official 100-point structure. The notes describe what ju
 ## 3. Evidence publication checklist
 
 - [ ] Confirm the DoraHacks submission page links to the correct public repository and current demo / documentation.
-- [ ] Confirm the judged default branch contains the final material intended for evaluation.
-- [ ] Publish a transaction evidence index containing each exact hash, network, asset, amount, status, ledger and timestamp.
-- [ ] Verify every listed hash independently against Stellar Horizon or another authoritative Stellar explorer.
-- [ ] If seven transfers are cited, publish and verify all seven hashes; otherwise state exactly how many are publicly evidenced.
-- [ ] Ensure the quickstart works from a clean environment using a disposable local/test database only.
-- [ ] Run the documented build, typecheck and test commands and publish truthful results.
-- [ ] Scan the repository and commit history for secrets, private keys and credentials.
-- [ ] Check third-party dependency and asset licenses and required attributions.
-- [ ] Ensure all roadmap items are labelled proposed / planned / under validation unless code and tests prove completion.
-- [ ] Ensure the submission description, README, demo and technical documents make consistent claims.
+- [ ] Confirm the judged default branch contains the final material intended for evaluation (merge reviewed PR #71 or explicitly direct judges to the integration branch).
+- [x] Publish a transaction evidence index containing each exact hash, network, asset, amount, status, ledger and timestamp (`AION-X-TESTNET-EVIDENCE.md`).
+- [x] Verify every listed hash independently against Stellar Horizon Testnet (`12 / 12` checked at `2026-12-29T18:23:00Z`).
+- [x] Recover previously partial hashes `#9` and `#10` and align counts across README, runbook and evidence index.
+- [ ] Ensure the quickstart works from a clean environment using a disposable local/test database (verified `prisma validate`, `prisma generate`, `typecheck`, `build` and `9/9` identity unit tests locally on `main`; full DB-backed clean-clone run by a second person remains open).
+- [x] Run the documented build, typecheck and identity unit test commands on `main` (`prisma validate` PASS, `typecheck` PASS, `build` PASS, `test:identity` 9/9 PASS; `apps/api` dependency audit flagged 4 high advisories in `prisma` CLI transitive chain).
+- [x] Scan the repository and commit history for secrets, private keys and credentials (clean at `2026-12-29`).
+- [ ] Check third-party dependency and asset licenses and required attributions (and resolve or document the 4 high advisories reported by `npm audit` in `apps/api`).
+- [x] Ensure roadmap items are labelled proposed / planned / under validation unless code and tests prove completion.
+- [x] Ensure README, runbook and evidence index make consistent claims about the 12 Testnet transactions and current `main` vs PR #71 scope.
 
 ## 4. Eligibility and prize verification — owner-only checks
 

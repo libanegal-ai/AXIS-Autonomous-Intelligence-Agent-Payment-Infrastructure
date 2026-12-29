@@ -5,10 +5,11 @@ import { OrganizationAccessGuard } from "./organization-access.guard";
 import { OrganizationController } from "./organization.controller";
 import { AuditService } from "./audit.service";
 import { AuditController } from "./audit.controller";
+import { AuthRateLimiter } from "./auth-rate-limiter";
 
 @Module({
   controllers: [AuthController, OrganizationController, AuditController],
-  providers: [AuthService, OrganizationAccessGuard, AuditService],
+  providers: [AuthService, OrganizationAccessGuard, AuditService, AuthRateLimiter],
   exports: [AuthService],
 })
 export class AuthModule {}

@@ -8,10 +8,18 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { AuthService } from "./auth.service";
+import { AuthRateLimiter } from "./auth-rate-limiter";
+
+const LOGIN_LIMIT_PER_WINDOW = 10;
+const MFA_LIMIT_PER_WINDOW = 5;
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 
 @Controller("auth")
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly rateLimiter: AuthRateLimiter,
+  ) {}
 
   @Post("login")
   login(
@@ -19,6 +27,7 @@ export class AuthController {
     @Headers("user-agent") userAgent?: string,
     @Ip() ipAddress?: string,
   ) {
+    this.rateLimiter.consume(`login:${ipAddress ?? "unknown"}`, LOGIN_LIMIT_PER_WINDOW, RATE_LIMIT_WINDOW_MS);
     if (
       typeof body?.email !== "string" ||
       typeof body?.password !== "string" ||
@@ -49,7 +58,9 @@ export class AuthController {
   async confirmMfa(
     @Headers("authorization") authorization: string | undefined,
     @Body() body: { code?: unknown },
+    @Ip() ipAddress?: string,
   ) {
+    this.rateLimiter.consume(`mfa-confirm:${ipAddress ?? "unknown"}`, MFA_LIMIT_PER_WINDOW, RATE_LIMIT_WINDOW_MS);
     if (typeof body?.code !== "string" || !/^\d{6}$/u.test(body.code)) {
       throw new UnauthorizedException("A six-digit MFA code is required.");
     }
@@ -60,9 +71,17 @@ export class AuthController {
   async disableMfa(
     @Headers("authorization") authorization: string | undefined,
     @Body() body: { password?: unknown; code?: unknown },
+    @Ip() ipAddress?: string,
   ) {
-    if (typeof body?.password !== "string" || typeof body?.code !== "string") {
-      throw new UnauthorizedException("Password and MFA code are required.");
+    this.rateLimiter.consume(`mfa-disable:${ipAddress ?? "unknown"}`, MFA_LIMIT_PER_WINDOW, RATE_LIMIT_WINDOW_MS);
+    if (
+      typeof body?.password !== "string" ||
+      body.password.length === 0 ||
+      body.password.length > 1024 ||
+      typeof body?.code !== "string" ||
+      !/^\d{6}$/u.test(body.code)
+    ) {
+      throw new UnauthorizedException("Password and a six-digit MFA code are required.");
     }
     return this.auth.disableMfa(this.extractBearer(authorization), body.password, body.code);
   }

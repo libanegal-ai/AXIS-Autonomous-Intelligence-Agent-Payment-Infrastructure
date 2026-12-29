@@ -3,19 +3,20 @@
 **Project:** AION X — Governed AI Agent Payments & Financial Infrastructure  
 **Organisation:** Axis Ledger Lab Ltd  
 **Network demonstrated:** Stellar Testnet  
-**Hosting direction:** Render  
+**Hosting:** Render  
 **Last updated:** 29 December 2026
 
 ## 1. Public project links
 
 - **GitHub repository:** https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure
-- **Live demo:** https://aion-x-demo.onrender.com
-- **API service:** https://aion-x-api-knbr.onrender.com
-- **API health endpoint:** https://aion-x-api-knbr.onrender.com/v1/health
+- **Full Orbit Render demo:** https://aion-x-full-orbit-demo.onrender.com
+- **Render API health endpoint:** https://aion-x-api-knbr.onrender.com/v1/health
 - **Stellar Testnet evidence:** [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md)
 - **DoraHacks submission:** https://dorahacks.io/build/56947
 
-The Render services are hosted development/demo resources. A live hosting status is not, by itself, proof that every application workflow or release gate passes.
+The Full Orbit static demo was created in the currently connected Render workspace as service `srv-dcq0u4ijnfac73drpkeg`, from branch `submission/full-orbit-final-ready` and root `apps/demo`. Render reported its deployment as `live` at `2026-12-29T19:51:00Z` for commit `8c7a36d068993850f4040b1eaba9606023528887`. A separate public HTTP fetch was unavailable through the verification channel, and this deploy state is not proof of an end-to-end governed payment. The API service is deployed from `main`; it is not yet running the integration-branch governed-payment API. The API process has been observed starting successfully, but its connected Render PostgreSQL database is currently empty (no application tables). Therefore authenticated persistence, policy/approval persistence and audit endpoints are not yet judge-ready on the live API.
+
+Render deployment status alone does not prove the end-to-end application workflow or release gates pass.
 
 ## 2. What AION X is
 
@@ -43,9 +44,9 @@ If a step is unavailable or fails, report the observed result. Do not substitute
 
 ## 4. Transaction evidence
 
-The project owner reports **twelve successful Stellar Testnet payments**. The current evidence document records **ten complete transaction hashes** and **two partial hashes**. Amounts and metadata are marked “Not recorded” wherever they were not supplied. These are owner-reported records; complete hashes still require independent Horizon checks.
+All **twelve Stellar Testnet payments** have complete 64-character transaction hashes and returned `successful: true` when independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z` (**3,143.0000000 XLM** total, all native XLM `payment` operations from `GAVZAL2GD6XSSQ6LCYNACHQDTFSZPAMHOVY6VN7XN4TXE2MD6SJAUQFL`).
 
-Use [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) to inspect all twelve records and open the available transaction-specific explorer links. Do not claim twelve independently verified transactions: rows 9 and 10 lack complete hashes, and the remaining explorer records must be checked individually.
+Use [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) to inspect all twelve records and open each transaction-specific Horizon link. Rows 9 and 10 were recovered directly from the source account's Horizon transaction history; see [docs/evidence/INCOMPLETE-TRANSACTION-09-10.md](docs/evidence/INCOMPLETE-TRANSACTION-09-10.md).
 
 A successful Testnet transfer proves a network transaction, not that the AION X agent-policy-approval workflow initiated it.
 
@@ -55,9 +56,9 @@ The API quickstart is documented at [docs/API-LOCAL-QUICKSTART.md](docs/API-LOCA
 
 High-level steps:
 
-1. Install Node.js 20 or newer, npm and PostgreSQL.
+1. Install Node.js 22 or newer, npm and PostgreSQL.
 2. Change directory to `apps/api`.
-3. Install dependencies with `npm install`.
+3. Install the exact locked dependencies with `npm ci`.
 4. Copy `.env.example` to `.env` and configure a disposable local PostgreSQL database.
 5. Generate a local MFA encryption key; never commit secrets.
 6. Generate Prisma client and prepare only a disposable local database.
@@ -87,11 +88,12 @@ This lifecycle is the product's security model. Do not claim every stage is impl
 
 ## 7. Known limitations and release gates
 
-- All twelve payments are owner-reported; ten complete hashes and two partial hashes are currently recorded.
-- Rows 9 and 10 need their complete 64-character hashes recovered; all available explorer records need independent checking.
-- The live demo must be tested in a clean judge session and on supported desktop/mobile wallets.
-- PostgreSQL integration tests must cover persistence, challenge consumption, audit rollback and rate limiting.
-- Desktop and mobile wallet compatibility, including WalletConnect return-to-app, must be documented with reproducible results.
+- The live Render PostgreSQL resource has **zero application tables** in the prior inspection; the API service remains deployed from `main` until reviewed migrations and deployment are approved.
+- A foundational baseline migration precedes AuthSession, MFA, audit-chain and policy/payment migrations. The payment-authorization source-address migration now has a unique timestamp (`20261226061000`) to avoid duplicate migration prefixes. The audit-chain migration intentionally refuses to run when legacy `AuditEvent` rows exist; preserve this safeguard.
+- All twelve Testnet payments are Horizon-verified as native XLM transfers (`3,143.0000000 XLM` total); they do **not** yet prove an end-to-end agent-originated governed workflow.
+- Render reports the new Full Orbit static demo deploy as `live` at `2026-12-29T19:51:00Z`; public HTTP fetch and clean judge walkthrough remain to be witnessed.
+- All 6 high-severity advisories in `apps/api` and both high-severity advisories in `apps/demo` are resolved via compatible npm overrides and committed lockfiles (`apps/api`: `0 vulnerabilities`; `apps/demo`: `0 high`, 2 moderate in `semver` via `@stellar/varial-sdk`).
+- The live demo must be tested in a clean judge session and on supported desktop/mobile wallets (including WalletConnect return-to-app).
 - An independent security review remains a release gate.
 - Customer validation/pilot evidence is not claimed.
 - No Mainnet production capability, security certification or regulatory approval is claimed.

@@ -1,71 +1,93 @@
 # AION X — Render Hosting & Deployment Record
 
-**Date:** 28 December 2026  
-**Status:** Existing Render resources inspected; hosting provider selected as Render. This record does not claim that all production release gates are complete.
+**Date:** 29 December 2026  
+**Status:** Current connected Render workspace inspected. API service is live from `main`; PostgreSQL is available but empty; a new Full Orbit static demo service was created from the submission candidate branch and Render reports its deploy as live. This record does not claim production readiness.
 
 ## Hosting decision
 
-Render is the selected hosting platform for AION X. Vercel is not part of the intended hosting architecture. Existing Render services were discovered in the connected Render account workspace and are linked to this GitHub repository.
+Render is the selected hosting platform for AION X. Vercel is not part of the intended hosting architecture. Do not create or use Vercel deployments for this project.
 
-## Existing Render services
+## Current connected Render workspace
 
-| Service | Type | Branch | Root directory | Current observed deploy | Public URL |
-|---|---|---|---|---|---|
-| `aion-x-api` | Web service | `main` | `apps/api` | Live; latest inspected deploy built from commit `eb3910a23ea1d0f1459553ffae3073e71bc25ae8` | https://aion-x-api-knbr.onrender.com |
-| `aion-x-demo` | Static site | `feat/aion-x-walletconnect-mobile` | `apps/demo` | Live; latest inspected deploy built from commit `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` | https://aion-x-demo.onrender.com |
-| `aion-x-demo-staging` | Static site | `integration/aion-x-walletconnect-mobile` | `apps/demo` | Existing staging service; auto-deploy disabled | https://aion-x-demo-staging.onrender.com |
-| `aion-x-demo-free` | Static site | `feat/aion-x-module-dashboard-shell` | `apps/demo` | Live; auto-deploy disabled | https://aion-x-demo-free.onrender.com |
+The current connected workspace is `Cali's workspace` (`tea-dcptj93rjlhs738n8bb0`). Its service inventory was checked with previews included and returned one web service:
 
-The workspace also contains other unrelated services; this document does not modify or claim ownership of their deployment configuration.
+| Resource | Type | ID | Branch / root | Current status |
+|---|---|---|---|---|
+| `aion-x-api` | Web service | `srv-dcptlj59fdbs73csum1g` | `main` / `apps/api` | Live; NestJS application startup observed |
+| `aion-x-postgres` | PostgreSQL 18 | `dpg-dcptmevb9u1s738l2ig0-a` | Database `aion_x_postgres` | Available; empty schema (0 application tables) |
+| `aion-x-full-orbit-demo` | Static site | `srv-dcq0u4ijnfac73drpkeg` | `submission/full-orbit-final-ready` / `apps/demo` | Render deploy `live` at `2026-12-29T19:51:00Z` (commit `8c7a36d`) |
 
-## Deployment configuration observed
+Earlier records contain other Render demo service IDs and URLs. Those records may refer to a different workspace or previous account state; do not treat them as currently available until they appear in the connected workspace and are inspected again.
 
-### API
+## API deployment configuration observed
 
-- Runtime: Node.js
+- Public URL: https://aion-x-api-knbr.onrender.com
+- Dashboard: https://dashboard.render.com/web/srv-dcptlj59fdbs73csum1g
+- Runtime: Node.js / NestJS
 - Region: Frankfurt
 - Plan: Free
+- Repository: `libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure`
+- Branch: `main`
+- Root directory: `apps/api`
 - Build command: `npm install --include=dev && npx prisma generate && npm run build`
 - Start command: `npm start`
-- HTTP health-check path: `/v1/health`
-- Auto-deploy: enabled from `main`
+- Health-check path: `/v1/health`
+- Latest inspected logs show `Nest application successfully started` and registered authentication, organization and audit routes.
 
-### Demo
+The API service remains on `main`. It is not yet running the governed-payment integration implementation in Draft PR #71.
 
-- Static build root: `apps/demo`
-- Build command currently configured on the primary demo: `npm install && npm run build`
-- Publish directory: `dist`
-- Auto-deploy: enabled from the feature branch shown above
+## PostgreSQL resource observed
 
-**Branch caution:** The live demo is linked to a feature branch, not `main`. Do not silently repoint it to `main` or a different branch until the wallet/mobile integration and release gates have been reviewed. The staging and free demo services are separate resources and are not interchangeable with the primary demo.
+- Dashboard: https://dashboard.render.com/d/dpg-dcptmevb9u1s738l2ig0-a
+- Resource ID: `dpg-dcptmevb9u1s738l2ig0-a`
+- Database: `aion_x_postgres`
+- Engine: PostgreSQL 18.7
+- Region: Frankfurt
+- Plan: Free
+- Status: Available
+- SQL inspection connection: successful
+- Application tables: **0**
+- No application migration has been applied to this live database.
 
-## Operational verification boundaries
+The allowlist contains the existing user source and the three required Render inspection egress IPs. Credentials and connection strings are intentionally not recorded here.
 
-- Render reported the API's most recent inspected deploy as `live`.
-- Render reported the primary demo's most recent inspected deploy as `live`.
-- The public endpoints could not be independently fetched through the available web verification channel during this update. A Render `live` status is not, by itself, an end-to-end application acceptance test.
-- Historical API error logs include errors from earlier failed deployments on 26 December 2026. Those entries predate the latest inspected live deploy and must not be presented as current failures without a fresh time-bounded check.
-- The API's current environment-variable names and secret values were not exported or changed in this documentation task.
-- No database was created, migrated, reset, or modified.
-- No production code, wallet authorization behavior, signing boundary, or DoraHacks submission was changed.
+## CI migration evidence
 
-## Required release gates before production promotion
+GitHub Actions run #648 passed on a clean disposable PostgreSQL 18 database:
 
-1. Run PostgreSQL-backed endpoint integration tests that verify persistence, challenge consumption, audit rollback and rate limiting.
-2. Complete live desktop and mobile wallet compatibility tests, including WalletConnect mobile return-to-app.
-3. Complete an independent security review.
-4. Verify the public API health endpoint and demo behavior against the intended release commit.
-5. Confirm the production branch and deployment source before changing auto-deploy settings.
+- `prisma migrate deploy` — passed
+- `prisma migrate status` — up to date
+- Prisma shadow-database drift comparison against `schema.prisma` — passed
+- Governed-payment PostgreSQL integration test — passed
+- Database audit append-only trigger test — passed
 
-Until these gates pass, the Render services should be described as existing hosted development/demo services, not as proof of production readiness.
+This validates the checked-in migration chain on a disposable CI database. It does not mean the live Render database has been migrated. The live migration remains subject to independent review, backup/restore rehearsal where supported, and explicit release approval.
 
-## Render operations
+## Demo and public endpoint verification
 
-- Workspace: Liban's workspace (Render account workspace returned by the connected account)
-- Dashboard: https://dashboard.render.com
-- API service: https://dashboard.render.com/web/srv-dcnkp6nlk1mc73cf03rg
-- Primary demo: https://dashboard.render.com/static/srv-dcnlucivcj2c73e4o4m0
-- Staging demo: https://dashboard.render.com/static/srv-dcokr36i0phs73bffnng
-- Free demo: https://dashboard.render.com/static/srv-dcoog9vlk1mc73finq80
+- The new Full Orbit demo URL is https://aion-x-full-orbit-demo.onrender.com; service `srv-dcq0u4ijnfac73drpkeg` was created from PR #72's submission branch and its first deploy is reported `live`.
+- The earlier demo URL https://aion-x-demo.onrender.com is not confirmed against the current workspace.
+- Direct public fetch attempts for the new demo and API health endpoint were unavailable through the current verification channel. Render's `live` deploy status does not replace a browser-level smoke test.
+- A Render `live` state or successful process startup is not an end-to-end acceptance test.
 
-Do not publish deploy-hook URLs, API keys, environment-variable values, database credentials, or signing secrets.
+Do not claim the demo is live or fully working until its current service and a clean judge walkthrough are verified.
+
+## Remaining release gates
+
+1. Independent review of the baseline, tenant-scoped foreign keys and audit-chain migration.
+2. Backup/restore rehearsal where supported, then explicit approval before applying migrations to the live Render database.
+3. Apply the reviewed migration sequence to Render and verify tables, constraints, indexes and `_prisma_migrations`.
+4. Deploy the approved governed-payment API commit and verify its health and authenticated persistence.
+5. Verify the Full Orbit static demo service in the current workspace or recreate it from the reviewed branch and `apps/demo` configuration.
+6. Complete live desktop/mobile wallet compatibility, wallet-owner signing, Stellar Testnet broadcast/reconciliation and clean judge walkthrough.
+7. Complete independent security review before any production promotion.
+
+Until these gates pass, describe AION X as a hosted Testnet development/demo project with CI-validated migrations, not a production-ready financial service.
+
+## Operational safety
+
+- Never publish deploy-hook URLs, API keys, environment-variable values, database credentials, wallet seeds, recovery codes or signing secrets.
+- Never use `prisma db push --accept-data-loss` against the Render database.
+- Never change the database allowlist to `0.0.0.0/0`.
+- Never deploy an unreviewed integration branch to the live API.
+- Preserve the audit-chain migration guard. If legacy AuditEvent rows are found, stop and design a separately reviewed deterministic backfill.
