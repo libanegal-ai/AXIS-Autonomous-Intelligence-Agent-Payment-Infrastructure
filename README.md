@@ -7,6 +7,16 @@
 
 ---
 
+## Full Orbit judge quick links
+
+- **Public source repository:** this GitHub repository.
+- **Live Render demo:** https://aion-x-demo.onrender.com
+- **Render API health endpoint:** https://aion-x-api.onrender.com/v1/health
+- **Judge walkthrough:** [AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md](AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
+- **Consolidated Testnet evidence:** [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md)
+
+The project owner reports ten successful Stellar Testnet payments. The evidence pack distinguishes complete hashes from incomplete or owner-reported records; do not claim that all ten have been independently verified until every full hash is checked on Stellar Horizon.
+
 ## Overview
 
 AION X is a proposed financial infrastructure platform centred on an **Agent Wallet with Real Limits**. It connects AI agents, human authorization, digital wallets and verifiable blockchain payment workflows. Agents may prepare and coordinate payment requests, while explicit policies and wallet-owner authorization govern whether funds can move.
@@ -207,6 +217,8 @@ Render is the selected hosting platform. Existing API and demo services are host
 - [Stellar Hacks 2026 Official Rules Alignment Checklist](docs/STELLAR-HACKS-2026-RULES-ALIGNMENT.md)
 - [API Local Quickstart](docs/API-LOCAL-QUICKSTART.md)
 - [Technical Engineering Blueprint v2.0](docs/AION-X-TECHNICAL-ENGINEERING-BLUEPRINT.md)
+- [Full Orbit consolidated Stellar Testnet evidence](AION-X-TESTNET-EVIDENCE.md)
+- [Full Orbit judge runbook](AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
 - [Stellar Testnet transaction evidence index](docs/evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md)
 - [Stellar Testnet 1 XLM transaction evidence](docs/evidence/STELLAR-TESTNET-TRANSACTION-95770F22.md)
 
