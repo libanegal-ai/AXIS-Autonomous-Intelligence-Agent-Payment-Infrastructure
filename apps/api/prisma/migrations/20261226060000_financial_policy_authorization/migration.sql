@@ -77,7 +77,7 @@ CREATE INDEX "AgentSpendingPolicy_organizationId_agentId_enabled_idx"
   ON "AgentSpendingPolicy"("organizationId", "agentId", "enabled");
 CREATE UNIQUE INDEX "PaymentAuthorizationRequest_organizationId_idempotencyKey_key"
   ON "PaymentAuthorizationRequest"("organizationId", "idempotencyKey");
-CREATE INDEX "PaymentAuthorizationRequest_organizationId_agentId_status_createdAt_idx"
+CREATE INDEX "PaymentAuthorizationRequest_organizationId_agentId_status_c_idx"
   ON "PaymentAuthorizationRequest"("organizationId", "agentId", "status", "createdAt");
 CREATE INDEX "PaymentAuthorizationRequest_organizationId_status_expiresAt_idx"
   ON "PaymentAuthorizationRequest"("organizationId", "status", "expiresAt");
