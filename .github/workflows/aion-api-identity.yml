@@ -57,6 +57,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aionx_test?schema=public
+      SHADOW_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aionx_shadow?schema=public
     defaults:
       run:
         working-directory: apps/api
@@ -75,6 +76,10 @@ jobs:
         run: npx prisma validate
       - name: Apply checked-in migration history to disposable PostgreSQL 18
         run: npx prisma migrate deploy
+      - name: Create disposable Prisma shadow database
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -d postgres -c "CREATE DATABASE aionx_shadow"
+      - name: Verify migration history matches Prisma schema
+        run: npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url "$SHADOW_DATABASE_URL" --exit-code
       - name: Verify migration history is up to date
         run: npx prisma migrate status
       - name: Type-check API
