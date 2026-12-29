@@ -85,8 +85,46 @@ let wallet: WalletState = null;
 let apiToken: string | null = null;
 let apiOrganizations: ApiOrganization[] = [];
 type PendingApiIntent = { id: string; organizationId: string; agentId: string; amount: string; recipient: string; sourceAddress: string };
+const PENDING_PAYMENT_STORAGE_KEY = "aion-x-pending-payment-v1";
 let pendingApiIntent: PendingApiIntent | null = null;
 let pendingApiTransactionHash: string | null = null;
+try {
+  const saved = sessionStorage.getItem(PENDING_PAYMENT_STORAGE_KEY);
+  if (saved) {
+    const parsed = JSON.parse(saved) as { intent?: PendingApiIntent; transactionHash?: string | null };
+    const intent = parsed.intent;
+    if (
+      intent && typeof intent.id === "string" &&
+      typeof intent.organizationId === "string" &&
+      typeof intent.agentId === "string" &&
+      typeof intent.amount === "string" &&
+      typeof intent.recipient === "string" &&
+      typeof intent.sourceAddress === "string" &&
+      (parsed.transactionHash == null || /^[0-9a-f]{64}$/iu.test(parsed.transactionHash))
+    ) {
+      pendingApiIntent = intent;
+      pendingApiTransactionHash = parsed.transactionHash ?? null;
+    } else {
+      sessionStorage.removeItem(PENDING_PAYMENT_STORAGE_KEY);
+    }
+  }
+} catch {
+  // Storage may be unavailable in private browsing; in-memory safeguards remain active.
+}
+function persistPendingPayment() {
+  try {
+    if (pendingApiIntent) {
+      sessionStorage.setItem(PENDING_PAYMENT_STORAGE_KEY, JSON.stringify({
+        intent: pendingApiIntent,
+        transactionHash: pendingApiTransactionHash,
+      }));
+    } else {
+      sessionStorage.removeItem(PENDING_PAYMENT_STORAGE_KEY);
+    }
+  } catch {
+    // Never block a payment flow because browser session storage is unavailable.
+  }
+}
 let busy = false;
 
 const el = <T extends HTMLElement>(id: string) => {
@@ -269,8 +307,9 @@ executeButton.addEventListener("click", async () => {
         if (!policyResponse.ok) throw new Error(authorization.message ?? "AION X policy engine rejected the request.");
         apiAuthorizationId = authorization.id;
         pendingApiIntent = { id: authorization.id, organizationId, agentId, amount, recipient: destination, sourceAddress: wallet.address };
+        persistPendingPayment();
       }
-      if (authorization.status !== "AUTHORIZED") {
+      if (authorization.status !== "AUTHORIZED" && !(authorization.status === "EXECUTED" && pendingApiTransactionHash)) {
         throw new Error("AION X authorization " + authorization.id + " is " + authorization.status + ". Obtain approval from a different authorized human, then click Run policy checks again. The same payment intent will be reused.");
       }
       setStep(1, "done", "AION X API authorized the existing payment intent and its source, recipient, amount and Testnet policy");
@@ -295,6 +334,7 @@ executeButton.addEventListener("click", async () => {
       showSuccess({ hash: pendingApiTransactionHash, ledger: recoveredRecord.ledger_attr, amount, destination, source: wallet.address, apiReconciled: true });
       pendingApiIntent = null;
       pendingApiTransactionHash = null;
+      persistPendingPayment();
       return;
     }
 
@@ -354,7 +394,10 @@ executeButton.addEventListener("click", async () => {
       payment.asset_type !== "native"
     ) throw new Error("Independent ledger verification did not match the requested payment intent.");
     setStep(3, "done", "Horizon transaction and payment operation match the intent");
-    if (apiToken && apiAuthorizationId) pendingApiTransactionHash = record.hash;
+    if (apiToken && apiAuthorizationId) {
+      pendingApiTransactionHash = record.hash;
+      persistPendingPayment();
+    }
     let apiReconciled = false;
     let apiReconciliationError: string | undefined;
     if (apiToken && apiAuthorizationId) {
@@ -375,6 +418,7 @@ executeButton.addEventListener("click", async () => {
     if (apiReconciled || !apiToken) {
       pendingApiIntent = null;
       pendingApiTransactionHash = null;
+      persistPendingPayment();
     }
   } catch (error) {
     setStep(currentStep, "error", error instanceof Error ? error.message : "Execution stopped");
