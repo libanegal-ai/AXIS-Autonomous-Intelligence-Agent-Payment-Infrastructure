@@ -122,7 +122,7 @@ Create `apps/demo/.env.local`:
 VITE_WALLETCONNECT_PROJECT_ID=your_public_walletconnect_project_id
 ```
 
-Restrict allowed origins to the exact demo domain in the WalletConnect project settings. The project ID is public, not a wallet secret. A successful build does not prove live mobile compatibility or return-to-app behaviour.
+Restrict allowed origins to the exact demo domain in the WalletConnect project settings. The project ID is public, not a wallet secret. The project owner reports 10 successful iPhone wallet connections. This is owner-reported testing; a successful build or connection alone does not independently prove return-to-app behaviour or full device compatibility.
 
 ## 4. Judge walkthrough
 
@@ -167,13 +167,13 @@ These historical transactions show Testnet transfers. They are not automatically
 - Audit events record relevant lifecycle and payment actions.
 - Stellar Testnet-only restrictions are intentional.
 
-This is not a production custody service. Do not use real funds. Production readiness requires independent security review, live desktop/mobile wallet compatibility testing, operational monitoring and recovery procedures, legal/compliance review and a separately approved production release.
+This is not a production custody service. Do not use real funds. Production readiness requires independent security review, desktop wallet compatibility testing, independently reviewable mobile return-to-app evidence, operational monitoring and recovery procedures, legal/compliance review and a separately approved production release. The owner-reported ten iPhone connections should be retained as evidence, not presented as independent assurance.
 
 ## 7. Rubric alignment and remaining proof
 
 | Judging area | Max | Evidence currently available | Additional proof required |
 |---|---:|---|---|
-| Working product | 30 | Agent lifecycle/permission grant/credentials, agent-originated intent API/UI, policy/approval workflow, wallet signing boundary, hash reservation, Horizon reconciliation logic, PostgreSQL integration coverage, green exact-head CI on the preceding application candidate | Clean-clone run; witnessed end-to-end agent-originated Testnet payment; live desktop/mobile wallet tests |
+| Working product | 30 | Agent lifecycle/permission grant/credentials, agent-originated intent API/UI, policy/approval workflow, wallet signing boundary, hash reservation, Horizon reconciliation logic, PostgreSQL integration coverage, green exact-head CI on the preceding application candidate | Clean-clone run; witnessed end-to-end agent-originated Testnet payment; desktop compatibility and independently reviewable mobile return-to-app evidence (owner reports 10 successful iPhone connections) |
 | Innovation | 25 | Constrained agent credentials and governed payment workflow, sponsor attribution, separate approval and independent settlement verification | Judge-visible demonstration and clear comparison with ordinary wallet/API integrations |
 | Market fit | 25 | Defined customer segments and a documented discovery/pilot hypothesis | Genuine interviews, observed usability/pilot session, measurable outcomes and willingness-to-pay evidence |
 | Code quality | 20 | TypeScript/NestJS, Prisma migrations, unit/integration coverage, isolated PostgreSQL CI and Docker validation | Final combined-diff review, clean-clone reproducibility, independent security review and remediation/retest |
@@ -192,7 +192,9 @@ The 98/100 execution plan is a target, not a current score or guaranteed judge r
 - [ ] The same Testnet transaction is independently verified through Horizon.
 - [ ] Exact-head GitHub Actions checks are green.
 - [ ] Live desktop wallet test is recorded.
-- [ ] Live mobile WalletConnect return-to-app test is recorded.
+- [x] Project owner reports 10 successful iPhone wallet connections (owner-reported; retain supporting evidence).
+- [ ] Record and independently validate iPhone WalletConnect return-to-app behaviour.
+- [ ] Complete desktop wallet compatibility test.
 - [ ] Genuine customer interviews and at least one observed usability/pilot session are documented.
 - [ ] Independent security review and any remediation/retest are documented.
 - [ ] No Mainnet, custody, security certification or regulatory approval claims are made without evidence.
