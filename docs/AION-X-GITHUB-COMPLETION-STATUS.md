@@ -86,3 +86,16 @@ This record does not close external security, device, hosted-staging or live end
 4. Obtain independent security review before merging payment, wallet or migration changes.
 
 Do not claim 100% completion until these checks have passed and their evidence is linked.
+
+## Verified update — 29 December 2026 (`18:23 UTC`)
+
+- **Stellar Horizon Testnet (12 / 12 verified):** All 12 reported payments — including recovered full 64-character hashes `#9` (`71fcafe8f3e409c447e0c951f04c4df9a976c28234dc5dec96fd9968e65b6044`) and `#10` (`706fff4648579c8e31427014b2d79d21904dc0443e5f6b877215b35f150036cb`) — returned `successful: true` on `horizon-testnet.stellar.org`, totalling **3,143.0000000 XLM**.
+- **Render live HTTP checks (`18:22 UTC`):**
+  - `https://aion-x-api-knbr.onrender.com/v1/health` → **HTTP 200** `{"status":"ok","service":"aion-x-api"}`
+  - `https://aion-x-demo.onrender.com/` → **HTTP 200** (`AION X — Agent Payment Guard`)
+  - `https://aion-x-full-orbit.onrender.com/` → **HTTP 200** (`AION X — Agent Payment Guard`)
+- **PR #71 (`integration/aion-x-full-orbit-into-main`, HEAD `9543fe8`):** Mergeable (`no conflict`), GitHub Actions check runs `identity`, `build-demo`, and `postgres-integration` all report `completed / success`. Still Draft pending review/migration approval.
+- **Local `main` verification (`apps/api`):** `prisma validate` PASS, `prisma generate` PASS, `typecheck` PASS, `build` PASS, `test:identity` **9 / 9 PASS**. Working tree and git history regex secret scan clean.
+- **New finding from `npm audit --omit=dev` in `apps/api`:** 4 high-severity advisories inside the `prisma` v6.19.3 CLI transitive chain (`@prisma/config` → `deepmerge-ts` `<8.0.0`, `effect` `<=3.22.0`). Remediate or formally accept before release.
+- **Still NOT closed (cannot be completed from code/CI alone):** merging reviewed PR #71 (+ security input hardening from PR #69 and composite tenant integrity from PR #63) into `main`, deploying Render with reviewed DB migration, live witnessed agent-originated Testnet payment, real desktop/iPhone WalletConnect matrix, 5 genuine target-user interviews + usability/pilot session, and signed independent security review.
+

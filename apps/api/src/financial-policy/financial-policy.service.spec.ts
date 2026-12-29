@@ -47,7 +47,10 @@ function fixture(overrides: Record<string, unknown> = {}, frozen = false) {
   };
   tx.paymentAuthorizationRequest.aggregate = async () => ({ _sum: { amount: new Prisma.Decimal("0") } });
   const prisma: any = { $transaction: async (callback: (value: any) => unknown) => callback(tx) };
-  const audit: any = { record: async (event: unknown) => { auditEvent = event; } };
+  const audit: any = {
+    record: async (event: unknown) => { auditEvent = event; },
+    recordInTransaction: async (_tx: unknown, event: unknown) => { auditEvent = event; },
+  };
   return {
     service: new FinancialPolicyService(prisma as never, audit as never),
     get updated() { return updated; },

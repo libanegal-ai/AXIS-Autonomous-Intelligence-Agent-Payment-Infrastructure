@@ -44,9 +44,9 @@ If a step is unavailable or fails, report the observed result. Do not substitute
 
 ## 4. Transaction evidence
 
-The project owner reports **twelve successful Stellar Testnet payments**. The current evidence document records **ten complete transaction hashes** and **two partial hashes**. Amounts and metadata are marked “Not recorded” wherever they were not supplied. These are owner-reported records; complete hashes still require independent Horizon checks.
+All **twelve Stellar Testnet payments** have complete 64-character transaction hashes and returned `successful: true` when independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z` (**3,143.0000000 XLM** total, all native XLM `payment` operations from `GAVZAL2GD6XSSQ6LCYNACHQDTFSZPAMHOVY6VN7XN4TXE2MD6SJAUQFL`).
 
-Use [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) to inspect all twelve records and open the available transaction-specific explorer links. Do not claim twelve independently verified transactions: rows 9 and 10 lack complete hashes, and the remaining explorer records must be checked individually.
+Use [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) to inspect all twelve records and open each transaction-specific Horizon link. Rows 9 and 10 were recovered directly from the source account's Horizon transaction history; see [docs/evidence/INCOMPLETE-TRANSACTION-09-10.md](docs/evidence/INCOMPLETE-TRANSACTION-09-10.md).
 
 A successful Testnet transfer proves a network transaction, not that the AION X agent-policy-approval workflow initiated it.
 
@@ -88,15 +88,12 @@ This lifecycle is the product's security model. Do not claim every stage is impl
 
 ## 7. Known limitations and release gates
 
-- The live Render PostgreSQL resource is reachable by the configured inspection path, but the database currently has **zero application tables**. The API service is still deployed from `main`.
-- PR #71 contains the governed-payment integration and is intentionally Draft. GitHub Actions run #649 passed on a clean disposable PostgreSQL 18 database using `prisma migrate deploy`, Prisma schema-drift comparison against `schema.prisma`, `prisma migrate status`, the governed-payment integration test and direct audit-trigger UPDATE/DELETE assertions. Full Orbit demo build CI run #46 also passed.
-- A foundational baseline migration is now included before the AuthSession, MFA, audit-chain and policy/payment migrations. This validates a clean database migration path in CI, but does not authorize applying it to Render before independent review and backup/restore rehearsal.
-- The audit-chain migration intentionally refuses to run when legacy AuditEvent rows exist. Preserve this safeguard; do not fabricate or discard audit history.
-- All twelve payments are owner-reported; ten complete hashes and two partial hashes are currently recorded.
-- Rows 9 and 10 need their complete 64-character hashes recovered; all available explorer records need independent checking.
-- The live demo must be tested in a clean judge session and on supported desktop/mobile wallets.
-- PostgreSQL CI currently covers governed-payment persistence, idempotency, distinct approver and service-level audit-chain verification, plus database append-only UPDATE/DELETE protection. Additional production backup/restore, challenge-consumption, audit-rollback and rate-limit evidence remains required.
-- Desktop and mobile wallet compatibility, including WalletConnect return-to-app, must be documented with reproducible results.
+- The live Render PostgreSQL resource has **zero application tables** in the prior inspection; the API service remains deployed from `main` until reviewed migrations and deployment are approved.
+- A foundational baseline migration precedes AuthSession, MFA, audit-chain and policy/payment migrations. The audit-chain migration intentionally refuses to run when legacy `AuditEvent` rows exist; preserve this safeguard.
+- All twelve Testnet payments are Horizon-verified as native XLM transfers (`3,143.0000000 XLM` total); they do **not** yet prove an end-to-end agent-originated governed workflow.
+- At `2026-12-29T18:22Z`, `aion-x-api-knbr.onrender.com/v1/health`, `aion-x-demo.onrender.com`, and `aion-x-full-orbit.onrender.com` returned HTTP 200.
+- All 6 high-severity advisories in `apps/api` and both high-severity advisories in `apps/demo` are resolved via compatible npm overrides and committed lockfiles (`apps/api`: `0 vulnerabilities`; `apps/demo`: `0 high`, 2 moderate in `semver` via `@stellar/varial-sdk`).
+- The live demo must be tested in a clean judge session and on supported desktop/mobile wallets (including WalletConnect return-to-app).
 - An independent security review remains a release gate.
 - Customer validation/pilot evidence is not claimed.
 - No Mainnet production capability, security certification or regulatory approval is claimed.

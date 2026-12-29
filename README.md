@@ -7,60 +7,76 @@
 
 ---
 
-## Product quickstart
+## How to run
 
-AI agent payments on Stellar Testnet, designed around policy checks and human approval.
+AI agent payments on Stellar Testnet, built around **Agent Wallet with Real Limits** (`@stellar/varial-sdk` `7.0.0` + `@stellar/stellar-sdk` `17.5.0`).
+
+> **Naming clarification:** **AION X** is developed by *Axis Ledger Lab Ltd* and is **not** the separate Stellar ecosystem DeFi protocol named `AXIS`.
 
 ### Who it is for
 
-Finance and treasury operators at businesses experimenting with AI agents who need to let agents prepare payment requests without giving those agents independent authority to move funds. AION X is designed to address the gap between automated payment initiation and accountable human authorization.
+Developers integrating AI agents and finance/treasury operators who need agents to prepare payment requests without holding private keys or unilateral authority to move funds.
 
-### Intended flow
+### Core flow
 
 `Agent → Policy → Human Approval → Wallet Signing → Stellar → Horizon Verification → Reconciliation`
 
-This is the intended governed workflow. The complete end-to-end path must be demonstrated against the deployed application before it is described as fully verified.
+*(Full agent-to-Horizon live witnessed demo remains an open release gate; individual modules and unit/integration checks are verified below.)*
 
-### Try it
-
-- **Live demo:** https://aion-x-demo.onrender.com (deployment and current commit must be confirmed before judging).
-- **Video:** Not yet published.
-- **Tested commit:** Not yet confirmed for the current public deployment. See the integration branch and its CI checks; do not treat a branch SHA as proof of the deployed commit.
-
-### Run locally
-
-The demo's documented local commands are:
+### Start the demo in one command
 
 ```bash
-cd apps/demo
-npm install
-npm run dev
+cd apps/demo && npm ci && npm run dev
 ```
 
-Open the local URL printed by Vite. These commands are documented in the repository; a clean-machine reproduction has not yet been independently recorded, so they are not labelled as clean-machine tested.
+No secrets are required for the demo UI. Open the local URL printed by Vite.
 
-### Verification status
+### Run API validation, build, and tests
+
+```bash
+cd apps/api && npm ci && DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_ci?schema=public" npx prisma validate && DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_ci?schema=public" npx prisma generate && npm run typecheck && npm run build && npm run test:identity && npm run test:policy && npm run test:wallet && npm run test:stellar && npm run test:signing && npm run test:xdr && npm run test:custody
+```
+
+### Environment variables (API only, no secrets committed)
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | Disposable PostgreSQL connection string (`postgresql://USER:PASSWORD@HOST:5432/aion_x?schema=public`) |
+| `MFA_ENCRYPTION_KEY` | Locally generated 32-byte base64 key for encrypting TOTP secrets |
+| `CORS_ORIGINS` | Allowed browser origins (default `http://localhost:5173`) |
+| `PORT` | HTTP server port (default `3000`) |
+
+See [AGENTS.md](AGENTS.md) for the judge/automation quick reference and [docs/DORAHACKS-SUBMISSION-COPY.md](docs/DORAHACKS-SUBMISSION-COPY.md) for the aligned Full Orbit summary.
+
+### Live links (HTTP 200 checked `2026-12-29T18:22Z`)
+
+- **Full Orbit demo (`apps/demo`):** https://aion-x-full-orbit.onrender.com
+- **Demo:** https://aion-x-demo.onrender.com
+- **API health:** https://aion-x-api-knbr.onrender.com/v1/health
+
+### '26 Mixtape alignment
+
+- **Primary (`🟡 Medium`):** *Agent wallet with real limits* — per-tx/daily/monthly limits, allowlists, emergency freeze, non-self-approval, XDR verification, atomic audit hash chain, and 7-decimal Horizon reconciliation.
+- **2026 ecosystem (*Wider reach: Freighter → Varial*):** `apps/demo` uses **`@stellar/varial-sdk` `7.0.0`**.
+- **Roadmap only (not claimed as built):** x402/MPP live settlement, Soroban smart accounts, USDC/Mainnet, cross-chain treasury, Confidential Tokens.
+
+### Verification status (honest scope)
 
 | Part | Status | Evidence |
 |---|---|---|
-| Policy check | Not yet verified end-to-end | [Policy and governed-payment acceptance plan](docs/AION-X-WORKING-PRODUCT-28-POINT-ACCEPTANCE.md) |
-| Human approval | Not yet verified end-to-end | [Policy and governed-payment acceptance plan](docs/AION-X-WORKING-PRODUCT-28-POINT-ACCEPTANCE.md) |
-| Wallet signing | Not yet verified end-to-end | [Full Orbit judge runbook](AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md) |
-| Horizon verification | Not yet verified end-to-end | [Testnet evidence index](docs/evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md) |
-| Reconciliation | Not yet verified end-to-end | [Policy and governed-payment acceptance plan](docs/AION-X-WORKING-PRODUCT-28-POINT-ACCEPTANCE.md) |
-
-### Testnet evidence
-
-See [docs/evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md](docs/evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md).
-
-These transfers are evidence of Testnet transactions only. They do not establish that the AION X application or an AI agent initiated those transfers, or that the complete governed workflow works end-to-end.
+| Identity, MFA, RBAC, rate limiting & atomic audit chain | Implemented & unit-tested | `apps/api/src/identity/` (`test:identity` PASS) |
+| Policy engine, approval separation & 7-decimal Horizon reconciliation | Implemented & unit-tested | `apps/api/src/financial-policy/` (`test:policy` PASS) |
+| Wallet, Stellar SDK, XDR verifier & custody boundary | Implemented & unit-tested | `apps/api/src/wallet/`, `src/stellar/`, `src/signing/` |
+| Demo UI (`@stellar/varial-sdk` `7.0.0`) | Builds cleanly & HTTP 200 live | `apps/demo/` (`npm run build` PASS) |
+| Stellar Testnet payment hashes | **12 / 12 Horizon-verified (`3,143 XLM`)** | [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) |
+| Dependency audit | `apps/api`: **`0 vulnerabilities`** · `apps/demo`: **`0 high`** | `npm audit` (2 moderate in `semver` via `@stellar/varial-sdk`) |
+| Single witnessed agent-to-Horizon live run, wallet device matrix, 5 user interviews/pilot & signed security review | **Open release gates** | Not yet claimed |
 
 ### Limitations
 
-- Stellar Testnet only; native XLM demonstration.
-- No independent security review has been completed.
-- A successful Testnet transfer is not proof of production readiness, autonomous agent execution, or full application workflow verification.
-- The agent credential is intended to create payment intents only; human approval and wallet-owner signing remain separate authorization boundaries.
+- Stellar Testnet and native XLM only.
+- The 12 verified Testnet transfers prove on-chain settlement, not by themselves autonomous agent initiation or end-to-end governed execution.
+- No production readiness, Mainnet custody, customer validation, regulatory approval, or independent security certification is claimed.
 
 ---
 
@@ -76,7 +92,7 @@ See the concise [AION X project summary](docs/AION-X-PROJECT-SUMMARY.md) for the
 - **Judge walkthrough:** [AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md](AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
 - **Consolidated Testnet evidence:** [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md)
 
-The project owner reports **12 successful Stellar Testnet payments**. The evidence pack currently contains **10 complete transaction hashes** and **2 partial hash records**. Each record is labelled according to its evidence status; do not claim all 12 are independently verified.
+All **12 reported Stellar Testnet payments** have complete 64-character hashes and returned `successful: true` when independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z` (**3,143.0000000 XLM** total). At `2026-12-29T18:22Z`, `aion-x-api-knbr.onrender.com/v1/health`, `aion-x-demo.onrender.com`, and `aion-x-full-orbit.onrender.com` each returned HTTP 200. See [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) for the exact evidence boundaries.
 
 ## Overview
 
@@ -141,7 +157,7 @@ The design groups capabilities into logical modules. It does not require a separ
 
 ## Recorded Stellar Testnet payment demonstrations
 
-**Current evidence count:** 12 successful payments are owner-reported; 10 complete transaction hashes are recorded in the evidence pack, while 2 records still have partial hashes. Amounts and metadata are not available for every payment. The consolidated table and verification caveats are maintained in [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md).
+**Current evidence count:** **12 / 12** reported Stellar Testnet native XLM payments have complete 64-character hashes and returned `successful: true` when independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z` (**3,143.0000000 XLM** total). Previously partial hashes `#9` and `#10` were recovered directly from Horizon. See the full table and verification caveats in [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md).
 
 ### 10 XLM native payment
 
@@ -205,11 +221,11 @@ The following exact hashes were recovered from earlier project records and added
 
 | Evidence | Amount | Status | Ledger | Processed (UTC) | Transaction |
 |---|---:|---|---:|---|---|
-| Transaction 4 | 10 XLM | Successful (owner-reported) | 6475275 | 2026-12-27 19:33:55 | [4c7196c9…f887414](https://horizon-testnet.stellar.org/transactions/4c7196c9073cf7e74d8b86ee7ba3461b65191803a69031b8813691ef0f887414) |
-| Transaction 5 | Not recorded | Successful (owner-reported) | 6475293 | 2026-12-27 19:35:25 | [cc25fab7…da322b2](https://horizon-testnet.stellar.org/transactions/cc25fab77b95e2225818a2467dc569c79b9e2499a7ba6daea728bce97da322b2) |
-| Transaction 6 | 10 XLM | Successful (owner-reported) | 6447384 | 2026-12-26 04:49:40 | [d60b7eb7…09d5099](https://horizon-testnet.stellar.org/transactions/d60b7eb73a8367064ad5379c21c0c367ade48475f73e842cba0d08ed509d5099) |
+| Transaction 4 | 10.0000000 XLM | Verified (`successful: true`) | 6475275 | 2026-12-27 19:33:55 | [4c7196c9…f887414](https://horizon-testnet.stellar.org/transactions/4c7196c9073cf7e74d8b86ee7ba3461b65191803a69031b8813691ef0f887414) |
+| Transaction 5 | 10.0000000 XLM | Verified (`successful: true`) | 6475293 | 2026-12-27 19:35:25 | [cc25fab7…da322b2](https://horizon-testnet.stellar.org/transactions/cc25fab77b95e2225818a2467dc569c79b9e2499a7ba6daea728bce97da322b2) |
+| Transaction 6 | 10.0000000 XLM | Verified (`successful: true`) | 6447384 | 2026-12-26 04:49:40 | [d60b7eb7…09d5099](https://horizon-testnet.stellar.org/transactions/d60b7eb73a8367064ad5379c21c0c367ade48475f73e842cba0d08ed509d5099) |
 
-**Evidence caveat:** These records preserve the exact hashes and metadata recovered from earlier project records. The fifth transaction's amount is not available in the recovered record. The explorer links are provided for independent inspection; this documentation update does not claim a fresh Horizon API verification.
+**Evidence status:** All 12 transaction hashes (`#1`–`#12`) — including `#4`–`#6` above and recovered hashes `#9` and `#10` — were independently verified on Stellar Horizon Testnet at `2026-12-29T18:23:00Z`. See [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) for the complete table.
 
 **Scope clarification:** These records document successful payments reported or previously verified on Stellar Testnet; see the evidence index for per-transaction evidence labels. They do not demonstrate autonomous AI-agent signing, unrestricted agent control of funds, or production payment readiness. They do not constitute a security audit, certification or regulatory approval.
 

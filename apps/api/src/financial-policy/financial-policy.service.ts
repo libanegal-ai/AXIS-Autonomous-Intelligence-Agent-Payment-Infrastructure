@@ -13,7 +13,7 @@ type RequestPaymentInput = { agentId: string; idempotencyKey: string; amount: st
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 function decimal(value: string, field: string, allowZero = false): Prisma.Decimal {
-  if (typeof value !== "string" || !/^(?:0|[1-9]\d{0,17})(?:\.\d{1,18})?$/u.test(value)) throw new ConflictException(field + " must be a valid decimal string.");
+  if (typeof value !== "string" || !/^(?:0|[1-9]\d{0,17})(?:\.\d{1,7})?$/u.test(value)) throw new ConflictException(field + " must be a valid decimal string with up to 7 decimal places.");
   const result = new Prisma.Decimal(value);
   if (allowZero ? result.lt(0) : result.lte(0)) throw new ConflictException(field + " is outside the permitted range.");
   return result;
@@ -50,15 +50,18 @@ export class FinancialPolicyService {
       if (!agent) throw new NotFoundException("Agent not found in this organization.");
     }
     const scopeKey = input.agentId ? "AGENT:" + input.agentId : "ORG";
-    const policy = await this.prisma.agentSpendingPolicy.upsert({
-      where: { organizationId_scopeKey_assetCode: { organizationId, scopeKey, assetCode } },
-      create: { organizationId, agentId: input.agentId, scopeKey, assetCode, perTransactionLimit, dailyLimit, monthlyLimit, approvalThreshold,
-        allowedRecipients: [...new Set(input.allowedRecipients)], allowedNetworks: [...new Set(input.allowedNetworks)] },
-      update: { agentId: input.agentId, perTransactionLimit, dailyLimit, monthlyLimit, approvalThreshold,
-        allowedRecipients: [...new Set(input.allowedRecipients)], allowedNetworks: [...new Set(input.allowedNetworks)], enabled: true },
-    });
-    await this.audit.record({ organizationId, actorUserId, action: "PAYMENT_POLICY_CONFIGURED",
-      resourceType: "AGENT_SPENDING_POLICY", resourceId: policy.id, metadata: { assetCode, scopeKey } });
+    const policy = await this.prisma.$transaction(async (tx) => {
+      const upserted = await tx.agentSpendingPolicy.upsert({
+        where: { organizationId_scopeKey_assetCode: { organizationId, scopeKey, assetCode } },
+        create: { organizationId, agentId: input.agentId, scopeKey, assetCode, perTransactionLimit, dailyLimit, monthlyLimit, approvalThreshold,
+          allowedRecipients: [...new Set(input.allowedRecipients)], allowedNetworks: [...new Set(input.allowedNetworks)] },
+        update: { agentId: input.agentId, perTransactionLimit, dailyLimit, monthlyLimit, approvalThreshold,
+          allowedRecipients: [...new Set(input.allowedRecipients)], allowedNetworks: [...new Set(input.allowedNetworks)], enabled: true },
+      });
+      await this.audit.recordInTransaction(tx, { organizationId, actorUserId, action: "PAYMENT_POLICY_CONFIGURED",
+        resourceType: "AGENT_SPENDING_POLICY", resourceId: upserted.id, metadata: { assetCode, scopeKey } });
+      return upserted;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return policy;
   }
 
@@ -119,11 +122,16 @@ export class FinancialPolicyService {
           });
           if (!evaluation.allowed) throw new ForbiddenException(evaluation.reason);
           const status: PaymentAuthorizationStatus = evaluation.requiresApproval ? "PENDING_APPROVAL" : "AUTHORIZED";
-          return tx.paymentAuthorizationRequest.create({
+          const createdRequest = await tx.paymentAuthorizationRequest.create({
             data: { organizationId, agentId: input.agentId, policyId: policy.id, requestedByUserId: actorUserId,
               idempotencyKey: input.idempotencyKey, amount, assetCode: input.assetCode, network: input.network,
               recipient: input.recipient, sourceAddress: input.sourceAddress, status, expiresAt: new Date(now.getTime() + 15 * 60 * 1000) },
           });
+          await this.audit.recordInTransaction(tx, { organizationId, actorUserId,
+            action: createdRequest.status === "AUTHORIZED" ? "PAYMENT_AUTHORIZED" : "PAYMENT_APPROVAL_REQUIRED",
+            resourceType: "PAYMENT_AUTHORIZATION", resourceId: createdRequest.id,
+            metadata: { agentId: createdRequest.agentId, amount: createdRequest.amount.toFixed(), assetCode: createdRequest.assetCode, network: createdRequest.network, status: createdRequest.status } });
+          return createdRequest;
         }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
         break;
       } catch (error) {
@@ -142,10 +150,6 @@ export class FinancialPolicyService {
       }
     }
     if (!created) throw new ConflictException("Could not reserve payment; retry with the same idempotency key.");
-    await this.audit.record({ organizationId, actorUserId,
-      action: created.status === "AUTHORIZED" ? "PAYMENT_AUTHORIZED" : "PAYMENT_APPROVAL_REQUIRED",
-      resourceType: "PAYMENT_AUTHORIZATION", resourceId: created.id,
-      metadata: { agentId: created.agentId, amount: created.amount.toFixed(), assetCode: created.assetCode, network: created.network, status: created.status } });
     return created;
   }
 
@@ -193,33 +197,36 @@ export class FinancialPolicyService {
         if (!evaluation.allowed) throw new ForbiddenException("Approval blocked by updated policy: " + evaluation.reason);
       }
 
-      return tx.paymentAuthorizationRequest.update({
+      const updated = await tx.paymentAuthorizationRequest.update({
         where: { id: request.id },
         data: { status: decision === "APPROVE" ? "AUTHORIZED" : "REJECTED", decision,
           decisionReason: reason?.slice(0, 500), approvedByUserId: actorUserId, decidedAt: new Date() },
       });
+      await this.audit.recordInTransaction(tx, { organizationId, actorUserId,
+        action: decision === "APPROVE" ? "PAYMENT_APPROVAL_GRANTED" : "PAYMENT_APPROVAL_REJECTED",
+        resourceType: "PAYMENT_AUTHORIZATION", resourceId: updated.id,
+        metadata: { decision, status: updated.status, reason: reason?.slice(0, 500) ?? null } });
+      return updated;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     if ("expired" in result) throw new ConflictException("Payment authorization request has expired and was marked EXPIRED.");
-    await this.audit.record({ organizationId, actorUserId,
-      action: decision === "APPROVE" ? "PAYMENT_APPROVAL_GRANTED" : "PAYMENT_APPROVAL_REJECTED",
-      resourceType: "PAYMENT_AUTHORIZATION", resourceId: result.id,
-      metadata: { decision, status: result.status, reason: reason?.slice(0, 500) ?? null } });
     return result;
   }
 
   async setEmergencyFreeze(organizationId: string, actorUserId: string, frozen: boolean, reason?: string) {
-    const control = await this.prisma.organizationPaymentControl.upsert({
-      where: { organizationId },
-      create: { organizationId, frozen, freezeReason: frozen ? reason?.slice(0, 500) ?? "Emergency freeze activated" : null, updatedById: actorUserId },
-      update: { frozen, freezeReason: frozen ? reason?.slice(0, 500) ?? "Emergency freeze activated" : null, updatedById: actorUserId },
-    });
-    await this.audit.record({
-      organizationId, actorUserId,
-      action: frozen ? "PAYMENTS_EMERGENCY_FROZEN" : "PAYMENTS_EMERGENCY_UNFROZEN",
-      resourceType: "ORGANIZATION_PAYMENT_CONTROL", resourceId: organizationId,
-      metadata: { reason: control.freezeReason },
-    });
-    return control;
+    return this.prisma.$transaction(async (tx) => {
+      const control = await tx.organizationPaymentControl.upsert({
+        where: { organizationId },
+        create: { organizationId, frozen, freezeReason: frozen ? reason?.slice(0, 500) ?? "Emergency freeze activated" : null, updatedById: actorUserId },
+        update: { frozen, freezeReason: frozen ? reason?.slice(0, 500) ?? "Emergency freeze activated" : null, updatedById: actorUserId },
+      });
+      await this.audit.recordInTransaction(tx, {
+        organizationId, actorUserId,
+        action: frozen ? "PAYMENTS_EMERGENCY_FROZEN" : "PAYMENTS_EMERGENCY_UNFROZEN",
+        resourceType: "ORGANIZATION_PAYMENT_CONTROL", resourceId: organizationId,
+        metadata: { reason: control.freezeReason },
+      });
+      return control;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
 
   async getEmergencyControl(organizationId: string) {
