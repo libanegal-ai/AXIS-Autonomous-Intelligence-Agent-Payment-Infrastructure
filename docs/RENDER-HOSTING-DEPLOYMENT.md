@@ -11,7 +11,7 @@ Render is the selected hosting platform for AION X. Vercel is not part of the in
 
 | Service | Type | Branch | Root directory | Current observed deploy | Public URL |
 |---|---|---|---|---|---|
-| `aion-x-api` | Web service | `main` | `apps/api` | Live; latest inspected deploy built from commit `eb3910a23ea1d0f1459553ffae3073e71bc25ae8` | https://aion-x-api.onrender.com |
+| `aion-x-api` | Web service | `main` | `apps/api` | Live; latest inspected deploy built from commit `eb3910a23ea1d0f1459553ffae3073e71bc25ae8` | https://aion-x-api-knbr.onrender.com |
 | `aion-x-demo` | Static site | `feat/aion-x-walletconnect-mobile` | `apps/demo` | Live; latest inspected deploy built from commit `88e3cdfbeb1ec641b24fd4f95250aa0d9d2ea1f5` | https://aion-x-demo.onrender.com |
 | `aion-x-demo-staging` | Static site | `integration/aion-x-walletconnect-mobile` | `apps/demo` | Existing staging service; auto-deploy disabled | https://aion-x-demo-staging.onrender.com |
 | `aion-x-demo-free` | Static site | `feat/aion-x-module-dashboard-shell` | `apps/demo` | Live; auto-deploy disabled | https://aion-x-demo-free.onrender.com |
