@@ -37,3 +37,44 @@ jobs:
         run: npm run typecheck
       - name: Run identity, financial policy, wallet and Stellar boundary tests
         run: npm run test:identity && npm run test:policy && npm run test:wallet && npm run test:stellar-sdk && npm run test:signing && npm run test:xdr && npm run test:custody
+
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: aionx_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d aionx_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aionx_test?schema=public
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Generate Prisma client
+        run: npx prisma generate
+      - name: Validate Prisma schema
+        run: npx prisma validate
+      - name: Apply schema to disposable PostgreSQL
+        run: npx prisma db push --accept-data-loss
+      - name: Type-check API
+        run: npm run typecheck
+      - name: Run PostgreSQL governed-payment integration test
+        run: npm run test:integration
