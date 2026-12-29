@@ -89,13 +89,13 @@ This lifecycle is the product's security model. Do not claim every stage is impl
 ## 7. Known limitations and release gates
 
 - The live Render PostgreSQL resource is reachable by the configured inspection path, but the database currently has **zero application tables**. The API service is still deployed from `main`.
-- PR #71 contains the governed-payment integration and is intentionally Draft. Its CI passed for the recorded run, but PostgreSQL CI uses `prisma db push --accept-data-loss` on a disposable database; this is not migration-history validation.
-- The integration migration history lacks a complete foundational baseline migration. Do not apply the current migrations to the Render database until a reviewed baseline and clean-database `prisma migrate deploy` test exist.
+- PR #71 contains the governed-payment integration and is intentionally Draft. GitHub Actions run #643 passed on a clean disposable PostgreSQL 18 database using `prisma migrate deploy`, followed by `prisma migrate status`, the governed-payment integration test and direct audit-trigger UPDATE/DELETE assertions.
+- A foundational baseline migration is now included before the AuthSession, MFA, audit-chain and policy/payment migrations. This validates a clean database migration path in CI, but does not authorize applying it to Render before independent review and backup/restore rehearsal.
 - The audit-chain migration intentionally refuses to run when legacy AuditEvent rows exist. Preserve this safeguard; do not fabricate or discard audit history.
 - All twelve payments are owner-reported; ten complete hashes and two partial hashes are currently recorded.
 - Rows 9 and 10 need their complete 64-character hashes recovered; all available explorer records need independent checking.
 - The live demo must be tested in a clean judge session and on supported desktop/mobile wallets.
-- PostgreSQL integration tests must cover persistence, challenge consumption, audit rollback and rate limiting.
+- PostgreSQL CI currently covers governed-payment persistence, idempotency, distinct approver and service-level audit-chain verification, plus database append-only UPDATE/DELETE protection. Additional production backup/restore, challenge-consumption, audit-rollback and rate-limit evidence remains required.
 - Desktop and mobile wallet compatibility, including WalletConnect return-to-app, must be documented with reproducible results.
 - An independent security review remains a release gate.
 - Customer validation/pilot evidence is not claimed.
