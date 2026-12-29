@@ -31,23 +31,20 @@ The following seven transaction records have been added to the repository eviden
 | 5 | `cc25fab77b95e2225818a2467dc569c79b9e2499a7ba6daea728bce97da322b2` | 6475293 | [CC25FAB7](STELLAR-TESTNET-TRANSACTION-CC25FAB7.md) | Owner-reported; amount not supplied |
 | 6 | `d60b7eb73a8367064ad5379c21c0c367ade48475f73e842cba0d08ed509d5099` | 6447384 | [D60B7EB7](STELLAR-TESTNET-TRANSACTION-D60B7EB7.md) | Owner-reported details |
 | 7 | `505e08ebd84be05dfab90648a2c1bc08bf8393b34f848d6277d6230700f72c9d` | 6493679 | [505E08EB](STELLAR-TESTNET-TRANSACTION-505E08EB.md) | Network-level record; amount/destination not supplied |
+| 8 | `15f44be0c9379d236b7be316a4a4645239edabbd9c9830710387b47b1ffe67b3` | 6496019 | [15F44BE0](STELLAR-TESTNET-TRANSACTION-15F44BE0.md) | Network-level record; amount/destination not supplied |
+| 9 | `51aec0fcf57753a0767b9a1e08b4f8decc649073eab7fed81c9d3848ce5951c6` | 6496071 | [51AEC0FC](STELLAR-TESTNET-TRANSACTION-51AEC0FC.md) | Network-level record; amount/destination not supplied |
+| 10 | `706fff4648579c8e31427014b2d79d21904dc0443e5f6b877215b35f150036cb` | 6496095 | [706FFF46](STELLAR-TESTNET-TRANSACTION-706FFF46.md) | Network-level record; amount/destination not supplied |
 
 ## Progress
 
-- Evidence records listed: **7 / 10**
-- Remaining target: **3**
-- Fully independently rechecked in this tracker: **Not yet established**
+- Evidence records listed toward the owner-stated target: **10 / 10**
+- Remaining target: **0**
+- Fully independently rechecked in this tracker: **Not yet established for all ten**
 - Complete governed AION X lifecycle demonstrated for every row: **Not established**
 
-Do not treat the seven listed rows as independently verified until each record has been checked against the current Stellar Testnet Horizon response. Update this tracker only when the corresponding evidence file exists and the transaction is confirmed successful.
+The ten rows above reflect the owner's running-count corrections: six earlier transactions, the 505e08eb transaction, then 15f44be0, 51aec0fc and 706fff46. A separate successful transaction record, `4ea9298d7eabd11dbda073b189c12c3accd123216bc26348e46e779ef275897a` (ledger 6495710), is retained as supplemental Testnet evidence but is not included in the owner's stated ten-transaction tally. It must not be silently added to or substituted into the ten-row target.
 
-## Remaining slots
-
-| # | Transaction hash | Ledger | Evidence file | Status |
-|---:|---|---:|---|---|
-| 8 | — | — | Pending | Not yet submitted |
-| 9 | — | — | Pending | Not yet submitted |
-| 10 | — | — | Pending | Not yet submitted |
+The ten listed records are not all freshly independently rechecked in this tracker. Recheck each exact hash against the current Stellar Testnet Horizon response before describing the set as independently verified. These transfers do not establish that AION X originated them through its complete governed-agent workflow.
 
 ## Evidence file template
 
