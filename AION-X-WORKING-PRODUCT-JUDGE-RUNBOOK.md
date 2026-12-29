@@ -3,19 +3,20 @@
 **Project:** AION X — Governed AI Agent Payments & Financial Infrastructure  
 **Organisation:** Axis Ledger Lab Ltd  
 **Network demonstrated:** Stellar Testnet  
-**Hosting direction:** Render  
+**Hosting:** Render  
 **Last updated:** 29 December 2026
 
 ## 1. Public project links
 
 - **GitHub repository:** https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure
-- **Live demo:** https://aion-x-demo.onrender.com
-- **API service:** https://aion-x-api-knbr.onrender.com
-- **API health endpoint:** https://aion-x-api-knbr.onrender.com/v1/health
+- **Full Orbit Render demo:** https://aion-x-full-orbit.onrender.com
+- **Render API health endpoint:** https://aion-x-api-knbr.onrender.com/v1/health
 - **Stellar Testnet evidence:** [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md)
 - **DoraHacks submission:** https://dorahacks.io/build/56947
 
-The Render services are hosted development/demo resources. A live hosting status is not, by itself, proof that every application workflow or release gate passes.
+The Full Orbit demo URL is recorded in PR #71, but the demo service ID in that PR could not be found in the currently connected Render workspace inventory; its present deployment status is therefore not independently confirmed here. The API service is deployed from `main`; it is not yet running the integration-branch governed-payment API. The API process has been observed starting successfully, but its connected Render PostgreSQL database is currently empty (no application tables). Therefore authenticated persistence, policy/approval persistence and audit endpoints are not yet judge-ready on the live API.
+
+Render deployment status alone does not prove the end-to-end application workflow or release gates pass.
 
 ## 2. What AION X is
 
@@ -55,7 +56,7 @@ The API quickstart is documented at [docs/API-LOCAL-QUICKSTART.md](docs/API-LOCA
 
 High-level steps:
 
-1. Install Node.js 20 or newer, npm and PostgreSQL.
+1. Install Node.js 22 or newer, npm and PostgreSQL.
 2. Change directory to `apps/api`.
 3. Install dependencies with `npm install`.
 4. Copy `.env.example` to `.env` and configure a disposable local PostgreSQL database.
@@ -87,10 +88,14 @@ This lifecycle is the product's security model. Do not claim every stage is impl
 
 ## 7. Known limitations and release gates
 
+- The live Render PostgreSQL resource is reachable by the configured inspection path, but the database currently has **zero application tables**. The API service is still deployed from `main`.
+- PR #71 contains the governed-payment integration and is intentionally Draft. GitHub Actions run #649 passed on a clean disposable PostgreSQL 18 database using `prisma migrate deploy`, Prisma schema-drift comparison against `schema.prisma`, `prisma migrate status`, the governed-payment integration test and direct audit-trigger UPDATE/DELETE assertions. Full Orbit demo build CI run #46 also passed.
+- A foundational baseline migration is now included before the AuthSession, MFA, audit-chain and policy/payment migrations. This validates a clean database migration path in CI, but does not authorize applying it to Render before independent review and backup/restore rehearsal.
+- The audit-chain migration intentionally refuses to run when legacy AuditEvent rows exist. Preserve this safeguard; do not fabricate or discard audit history.
 - All twelve payments are owner-reported; ten complete hashes and two partial hashes are currently recorded.
 - Rows 9 and 10 need their complete 64-character hashes recovered; all available explorer records need independent checking.
 - The live demo must be tested in a clean judge session and on supported desktop/mobile wallets.
-- PostgreSQL integration tests must cover persistence, challenge consumption, audit rollback and rate limiting.
+- PostgreSQL CI currently covers governed-payment persistence, idempotency, distinct approver and service-level audit-chain verification, plus database append-only UPDATE/DELETE protection. Additional production backup/restore, challenge-consumption, audit-rollback and rate-limit evidence remains required.
 - Desktop and mobile wallet compatibility, including WalletConnect return-to-app, must be documented with reproducible results.
 - An independent security review remains a release gate.
 - Customer validation/pilot evidence is not claimed.

@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - "aion-x/**"
+      - "integration/aion-x-full-orbit-into-main"
     paths:
       - "apps/api/**"
       - ".github/workflows/aion-api-identity.yml"
@@ -35,5 +36,88 @@ jobs:
         run: npx prisma generate
       - name: Type-check API
         run: npm run typecheck
-      - name: Run identity security tests
-        run: npm run test:identity
+      - name: Run identity, financial policy, wallet and Stellar boundary tests
+        run: npm run test:identity && npm run test:policy && npm run test:wallet && npm run test:stellar-sdk && npm run test:signing && npm run test:xdr && npm run test:custody
+
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: aionx_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d aionx_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aionx_test?schema=public
+      SHADOW_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/aionx_shadow?schema=public
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Generate Prisma client
+        run: npx prisma generate
+      - name: Validate Prisma schema
+        run: npx prisma validate
+      - name: Apply checked-in migration history to disposable PostgreSQL 18
+        run: npx prisma migrate deploy
+      - name: Create disposable Prisma shadow database
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -d postgres -c "CREATE DATABASE aionx_shadow"
+      - name: Verify migration history matches Prisma schema
+        run: npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url "$SHADOW_DATABASE_URL" --exit-code
+      - name: Verify migration history is up to date
+        run: npx prisma migrate status
+      - name: Type-check API
+        run: npm run typecheck
+      - name: Run PostgreSQL governed-payment integration test
+        run: npm run test:integration
+      - name: Verify database-enforced audit append-only trigger
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { PrismaClient } from "@prisma/client";
+          const prisma = new PrismaClient();
+          try {
+            const suffix = crypto.randomUUID();
+            const organization = await prisma.organization.create({
+              data: { name: "Audit trigger CI " + suffix, slug: "audit-trigger-" + suffix },
+            });
+            const event = await prisma.auditEvent.create({
+              data: {
+                organizationId: organization.id,
+                action: "CI_AUDIT_TRIGGER_TEST",
+                resourceType: "CI",
+                sequence: 1n,
+                previousHash: "0".repeat(64),
+                eventHash: "a".repeat(64),
+              },
+            });
+            await assert.rejects(
+              () => prisma.auditEvent.update({ where: { id: event.id }, data: { action: "TAMPERED" } }),
+              /append-only|cannot be updated or deleted/i,
+            );
+            await assert.rejects(
+              () => prisma.auditEvent.delete({ where: { id: event.id } }),
+              /append-only|cannot be updated or deleted/i,
+            );
+            const persisted = await prisma.auditEvent.findUnique({ where: { id: event.id } });
+            assert.equal(persisted?.action, "CI_AUDIT_TRIGGER_TEST");
+          } finally {
+            await prisma.$disconnect();
+          }
+          NODE
