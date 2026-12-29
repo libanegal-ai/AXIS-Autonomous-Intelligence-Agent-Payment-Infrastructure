@@ -43,7 +43,7 @@ If a step is unavailable or fails, report the observed result. Do not substitute
 
 ## 4. Transaction evidence
 
-The project owner reports ten successful Stellar Testnet payments. The evidence document currently records eight complete transaction hashes, plus one partial hash and one reported payment's complete hash is still missing from the retrieved records.
+The project owner reports ten successful Stellar Testnet payments. The evidence document currently records eight complete transaction hashes, plus two partial hashes and one reported payment's complete hash is still missing from the retrieved records.
 
 Use [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) to inspect evidence labels and open the available transaction-specific explorer links. Do not state that all ten transactions have been independently verified until all ten complete hashes have been checked on Stellar Horizon.
 
