@@ -3,19 +3,20 @@
 **Project:** AION X — Governed AI Agent Payments & Financial Infrastructure  
 **Organisation:** Axis Ledger Lab Ltd  
 **Network demonstrated:** Stellar Testnet  
-**Hosting direction:** Render  
+**Hosting:** Render  
 **Last updated:** 29 December 2026
 
 ## 1. Public project links
 
 - **GitHub repository:** https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure
-- **Live demo:** https://aion-x-demo.onrender.com
-- **API service:** https://aion-x-api.onrender.com
-- **API health endpoint:** https://aion-x-api.onrender.com/v1/health
+- **Full Orbit Render demo:** https://aion-x-full-orbit.onrender.com
+- **Render API health endpoint:** https://aion-x-api-knbr.onrender.com/v1/health
 - **Stellar Testnet evidence:** [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md)
 - **DoraHacks submission:** https://dorahacks.io/build/56947
 
-The Render services are hosted development/demo resources. A live hosting status is not, by itself, proof that every application workflow or release gate passes.
+The Full Orbit demo is deployed from the integration branch. The API service is currently deployed from `main`; it is not yet running the integration-branch governed-payment API. The API process has been observed starting successfully, but its connected Render PostgreSQL database is currently empty (no application tables). Therefore authenticated persistence, policy/approval persistence and audit endpoints are not yet judge-ready on the live API.
+
+Render deployment status alone does not prove the end-to-end application workflow or release gates pass.
 
 ## 2. What AION X is
 
@@ -55,7 +56,7 @@ The API quickstart is documented at [docs/API-LOCAL-QUICKSTART.md](docs/API-LOCA
 
 High-level steps:
 
-1. Install Node.js 20 or newer, npm and PostgreSQL.
+1. Install Node.js 22 or newer, npm and PostgreSQL.
 2. Change directory to `apps/api`.
 3. Install dependencies with `npm install`.
 4. Copy `.env.example` to `.env` and configure a disposable local PostgreSQL database.
@@ -87,6 +88,10 @@ This lifecycle is the product's security model. Do not claim every stage is impl
 
 ## 7. Known limitations and release gates
 
+- The live Render PostgreSQL resource is reachable by the configured inspection path, but the database currently has **zero application tables**. The API service is still deployed from `main`.
+- PR #71 contains the governed-payment integration and is intentionally Draft. Its CI passed for the recorded run, but PostgreSQL CI uses `prisma db push --accept-data-loss` on a disposable database; this is not migration-history validation.
+- The integration migration history lacks a complete foundational baseline migration. Do not apply the current migrations to the Render database until a reviewed baseline and clean-database `prisma migrate deploy` test exist.
+- The audit-chain migration intentionally refuses to run when legacy AuditEvent rows exist. Preserve this safeguard; do not fabricate or discard audit history.
 - All twelve payments are owner-reported; ten complete hashes and two partial hashes are currently recorded.
 - Rows 9 and 10 need their complete 64-character hashes recovered; all available explorer records need independent checking.
 - The live demo must be tested in a clean judge session and on supported desktop/mobile wallets.
