@@ -246,7 +246,7 @@ model AgentSpendingPolicy {
   createdAt             DateTime     @default(now())
   updatedAt             DateTime     @updatedAt
   organization          Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  agent                 Agent?       @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  agent                 Agent?       @relation(fields: [organizationId, agentId], references: [organizationId, id], onDelete: Restrict)
   authorizations        PaymentAuthorizationRequest[]
 
   @@unique([organizationId, scopeKey, assetCode])
@@ -279,8 +279,8 @@ model PaymentAuthorizationRequest {
   stellarLedger      Int?
   stellarVerifiedAt  DateTime?
   organization       Organization                @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  agent              Agent                       @relation(fields: [agentId], references: [id], onDelete: Restrict)
-  policy             AgentSpendingPolicy         @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  agent              Agent                       @relation(fields: [organizationId, agentId], references: [organizationId, id], onDelete: Restrict)
+  policy             AgentSpendingPolicy         @relation(fields: [organizationId, policyId], references: [organizationId, id], onDelete: Restrict)
   requestedBy        User                        @relation("PaymentAuthorizationRequester", fields: [requestedByUserId], references: [id], onDelete: Restrict)
   approvedBy         User?                       @relation("PaymentAuthorizationApprover", fields: [approvedByUserId], references: [id], onDelete: Restrict)
 
