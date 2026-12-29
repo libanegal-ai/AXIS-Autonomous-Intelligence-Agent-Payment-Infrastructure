@@ -26,7 +26,7 @@ No database password or connection URL is included in this document. No schema m
 
 - Prisma schema validation passes.
 - Added `20261226020000_initial_baseline` before the existing AuthSession, MFA, audit-chain and governed-payment migrations. The baseline creates foundational organization, user, membership, agent, wallet, ledger and pre-chain audit tables; later migrations retain ownership of AuthSession, MFA, audit-chain and policy/payment tables.
-- GitHub Actions run **#648** on commit `1a1bfcaa637dd6ceec1ab1f20349111aae2758ca` completed successfully.
+- GitHub Actions run **#649** on the merge commit completed successfully. The Full Orbit demo build also passed in run **#46**.
 - The CI job used a clean disposable **PostgreSQL 18** database and `prisma migrate deploy`; `prisma migrate status` confirmed the migration history is up to date.
 - PostgreSQL governed-payment integration test passed, including persistence, idempotency, distinct approver and service-level audit-chain verification.
 - Database append-only trigger test passed: direct UPDATE and DELETE were rejected, and the original audit event remained present.
