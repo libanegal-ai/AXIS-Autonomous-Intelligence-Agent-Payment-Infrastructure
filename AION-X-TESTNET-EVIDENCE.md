@@ -7,9 +7,9 @@
 
 ## Summary
 
-The project owner reports **10 successful Stellar Testnet payments**. The repository records below contain six complete transaction hashes in the earlier evidence index, plus three further complete hashes recovered from project records. One further transaction is reported, but its complete hash is not present in the material available for this update.
+The project owner reports **10 successful Stellar Testnet payments**. The repository records below contain eight complete transaction hashes recovered from the project records. Two further reported payments are represented only by partial hashes in the conversation records available for this update.
 
-Accordingly, the project may state that **10 successful payments are owner-reported**, while only **nine complete hashes are currently recorded in this document**. Do not describe all ten as independently verified until the tenth complete hash and all explorer results are checked.
+Accordingly, the project may state that **10 successful payments are owner-reported**, while only **eight complete hashes are currently recorded in this document**. Do not describe all ten as independently verified until both missing complete hashes are recovered and all explorer results are checked.
 
 ## Complete transaction hashes currently recorded
 
@@ -26,7 +26,7 @@ Accordingly, the project may state that **10 successful payments are owner-repor
 | 9 | Not recorded | Successful; owner-reported | Not recorded | Not recorded | Partial hash: `71fcafe…b604` (full hash required) |
 | 10 | Not recorded | Successful; owner-reported | Not recorded | Not recorded | Partial hash: `706fff4648579c8e31427014b2d79d21904dc044…` (full hash required) |
 
-**Important correction:** Row 9 above is a partial hash only, not a transaction-specific explorer link. The full hash must be recovered before this row can be independently checked. It is therefore not counted among the nine complete hashes.
+**Important:** Rows 9 and 10 contain partial hashes only, not transaction-specific explorer links. Neither is counted among the eight complete hashes.
 
 ## Remaining incomplete hash records
 
