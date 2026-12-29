@@ -14,7 +14,7 @@
 - **Stellar Testnet evidence:** [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md)
 - **DoraHacks submission:** https://dorahacks.io/build/56947
 
-The Full Orbit static demo was created in the currently connected Render workspace as service `srv-dcq0u4ijnfac73drpkeg`, from branch `submission/full-orbit-final-ready` and root `apps/demo`. Render reported its deployment as `live` at `2026-12-29T19:51:00Z` for commit `8c7a36d068993850f4040b1eaba9606023528887`. A separate public HTTP fetch was unavailable through the verification channel, and this deploy state is not proof of an end-to-end governed payment. The API service is deployed from `main`; it is not yet running the integration-branch governed-payment API. The API process has been observed starting successfully, but its connected Render PostgreSQL database is currently empty (no application tables). Therefore authenticated persistence, policy/approval persistence and audit endpoints are not yet judge-ready on the live API.
+The Full Orbit static demo is service `srv-dcq0u4ijnfac73drpkeg`, from branch `submission/full-orbit-final-ready` and root `apps/demo`; Render reports it `live` at `2026-12-29T19:51:00Z`. The API is deployed from `main` at commit `12565bfb6c859cbd3ba669c1956e1ae955d2d3a6`, Render deploy `dep-dcq10r08v5cc73fi3m70`, reported `live` at `2026-12-29T19:57:21Z`. The API startup applied all seven Prisma migrations successfully; direct SQL inspection confirmed 17 application tables, 7 applied migrations and 0 incomplete migrations. The application registered the authentication, organization, audit, financial-policy and payment-authorization routes. Public browser-level HTTP checks and a clean judge-session walkthrough remain to be completed.
 
 Render deployment status alone does not prove the end-to-end application workflow or release gates pass.
 
@@ -88,13 +88,13 @@ This lifecycle is the product's security model. Do not claim every stage is impl
 
 ## 7. Known limitations and release gates
 
-- The live Render PostgreSQL resource has **zero application tables** in the prior inspection; the API service remains deployed from `main` until reviewed migrations and deployment are approved.
+- The live Render PostgreSQL resource now has **17 application tables**. The API startup applied all seven checked-in migrations; `_prisma_migrations` shows 7 applied and 0 incomplete.
 - A foundational baseline migration precedes AuthSession, MFA, audit-chain and policy/payment migrations. The payment-authorization source-address migration now has a unique timestamp (`20261226061000`) to avoid duplicate migration prefixes. The audit-chain migration intentionally refuses to run when legacy `AuditEvent` rows exist; preserve this safeguard.
 - All twelve Testnet payments are Horizon-verified as native XLM transfers (`3,143.0000000 XLM` total); they do **not** yet prove an end-to-end agent-originated governed workflow.
-- Render reports the new Full Orbit static demo deploy as `live` at `2026-12-29T19:51:00Z`; public HTTP fetch and clean judge walkthrough remain to be witnessed.
+- Render reports the Full Orbit static demo and API deployments as `live`; public browser-level HTTP checks and a clean judge walkthrough remain to be witnessed.
 - All 6 high-severity advisories in `apps/api` and both high-severity advisories in `apps/demo` are resolved via compatible npm overrides and committed lockfiles (`apps/api`: `0 vulnerabilities`; `apps/demo`: `0 high`, 2 moderate in `semver` via `@stellar/varial-sdk`).
 - The live demo must be tested in a clean judge session and on supported desktop/mobile wallets (including WalletConnect return-to-app).
-- An independent security review remains a release gate.
+- The owner reports that four independent reviewers have completed their review; their findings are not attached as GitHub review submissions, so the release record should include their signed findings before production promotion.
 - Customer validation/pilot evidence is not claimed.
 - No Mainnet production capability, security certification or regulatory approval is claimed.
 
