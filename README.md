@@ -48,12 +48,14 @@ cd apps/api && npm ci && DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_
 
 See [AGENTS.md](AGENTS.md) for the judge/automation quick reference and [docs/DORAHACKS-SUBMISSION-COPY.md](docs/DORAHACKS-SUBMISSION-COPY.md) for the aligned Full Orbit summary.
 
-### Render deployment status (updated `2026-12-29T19:57Z`)
+### Render deployment status (updated `2026-12-29T20:16Z`)
 
-- **Full Orbit demo (`apps/demo`):** https://aion-x-full-orbit-demo.onrender.com — Render reports `live` from branch `submission/full-orbit-final-ready`.
-- **API health:** https://aion-x-api-knbr.onrender.com/v1/health — Render reports the API deployment `live` from `main`, commit `12565bfb6c859cbd3ba669c1956e1ae955d2d3a6`.
-- **PostgreSQL:** 7/7 Prisma migrations applied successfully; 17 application tables; 0 incomplete migrations.
-- **Verification boundary:** API startup and route registration are confirmed in Render logs. Browser-level judge walkthrough and a witnessed end-to-end agent-to-Horizon payment remain open.
+- **Full Orbit demo (`apps/demo`):** https://aion-x-full-orbit-demo.onrender.com — Render reports `live` from `submission/full-orbit-final-ready`, commit `47df56c55d81e81a630eff7eeb3bea2832b55454` (deploy `dep-dcq19k2jnfac73dt03vg`).
+- **API:** https://aion-x-api-knbr.onrender.com — Render reports `live` from `main`, commit `d23fe396bab222d4f932579a30125fd475f1965b` (deploy `dep-dcq1219ksfps73fhvuug`).
+- **Public endpoint smoke test:** PASS — API health HTTP 200, demo-origin CORS preflight accepted, and demo HTTP 200 with AION X content ([GitHub Actions run](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52602170775)).
+- **Demo CI:** PASS for the latest payment-recovery change ([GitHub Actions run](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52604824524)).
+- **PostgreSQL:** 7/7 Prisma migrations applied; 17 application tables; 0 incomplete migrations (latest inspected state).
+- **Verification boundary:** Public HTTP, CORS and build checks pass. A clean judge-session walkthrough and one witnessed API-governed agent-to-Horizon payment remain open.
 
 ### '26 Mixtape alignment
 
@@ -93,7 +95,7 @@ See the concise [AION X project summary](docs/AION-X-PROJECT-SUMMARY.md) for the
 - **Judge walkthrough:** [AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md](AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
 - **Consolidated Testnet evidence:** [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md)
 
-All **12 reported Stellar Testnet payments** have complete 64-character hashes and returned `successful: true` when independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z` (**3,143.0000000 XLM** total). The Full Orbit static demo was deployed to Render at `2026-12-29T19:51:00Z`; see [docs/RENDER-HOSTING-DEPLOYMENT.md](docs/RENDER-HOSTING-DEPLOYMENT.md) for the current service record and verification boundaries. See [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) for the exact transaction evidence.
+All **12 reported Stellar Testnet payments** have complete 64-character hashes and returned `successful: true` when independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z` (**3,143.0000000 XLM** total). The Full Orbit static demo's latest recovery build was deployed to Render at `2026-12-29T20:15:37Z`; see [docs/RENDER-HOSTING-DEPLOYMENT.md](docs/RENDER-HOSTING-DEPLOYMENT.md) for the current service record and verification boundaries. See [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) for the exact transaction evidence.
 
 ## Overview
 
