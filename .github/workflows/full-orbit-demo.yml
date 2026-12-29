@@ -26,9 +26,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install demo dependencies
+      - name: Install demo dependencies from lockfile
         working-directory: apps/demo
-        run: npm install
+        run: npm ci
       - name: Type-check and build demo
         working-directory: apps/demo
         run: npm run build
