@@ -7,9 +7,9 @@
 
 ## Summary
 
-The project owner reports **11 successful Stellar Testnet payments**. The repository records below contain **nine complete transaction hashes** supplied in project records. Two further reported payments are represented only by partial hashes in the conversation records available for this update.
+The project owner reports **12 successful Stellar Testnet payments**. The repository records below contain **ten complete transaction hashes** supplied in project records. Two further reported payments are represented only by partial hashes in the conversation records available for this update.
 
-Accordingly, the project may state that **11 successful payments are owner-reported**, while **nine complete hashes are currently recorded in this document**. Do not describe all eleven as independently verified until all explorer records are checked and the two missing complete hashes are recovered.
+Accordingly, the project may state that **12 successful payments are owner-reported**, while **ten complete hashes are currently recorded in this document**. Do not describe all twelve as independently verified until all explorer records are checked and the two missing complete hashes are recovered.
 
 ## Complete transaction hashes currently recorded
 
@@ -26,14 +26,17 @@ Accordingly, the project may state that **11 successful payments are owner-repor
 | 9 | Not recorded | Successful; owner-reported | Not recorded | Not recorded | Partial hash: `71fcafe…b604` (full hash required) |
 | 10 | Not recorded | Successful; owner-reported | Not recorded | Not recorded | Partial hash: `706fff4648579c8e31427014b2d79d21904dc044…` (full hash required) |
 | 11 | Not recorded | Successful; owner-reported | 6506900 | 2026-12-29 15:29:21 | [bf268992…a3ce3d3](https://horizon-testnet.stellar.org/transactions/bf2689922fccede7a1c39e73a36f6af434b6ed73b20d94e84119ca8e8a3ce3d3) |
+| 12 | Not recorded | Successful; owner-reported | 6506927 | 2026-12-29 15:31:36 | [51f7234b…769bd296](https://horizon-testnet.stellar.org/transactions/51f7234bd06cb5848f433d8f4a09c65fc1adb07a66637e9b4391de1e769bd296) |
 
 **Transaction #11 additional metadata:** Source account: `GAVZAL2GD6XSSQ6LCYNACHQDTFSZPAMHOVY6VN7XN4TXE2MD6SJAUQFL`; sequence number: `27690551805476880`; transaction size: 216 bytes; max fee: 0.0001 XLM; fee charged: 0.00001 XLM; precondition valid before 2026-12-29 15:32:12 UTC. The payment amount was not included in the supplied transaction summary and is therefore marked “Not recorded”.
 
-**Important:** Rows 9 and 10 contain partial hashes only, not transaction-specific explorer links. They are not counted among the nine complete hashes. Transaction #11 has a complete hash supplied by the owner, but its explorer record should still be checked independently.
+**Transaction #12 additional metadata:** Source account: `GAVZAL…JAUQFL`; sequence number: `27690551805476881`; transaction size: 216 bytes; max fee: 0.001 XLM; fee charged: 0.00001 XLM; precondition valid before 2026-12-29 15:34:28 UTC. The payment amount was not included in the supplied transaction summary and is therefore marked “Not recorded”.
+
+**Important:** Rows 9 and 10 contain partial hashes only, not transaction-specific explorer links. They are not counted among the ten complete hashes. Transactions #11 and #12 have complete hashes supplied by the owner, but their explorer records should still be checked independently.
 
 ## Remaining incomplete hash records
 
-The owner reports eleven successful payments in total. Rows 9 and 10 have only partial hashes in the records retrieved for this update. Recover both complete 64-character hashes and add transaction-specific Horizon links before claiming eleven individually verifiable transactions.
+The owner reports twelve successful payments in total. Rows 9 and 10 have only partial hashes in the records retrieved for this update. Recover both complete 64-character hashes and add transaction-specific Horizon links before claiming twelve individually verifiable transactions.
 
 ## What these records prove — and do not prove
 
