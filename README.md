@@ -87,7 +87,7 @@ See the concise [AION X project summary](docs/AION-X-PROJECT-SUMMARY.md) for the
 ## Full Orbit judge quick links
 
 - **Public source repository:** this GitHub repository.
-- **Live Render demo:** https://aion-x-demo.onrender.com
+- **Live Render demo:** https://aion-x-full-orbit-demo.onrender.com
 - **Render API health endpoint:** https://aion-x-api-knbr.onrender.com/v1/health
 - **Judge walkthrough:** [AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md](AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
 - **Consolidated Testnet evidence:** [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md)
