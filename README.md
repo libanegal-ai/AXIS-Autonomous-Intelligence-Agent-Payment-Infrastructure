@@ -15,7 +15,7 @@
 - **Judge walkthrough:** [AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md](AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
 - **Consolidated Testnet evidence:** [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md)
 
-The project owner reports ten successful Stellar Testnet payments. The evidence pack distinguishes complete hashes from incomplete or owner-reported records; do not claim that all ten have been independently verified until every full hash is checked on Stellar Horizon.
+The project owner reports **12 successful Stellar Testnet payments**. The evidence pack currently contains **10 complete transaction hashes** and **2 partial hash records**. Each record is labelled according to its evidence status; do not claim all 12 are independently verified.
 
 ## Overview
 
@@ -23,7 +23,7 @@ AION X is a proposed financial infrastructure platform centred on an **Agent Wal
 
 AION X is not intended to give AI models unrestricted control of funds or private keys. The core principle is:
 
-**AI may propose. Policies must authorize. The wallet owner controls signing. Independent evidence must verify.**
+**AI may initiate. Policies must authorize. Secure infrastructure must execute. Independent evidence must verify.**
 
 ## Official product framework
 
@@ -73,11 +73,14 @@ The design groups capabilities into logical modules. It does not require a separ
 
 - **Initial network target:** Stellar.
 - **Initial environment:** Stellar Testnet for development and validation.
-- **Initial asset direction:** USDC, subject to supported network issuance, issuer requirements and technical/legal validation.
+- **Implemented demonstration asset:** native XLM on Stellar Testnet.
+- **Future asset direction:** USDC, subject to supported network issuance, issuer requirements and technical/legal validation.
 - **Smart contracts:** Soroban where a contract is required and justified.
 - **Future network research:** Ethereum and Solana; no production support is implied.
 
 ## Recorded Stellar Testnet payment demonstrations
+
+**Current evidence count:** 12 successful payments are owner-reported; 10 complete transaction hashes are recorded in the evidence pack, while 2 records still have partial hashes. Amounts and metadata are not available for every payment. The consolidated table and verification caveats are maintained in [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md).
 
 ### 10 XLM native payment
 
@@ -224,9 +227,9 @@ Render is the selected hosting platform. Existing API and demo services are host
 
 ## Project status and evidence discipline
 
-**Status: Proposed engineering specification / architecture and implementation planning, with verified Stellar Testnet payment demonstrations.**
+**Status: Active development and Testnet demonstration.** The repository contains a working human-governed Stellar Testnet payment path and a scoped agent-credential/payment-intent API path. The payment evidence records are separate from proof of the complete governed agent workflow. Live device compatibility, clean-clone judge walkthrough, customer validation/pilot and independent security review remain release-evidence gates.
 
-This repository's architecture describes intended design. A capability must not be described as implemented, tested, secure, compliant or production-ready until the corresponding code, tests, operational evidence and independent reviews exist. No certification, regulatory approval, custody authorisation or security audit is claimed by this documentation.
+This repository contains both implemented components and proposed roadmap capabilities. A capability must not be described as implemented, tested, secure, compliant or production-ready until the corresponding code, tests, operational evidence and independent reviews exist. Agent credentials are least-privilege: an agent may create a payment intent but cannot approve, sign, broadcast, reconcile or access wallet keys. Human authorization and wallet-owner signing remain separate trust boundaries. No certification, regulatory approval, custody authorisation or security audit is claimed by this documentation.
 
 ## Organisation
 
