@@ -1,5 +1,5 @@
-import { Body, ConflictException, Controller, Get, Param, Post, Put, Req, UseGuards } from "@nestjs/common";
-import { PaymentAuthorizationDecision } from "@prisma/client";
+import { Body, ConflictException, Controller, Get, Param, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
+import { PaymentAuthorizationDecision, PaymentAuthorizationStatus } from "@prisma/client";
 import { OrganizationAccessGuard } from "../identity/organization-access.guard";
 import { MinimumOrganizationRole } from "../identity/organization-role.decorator";
 import { MembershipRole } from "../identity/role-policy";
@@ -57,6 +57,14 @@ export class FinancialPolicyController {
   @MinimumOrganizationRole("OWNER")
   unfreeze(@Req() request: PolicyRequest) {
     return this.policies.setEmergencyFreeze(request.organizationContext.organizationId, request.organizationContext.userId, false);
+  }
+
+  @Get("payment-authorizations")
+  @MinimumOrganizationRole("OPERATOR")
+  listAuthorizations(@Req() request: PolicyRequest, @Query("status") status?: string) {
+    const allowed = Object.values(PaymentAuthorizationStatus) as string[];
+    if (status && !allowed.includes(status)) throw new ConflictException("Invalid payment authorization status.");
+    return this.policies.listAuthorizations(request.organizationContext.organizationId, status as PaymentAuthorizationStatus | undefined);
   }
 
   @Post("payment-authorizations")
