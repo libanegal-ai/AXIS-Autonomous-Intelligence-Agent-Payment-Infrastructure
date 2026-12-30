@@ -37,7 +37,7 @@ jobs:
       - name: Type-check API
         run: npm run typecheck
       - name: Run identity, financial policy, wallet and Stellar boundary tests
-        run: npm run test:identity && npm run test:policy && npm run test:wallet && npm run test:stellar-sdk && npm run test:signing && npm run test:xdr && npm run test:custody
+        run: npm run test:identity && npm run test:agents && npm run test:policy && npm run test:wallet && npm run test:stellar-sdk && npm run test:signing && npm run test:xdr && npm run test:custody
 
   postgres-integration:
     runs-on: ubuntu-latest

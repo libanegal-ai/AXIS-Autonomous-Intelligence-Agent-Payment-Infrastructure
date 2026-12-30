@@ -19,7 +19,8 @@
     "test:signing": "tsx --test src/signing/*.spec.ts",
     "test:xdr": "tsx --test src/signing/stellar-xdr-verifier.spec.ts",
     "test:custody": "tsx --test src/signing/testnet-execution-coordinator.spec.ts",
-    "test:integration": "tsx --test src/integration/*.integration.spec.ts"
+    "test:integration": "tsx --test src/integration/*.integration.spec.ts",
+    "test:agents": "tsx --test src/agents/*.spec.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
