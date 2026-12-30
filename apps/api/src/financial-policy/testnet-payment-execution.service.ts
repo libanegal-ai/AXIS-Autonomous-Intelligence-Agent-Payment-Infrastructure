@@ -49,12 +49,25 @@ export class TestnetPaymentExecutionService {
       throw new ConflictException("Only source-bound native XLM Stellar Testnet authorizations are supported.");
     const control = await this.prisma.organizationPaymentControl.findUnique({ where: { organizationId } });
     if (control?.frozen) throw new ConflictException("Emergency payment freeze is active; execution is blocked.");
-    const verification = verifySignedStellarTestnetXdr(signedEnvelopeXdr, {
-      network: "stellar-testnet", source: authorization.sourceAddress, destination: authorization.recipient,
-      amount: authorization.amount.toFixed(7), assetCode: "XLM", expiresAt: authorization.expiresAt.toISOString(),
-    }, new Date().toISOString());
-    if (!verification.verified) throw new ConflictException("Signed envelope rejected: " + verification.code + ".");
-    const hash = verification.transactionHash.toLowerCase();
+    let hash: string;
+    if (authorization.status === "EXECUTING") {
+      // The original envelope was fully verified before the reservation. On retry, require
+      // the exact same transaction hash; do not reapply expired timebounds to a claimed tx.
+      try {
+        const parsed = TransactionBuilder.fromXdr(signedEnvelopeXdr, Networks.TESTNET);
+        if ("innerTransaction" in parsed) throw new Error("FEE_BUMP_NOT_ALLOWED");
+        hash = Buffer.from(parsed.hash()).toString("hex").toLowerCase();
+      } catch {
+        throw new ConflictException("Reserved execution retry must use the original signed Stellar envelope.");
+      }
+    } else {
+      const verification = verifySignedStellarTestnetXdr(signedEnvelopeXdr, {
+        network: "stellar-testnet", source: authorization.sourceAddress, destination: authorization.recipient,
+        amount: authorization.amount.toFixed(7), assetCode: "XLM", expiresAt: authorization.expiresAt.toISOString(),
+      }, new Date().toISOString());
+      if (!verification.verified) throw new ConflictException("Signed envelope rejected: " + verification.code + ".");
+      hash = verification.transactionHash.toLowerCase();
+    }
     if (!HASH_PATTERN.test(hash)) throw new ConflictException("Verified transaction hash is invalid.");
 
     if (authorization.status === "EXECUTING" && authorization.stellarTransactionHash !== hash)
