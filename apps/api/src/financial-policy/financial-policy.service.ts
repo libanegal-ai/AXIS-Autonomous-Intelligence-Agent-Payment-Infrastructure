@@ -286,6 +286,22 @@ export class FinancialPolicyService {
       ?? { organizationId, frozen: false, freezeReason: null };
   }
 
+  async listAuthorizations(organizationId: string, status?: PaymentAuthorizationStatus) {
+    return this.prisma.paymentAuthorizationRequest.findMany({
+      where: { organizationId, ...(status ? { status } : {}) },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      select: {
+        id: true, agentId: true, requestedByUserId: true, requestedByAgentId: true,
+        approvedByUserId: true, amount: true, assetCode: true, network: true,
+        recipient: true, sourceAddress: true, status: true, decision: true,
+        decisionReason: true, expiresAt: true, createdAt: true, decidedAt: true,
+        executedAt: true, stellarTransactionHash: true, stellarLedger: true,
+        agent: { select: { name: true } },
+      },
+    });
+  }
+
   async getAuthorization(organizationId: string, requestId: string) {
     const request = await this.prisma.paymentAuthorizationRequest.findFirst({ where: { id: requestId, organizationId } });
     if (!request) throw new NotFoundException("Payment authorization request not found.");
