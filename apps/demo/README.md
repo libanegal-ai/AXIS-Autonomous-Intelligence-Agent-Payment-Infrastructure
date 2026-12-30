@@ -69,7 +69,7 @@ The console provides:
 - Separate ADMIN/OWNER approval or rejection actions for pending payment intents. The API enforces authorization and records the decision in the audit chain.
 - Append-only audit history and ADMIN/OWNER audit-chain integrity verification.
 
-The console deliberately does not let an agent credential approve a request, link a wallet, sign, submit, reconcile or access wallet keys. Agent credentials can create payment intents only. The wallet owner remains responsible for local transaction signing and the Stellar Testnet payment demo remains a separate workflow.
+The console deliberately does not let an agent credential approve a request, link a wallet, sign, submit, reconcile or access wallet keys. The browser demo can submit an agent-originated request to `POST /v1/agent/payment-intents`; the human session remains separate for later status, approval and execution. Agent credentials can create payment intents only. The wallet owner remains responsible for local transaction signing and the Stellar Testnet payment demo remains a separate workflow.
 
 ### API access used by the console
 
