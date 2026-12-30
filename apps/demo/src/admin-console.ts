@@ -66,7 +66,7 @@ export function initAdminConsole(context: ConsoleContext): void {
         <div id="credentialsList" class="console-list"><div class="empty-state">No agent selected.</div></div>
       </article>
     </section>
-    <section class="panel console-panel intent-panel">
+    <section id="intentPanel" class="panel console-panel intent-panel">
       <div class="panel-head"><div><div class="eyebrow">POLICY & APPROVAL</div><h2>Payment intents</h2></div><span class="step">03</span></div>
       <div class="intent-toolbar"><select id="intentStatus"><option value="">All statuses</option><option value="PENDING_APPROVAL">Pending approval</option><option value="AUTHORIZED">Authorized</option><option value="REJECTED">Rejected</option><option value="EXECUTED">Executed</option><option value="EXPIRED">Expired</option></select><button id="intentRefresh" class="btn secondary">Load intents</button></div>
       <div id="intentsList" class="console-list"><div class="empty-state">Connect the API to load payment intents.</div></div>
@@ -91,6 +91,8 @@ export function initAdminConsole(context: ConsoleContext): void {
   const credentialsList = byId<HTMLDivElement>("credentialsList");
   const intentsList = byId<HTMLDivElement>("intentsList");
   const credentialForm = byId<HTMLFormElement>("credentialForm");
+  const agentCreateForm = byId<HTMLFormElement>("agentCreateForm");
+  const intentPanel = byId<HTMLElement>("intentPanel");
   const credentialHint = byId<HTMLDivElement>("credentialAgentHint");
   const reveal = byId<HTMLDivElement>("credentialReveal");
   let agents: Agent[] = [];
@@ -103,6 +105,9 @@ export function initAdminConsole(context: ConsoleContext): void {
   };
   const canAdmin = (): boolean => role() === "OWNER" || role() === "ADMIN";
   const canDecide = canAdmin;
+  const canReadIntents = (): boolean => role() === "OWNER" || role() === "ADMIN" || role() === "OPERATOR";
+  agentCreateForm.hidden = !canAdmin();
+  intentPanel.hidden = !canReadIntents();
 
   function notify(text: string, error = false) {
     message.textContent = text;
@@ -193,6 +198,13 @@ export function initAdminConsole(context: ConsoleContext): void {
   }
 
   async function loadCredentials() {
+    if (!canAdmin()) {
+      credentialHint.hidden = false;
+      credentialHint.textContent = "ADMIN or OWNER role is required to manage credentials.";
+      credentialForm.hidden = true;
+      credentialsList.innerHTML = '<div class="empty-state">Credential metadata is restricted to organization administrators.</div>';
+      return;
+    }
     if (!selectedAgentId) {
       credentialHint.hidden = false;
       credentialHint.textContent = "Select an active agent to manage credentials.";
@@ -240,7 +252,8 @@ export function initAdminConsole(context: ConsoleContext): void {
     byId<HTMLButtonElement>("consoleRefresh").disabled = true;
     try {
       await loadAgents();
-      await loadIntents();
+      if (canReadIntents()) await loadIntents();
+      else intentsList.innerHTML = '<div class="empty-state">OPERATOR, ADMIN or OWNER role is required to view payment intents.</div>';
       await loadAudit();
       notify("Organization data refreshed.");
     } catch (error) {
@@ -270,8 +283,8 @@ export function initAdminConsole(context: ConsoleContext): void {
       verifyButton.disabled = false;
     }
   });
-  byId<HTMLButtonElement>("intentRefresh").addEventListener("click", () => void loadIntents().catch((error: unknown) => notify(error instanceof Error ? error.message : "Could not load intents.", true)));
-  byId<HTMLSelectElement>("intentStatus").addEventListener("change", () => void loadIntents().catch((error: unknown) => notify(error instanceof Error ? error.message : "Could not load intents.", true)));
+  byId<HTMLButtonElement>("intentRefresh").addEventListener("click", () => { if (canReadIntents()) void loadIntents().catch((error: unknown) => notify(error instanceof Error ? error.message : "Could not load intents.", true)); else notify("OPERATOR role or higher is required.", true); });
+  byId<HTMLSelectElement>("intentStatus").addEventListener("change", () => { if (canReadIntents()) void loadIntents().catch((error: unknown) => notify(error instanceof Error ? error.message : "Could not load intents.", true)); });
 
   byId<HTMLFormElement>("agentCreateForm").addEventListener("submit", async (event) => {
     event.preventDefault();
