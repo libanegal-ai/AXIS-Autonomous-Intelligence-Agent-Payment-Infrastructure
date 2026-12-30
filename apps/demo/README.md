@@ -55,3 +55,29 @@ npm run preview
 - Stellar SDK: @stellar/stellar-sdk 17.5.0
 
 The app only displays a transaction hash after Horizon submission and a subsequent transaction/operation read-back match. A successful local build, wallet prompt, or submission response alone is not represented as independent ledger verification.
+
+## Operations console
+
+The demo now includes a separate Operations Console view, available after authenticating with an organization user session. It uses the organization-scoped API routes and the selected organization context; it does not persist the access token beyond the current page session.
+
+The console provides:
+- Agent inventory and creation. New agents are always created PAUSED and require a separate ADMIN/OWNER activation.
+- Agent status changes. Pausing or revoking an agent invalidates its active credentials.
+- Credential issue, metadata listing and revocation. Issuance is restricted to ACTIVE agents and expiry is 1–90 days. The raw credential is displayed once in the browser and is not stored by the console.
+- Payment-intent listing with status filtering and request attribution.
+- Separate ADMIN/OWNER approval or rejection actions for pending payment intents. The API enforces authorization and records the decision in the audit chain.
+
+The console deliberately does not let an agent credential approve a request, link a wallet, sign, submit, reconcile or access wallet keys. Agent credentials can create payment intents only. The wallet owner remains responsible for local transaction signing and the Stellar Testnet payment demo remains a separate workflow.
+
+### API access used by the console
+
+- `GET /organizations/current/agents`
+- `POST /organizations/current/agents`
+- `PATCH /organizations/current/agents/:id/status`
+- `GET /organizations/current/agents/:id/credentials`
+- `POST /organizations/current/agents/:id/credentials`
+- `POST /organizations/current/agents/:id/credentials/:credentialId/revoke`
+- `GET /organizations/current/payment-authorizations?status=PENDING_APPROVAL`
+- `POST /organizations/current/payment-authorizations/:id/decision`
+
+All organization routes require the authenticated human bearer session and the selected `X-Organization-Id` header. The console hides privileged controls for roles that cannot use them, while the API remains the enforcement boundary.
