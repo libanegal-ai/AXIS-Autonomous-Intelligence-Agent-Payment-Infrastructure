@@ -59,7 +59,7 @@ export class AuthController {
     @Ip() ipAddress?: string,
   ) {
     await this.rateLimiter.consume(`mfa-confirm:${ipAddress ?? "unknown"}`, MFA_LIMIT_PER_WINDOW, RATE_LIMIT_WINDOW_MS);
-    if (typeof body?.code !== "string" || !/^\\d{6}$/u.test(body.code)) {
+    if (typeof body?.code !== "string" || !/^\d{6}$/u.test(body.code)) {
       throw new UnauthorizedException("A six-digit MFA code is required.");
     }
     return this.auth.confirmMfa(this.extractBearer(authorization), body.code);
@@ -77,7 +77,7 @@ export class AuthController {
       body.password.length === 0 ||
       body.password.length > 1024 ||
       typeof body?.code !== "string" ||
-      !/^\\d{6}$/u.test(body.code)
+      !/^\d{6}$/u.test(body.code)
     ) {
       throw new UnauthorizedException("Password and a six-digit MFA code are required.");
     }
