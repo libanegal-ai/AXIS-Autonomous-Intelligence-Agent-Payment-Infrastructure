@@ -1,6 +1,6 @@
 # AION X — Final Release Status and Remaining Acceptance Gates
 
-**Status date:** 29 December 2026, 20:16 UTC  
+**Status date:** 30 December 2026, 00:20 UTC  
 **Project:** AION X — Governed AI Agent Payments & Financial Infrastructure  
 **Hosting:** Render only  
 **Network scope:** Stellar Testnet, native XLM
@@ -57,3 +57,25 @@ These are evidence gates, not tasks that can be truthfully marked complete by do
 Do not claim 100/100 judging score, guaranteed win, Mainnet readiness, production custody, independent security certification, regulatory approval, or a completed customer pilot. Successful Testnet transfers and passing public HTTP checks do not establish those claims.
 
 **Release decision:** The Render deployment and automated public smoke checks are live and passing. AION X remains a Testnet demonstration until the witnessed governed payment and the external evidence gates above are completed.
+
+
+## Live operations update — 30 December 2026
+
+The connected Render workspace was rechecked after the API and demo deployments.
+
+- API service `aion-x-api`: live on `main`, deploy `dep-dcq1219ksfps73fhvuug`, commit `d23fe396bab222d4f932579a30125fd475f1965b`.
+- Full Orbit demo: live on `submission/full-orbit-final-ready`, deploy `dep-dcq19k2jnfac73dt03vg`, commit `47df56c55d81e81a630eff7eeb3bea2832b55454`.
+- Render PostgreSQL 18.7: all seven Prisma migrations applied, 17 application tables, no incomplete or rolled-back migrations.
+- Live row counts: 0 organizations, users, agents, wallets, spending policies, payment authorizations, audit events, ledger journals or ledger entries.
+- The Render database is on the Free plan and currently shows an expiry date of 28 January 2027. It is not a durable production database commitment.
+- Public API health, demo HTTP and demo-origin CORS smoke tests passed in [run 52602170775](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52602170775).
+
+### Agent-runtime scope clarification
+
+The currently deployed schema does not contain an `AgentCredential` or `AgentCredentialRateLimit` table, nor the wallet-link challenge/verified-wallet tables. The current deployed payment API demonstrates authenticated organization-user payment authorization for an agent record; it does not yet prove the complete machine-credential agent runtime or backend wallet-link proof lifecycle. Do not describe those capabilities as production-implemented until their separate integration is merged, tested and deployed.
+
+### Atomic-audit hardening
+
+[PR #73](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/pull/73) passed API and PostgreSQL 18 checks in [run 52644271126](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52644271126), then was squash-merged into the Full Orbit integration branch. It makes policy/payment/approval/freeze/reconciliation writes atomic with their audit events and adds rollback tests. It has **not** been merged to `main` or deployed to Render.
+
+PR #71 remains Draft and currently not mergeable against the latest `main`. It must be reconciled with current main and the remaining agent-credential/wallet-link implementation before release. The live Render database has no payment authorization or audit-event records, so a witnessed API-governed payment is still outstanding.
