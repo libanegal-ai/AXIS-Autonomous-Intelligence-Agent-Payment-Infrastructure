@@ -306,6 +306,7 @@ Render is the selected hosting platform. Existing API and demo services are host
 - [Full Orbit judge runbook](AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
 - [Stellar Testnet transaction evidence index](docs/evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md)
 - [Stellar Testnet 1 XLM transaction evidence](docs/evidence/STELLAR-TESTNET-TRANSACTION-95770F22.md)
+- [Stellar Hacks: Full Orbit 2026 readiness matrix](docs/STELLAR-FULL-ORBIT-READINESS.md)
 
 ## Project status and evidence discipline
 
