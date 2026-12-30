@@ -91,7 +91,7 @@ test("reconciles successfully when duplicate submission already landed", async (
 test("does not claim success when submission and reconciliation both fail", async () => {
   const f = fixture({}, { submitError: true, reconcileError: true });
   await assert.rejects(() => f.service.execute("org-1", "operator-1", "authorization-1", buildSigned()),
-    /rejected the signed transaction\. It was not executed/u);
+    /Submission outcome is uncertain/u);
 });
 test("surfaces the transaction hash when reconciliation is pending after submission", async () => {
   const f = fixture({}, { reconcileError: true }); const xdr = buildSigned();
