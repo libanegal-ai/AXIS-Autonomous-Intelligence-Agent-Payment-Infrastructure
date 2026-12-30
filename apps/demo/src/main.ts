@@ -45,8 +45,10 @@ app.innerHTML = `
           <button id="connectApi" class="btn secondary">Authenticate with AION X API</button>
           <label for="organization">Organization</label>
           <select id="organization" disabled><option value="">Connect API first</option></select>
-          <label for="agentId">Active agent UUID</label>
+          <label for="agentId">Active agent UUID <span>required for user-originated requests</span></label>
           <input id="agentId" spellcheck="false" placeholder="UUID of an ACTIVE agent" />
+          <label for="agentCredential">Agent runtime credential <span>optional · agent-originated request</span></label>
+          <input id="agentCredential" type="password" autocomplete="off" spellcheck="false" placeholder="aionx_agent_… · never saved" />
           <div id="apiStatus" class="wallet-state">Not connected — local demo rules only</div>
         </div>
         <label for="destination">Recipient Stellar address</label>
