@@ -21,16 +21,17 @@ function decimal(value: string, field: string, allowZero = false): Prisma.Decima
 function sameIntent(
   existing: {
     agentId: string; amount: Prisma.Decimal; assetCode: string; network: string;
-    recipient: string; sourceAddress: string | null; requestedByUserId: string | null; requestedByAgentId: string | null;
+    recipient: string; sourceAddress: string | null; requestedByUserId: string | null; requestedByAgentId: string | null; requestedByCredentialId: string | null;
   },
   input: RequestPaymentInput,
-  actor: { userId?: string; agentId?: string },
+  actor: { userId?: string; agentId?: string; credentialId?: string },
 ): boolean {
   return existing.agentId === input.agentId && existing.amount.eq(input.amount) &&
     existing.assetCode === input.assetCode && existing.network === input.network &&
     existing.recipient === input.recipient && existing.sourceAddress === input.sourceAddress &&
     existing.requestedByUserId === (actor.userId ?? null) &&
-    existing.requestedByAgentId === (actor.agentId ?? null);
+    existing.requestedByAgentId === (actor.agentId ?? null) &&
+    existing.requestedByCredentialId === (actor.credentialId ?? null);
 }
 
 @Injectable()
@@ -168,6 +169,7 @@ export class FinancialPolicyService {
               organizationId, agentId: input.agentId, policyId: policy.id,
               requestedByUserId: actor.userId ?? null,
               requestedByAgentId: actor.agentId ?? null,
+              requestedByCredentialId: actor.credentialId ?? null,
               idempotencyKey: input.idempotencyKey, amount, assetCode: input.assetCode, network: input.network,
               recipient: input.recipient, sourceAddress: input.sourceAddress, status,
               expiresAt: new Date(now.getTime() + 15 * 60 * 1000),
@@ -178,7 +180,7 @@ export class FinancialPolicyService {
             action: createdRequest.status === "AUTHORIZED" ? "PAYMENT_AUTHORIZED" : "PAYMENT_APPROVAL_REQUIRED",
             resourceType: "PAYMENT_AUTHORIZATION", resourceId: createdRequest.id,
             metadata: {
-              agentId: createdRequest.agentId, requesterType: actor.agentId ? "AGENT" : "USER",
+              agentId: createdRequest.agentId, credentialId: actor.credentialId ?? null, requesterType: actor.agentId ? "AGENT" : "USER",
               amount: createdRequest.amount.toFixed(), assetCode: createdRequest.assetCode,
               network: createdRequest.network, status: createdRequest.status,
             },
@@ -215,6 +217,21 @@ export class FinancialPolicyService {
         return { expired: true as const };
       }
       if (request.requestedByUserId === actorUserId) throw new ForbiddenException("Requester cannot approve their own payment.");
+      if (request.requestedByAgentId) {
+        if (!request.requestedByCredentialId) {
+          throw new ForbiddenException("Agent-originated request lacks credential provenance; approval is blocked.");
+        }
+        const originatingCredential = await tx.agentCredential.findFirst({
+          where: { id: request.requestedByCredentialId, organizationId, agentId: request.requestedByAgentId },
+          select: { createdByUserId: true },
+        });
+        if (!originatingCredential) {
+          throw new ForbiddenException("Originating agent credential is unavailable; approval is blocked.");
+        }
+        if (originatingCredential.createdByUserId === actorUserId) {
+          throw new ForbiddenException("The human who issued the originating agent credential cannot approve its payment intent.");
+        }
+      }
 
       if (decision === "APPROVE") {
         const control = await tx.organizationPaymentControl.findUnique({ where: { organizationId } });
