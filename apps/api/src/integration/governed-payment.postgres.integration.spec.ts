@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { Keypair } from "@stellar/stellar-sdk";
 import { AuditService } from "../identity/audit.service";
 import { FinancialPolicyService } from "../financial-policy/financial-policy.service";
+import { TestnetPaymentReconciliationService } from "../financial-policy/testnet-payment-reconciliation.service";
 
 test("PostgreSQL persists governed payment intent, distinct approval, idempotency and audit chain", {
   skip: !process.env.DATABASE_URL,
@@ -114,6 +115,45 @@ test("PostgreSQL persists governed payment intent, distinct approval, idempotenc
     const rolledBackApproval = await prisma.paymentAuthorizationRequest.findUniqueOrThrow({ where: { id: pendingIntent.id } });
     assert.equal(rolledBackApproval.status, "PENDING_APPROVAL");
     assert.equal(rolledBackApproval.approvedByUserId, null, "approval must roll back if its audit event cannot be written");
+
+    const reconciliation = new TestnetPaymentReconciliationService(prisma as never, failingAudit as never);
+    const transactionHash = "a".repeat(64);
+    (reconciliation as any).horizon = {
+      transactions: () => ({
+        transaction: () => ({
+          call: async () => ({
+            hash: transactionHash,
+            successful: true,
+            ledger_attr: 123456,
+            source_account: sourceAddress,
+            memo_type: "none",
+          }),
+        }),
+      }),
+      operations: () => ({
+        forTransaction: () => ({
+          limit: () => ({
+            call: async () => ({
+              records: [{
+                type: "payment",
+                from: sourceAddress,
+                to: recipient,
+                amount: "2",
+                asset_type: "native",
+              }],
+            }),
+          }),
+        }),
+      }),
+    };
+    await assert.rejects(
+      () => reconciliation.verify(organization.id, approver.id, intent.id, transactionHash),
+      /simulated audit persistence failure/u,
+    );
+    const rolledBackReconciliation = await prisma.paymentAuthorizationRequest.findUniqueOrThrow({ where: { id: intent.id } });
+    assert.equal(rolledBackReconciliation.status, "AUTHORIZED");
+    assert.equal(rolledBackReconciliation.stellarTransactionHash, null,
+      "EXECUTED state and transaction hash must roll back if reconciliation audit cannot be written");
   } finally {
     await prisma.$disconnect();
   }
