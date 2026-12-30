@@ -39,8 +39,17 @@ export class TestnetPaymentExecutionService {
       throw new ConflictException("A signed Stellar transaction envelope is required.");
     const authorization = await this.prisma.paymentAuthorizationRequest.findFirst({ where: { id: authorizationId, organizationId } });
     if (!authorization) throw new NotFoundException("Payment authorization not found.");
-    if (authorization.status === "EXECUTED")
+    if (authorization.status === "EXECUTED") {
+      try {
+        const parsed = TransactionBuilder.fromXdr(signedEnvelopeXdr, Networks.TESTNET);
+        if ("innerTransaction" in parsed || !authorization.stellarTransactionHash ||
+            Buffer.from(parsed.hash()).toString("hex").toLowerCase() !== authorization.stellarTransactionHash.toLowerCase())
+          throw new Error("transaction mismatch");
+      } catch {
+        throw new ConflictException("Authorization was already executed with a different transaction.");
+      }
       return { status: "EXECUTED", transactionHash: authorization.stellarTransactionHash, authorization };
+    }
     if (authorization.status !== "AUTHORIZED" && authorization.status !== "EXECUTING")
       throw new ConflictException("Only an AUTHORIZED payment can be executed. Current status: " + authorization.status + ".");
     if (authorization.status === "AUTHORIZED" && authorization.expiresAt <= new Date())
