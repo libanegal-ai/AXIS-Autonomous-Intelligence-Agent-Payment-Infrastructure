@@ -6,6 +6,7 @@ import { MembershipRole } from "../identity/role-policy";
 import { FinancialPolicyService } from "./financial-policy.service";
 import { TestnetPaymentReconciliationService } from "./testnet-payment-reconciliation.service";
 import { AuditService } from "../identity/audit.service";
+import { TestnetPaymentExecutionService } from "./testnet-payment-execution.service";
 
 type PolicyRequest = { organizationContext: { organizationId: string; userId: string; role: MembershipRole } };
 
@@ -21,7 +22,7 @@ function assertUuid(value: string): string {
 @Controller("organizations/current")
 @UseGuards(OrganizationAccessGuard)
 export class FinancialPolicyController {
-  constructor(private readonly policies: FinancialPolicyService, private readonly reconciliation: TestnetPaymentReconciliationService, private readonly audit: AuditService) {}
+  constructor(private readonly policies: FinancialPolicyService, private readonly reconciliation: TestnetPaymentReconciliationService, private readonly audit: AuditService, private readonly execution: TestnetPaymentExecutionService) {}
 
   @Get("audit-events")
   @MinimumOrganizationRole("VIEWER")
