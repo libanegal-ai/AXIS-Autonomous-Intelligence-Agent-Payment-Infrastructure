@@ -169,6 +169,7 @@ model AgentCredential {
   createdAt       DateTime     @default(now())
   organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   agent           Agent        @relation(fields: [organizationId, agentId], references: [organizationId, id], onDelete: Cascade)
+  originatedPaymentAuthorizations PaymentAuthorizationRequest[] @relation("PaymentAuthorizationCredentialRequester")
   createdBy       User         @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
 
   @@unique([organizationId, id])
@@ -284,6 +285,7 @@ model PaymentAuthorizationRequest {
   policyId           String                      @db.Uuid
   requestedByUserId  String?                     @db.Uuid
   requestedByAgentId String?                     @db.Uuid
+  requestedByCredentialId String?                @db.Uuid
   approvedByUserId   String?                     @db.Uuid
   idempotencyKey     String
   amount             Decimal                     @db.Decimal(36, 18)
@@ -307,11 +309,13 @@ model PaymentAuthorizationRequest {
   policy             AgentSpendingPolicy         @relation(fields: [organizationId, policyId], references: [organizationId, id], onDelete: Restrict)
   requestedBy        User?                       @relation("PaymentAuthorizationRequester", fields: [requestedByUserId], references: [id], onDelete: Restrict)
   requestedByAgent   Agent?                      @relation("PaymentAuthorizationAgentRequester", fields: [organizationId, requestedByAgentId], references: [organizationId, id], onDelete: Restrict)
+  requestedByCredential AgentCredential?          @relation("PaymentAuthorizationCredentialRequester", fields: [organizationId, requestedByCredentialId], references: [organizationId, id], onDelete: Restrict)
   approvedBy         User?                       @relation("PaymentAuthorizationApprover", fields: [approvedByUserId], references: [id], onDelete: Restrict)
 
   @@unique([organizationId, idempotencyKey])
   @@index([organizationId, agentId, status, createdAt])
   @@index([organizationId, requestedByAgentId])
+  @@index([organizationId, requestedByCredentialId])
   @@index([organizationId, status, expiresAt])
 }
 
