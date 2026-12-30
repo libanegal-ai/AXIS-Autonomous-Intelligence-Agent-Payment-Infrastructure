@@ -19,6 +19,12 @@ function assertUuid(value: string): string {
   return value;
 }
 
+function assertBody(value: unknown): asserts value is Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new ConflictException("A JSON object request body is required.");
+  }
+}
+
 @Controller("organizations/current")
 @UseGuards(OrganizationAccessGuard)
 export class FinancialPolicyController {
@@ -56,6 +62,7 @@ export class FinancialPolicyController {
   @Put("payment-policies")
   @MinimumOrganizationRole("ADMIN")
   configurePolicy(@Req() request: PolicyRequest, @Body() body: Record<string, unknown>) {
+    assertBody(body);
     return this.policies.configurePolicy(request.organizationContext.organizationId, request.organizationContext.userId, {
       agentId: typeof body.agentId === "string" ? body.agentId : undefined,
       assetCode: String(body.assetCode ?? ""), perTransactionLimit: String(body.perTransactionLimit ?? ""),
@@ -74,6 +81,7 @@ export class FinancialPolicyController {
   @Post("payment-control/freeze")
   @MinimumOrganizationRole("ADMIN")
   freeze(@Req() request: PolicyRequest, @Body() body: Record<string, unknown>) {
+    assertBody(body);
     return this.policies.setEmergencyFreeze(request.organizationContext.organizationId, request.organizationContext.userId, true,
       typeof body.reason === "string" ? body.reason : undefined);
   }
@@ -95,6 +103,7 @@ export class FinancialPolicyController {
   @Post("payment-authorizations")
   @MinimumOrganizationRole("OPERATOR")
   requestPayment(@Req() request: PolicyRequest, @Body() body: Record<string, unknown>) {
+    assertBody(body);
     return this.policies.requestAuthorization(request.organizationContext.organizationId, request.organizationContext.userId, {
       agentId: String(body.agentId ?? ""), idempotencyKey: String(body.idempotencyKey ?? ""),
       amount: String(body.amount ?? ""), assetCode: String(body.assetCode ?? "").trim().toUpperCase(),
@@ -112,6 +121,7 @@ export class FinancialPolicyController {
   @Post("payment-authorizations/:id/verify-testnet")
   @MinimumOrganizationRole("OPERATOR")
   verifyTestnetPayment(@Req() request: PolicyRequest, @Param("id") id: string, @Body() body: Record<string, unknown>) {
+    assertBody(body);
     return this.reconciliation.verify(request.organizationContext.organizationId, request.organizationContext.userId, assertUuid(id),
       typeof body.transactionHash === "string" ? body.transactionHash : "");
   }
@@ -119,6 +129,7 @@ export class FinancialPolicyController {
   @Post("payment-authorizations/:id/decision")
   @MinimumOrganizationRole("ADMIN")
   decide(@Req() request: PolicyRequest, @Param("id") id: string, @Body() body: Record<string, unknown>) {
+    assertBody(body);
     if (body.decision !== "APPROVE" && body.decision !== "REJECT") throw new ConflictException("decision must be APPROVE or REJECT.");
     return this.policies.decide(request.organizationContext.organizationId, request.organizationContext.userId, assertUuid(id),
       body.decision as PaymentAuthorizationDecision, typeof body.reason === "string" ? body.reason : undefined);

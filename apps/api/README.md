@@ -82,3 +82,16 @@ Request body:
 The API accepts only a wallet-signed Stellar Testnet envelope matching the persisted authorization: source wallet, recipient, native XLM amount, network, bounded transaction time, fee ceiling, sequence and valid source signature. Fee-bump envelopes, memos, additional operations, substituted operation sources and mismatched payment fields are rejected.
 
 The API submits only the already-signed envelope to Stellar Testnet Horizon and then independently reconciles the resulting transaction and payment operation. The API has no wallet signing key and never signs. If Horizon submission succeeds but reconciliation is pending, the API returns the transaction hash and requires evidence-backed retry/reconciliation; callers must not create a second payment. The browser wallet remains the only signing authority.
+
+
+### Execution reservation and retry safety
+
+- Before any Horizon submission, the API atomically changes an authorization from `AUTHORIZED` to `EXECUTING` and reserves the exact verified Stellar transaction hash.
+- Concurrent requests cannot reserve a different transaction for the same authorization. An `EXECUTING` authorization accepts retries only for the same transaction hash.
+- An uncertain Horizon response never releases the reservation. Reconcile the reserved hash or retry the identical signed envelope; never construct a replacement payment.
+- Horizon reconciliation remains available after the authorization expiry only for the previously reserved hash. An unreserved `AUTHORIZED` request still expires normally.
+- `EXECUTING` amounts remain included in daily and monthly spending-limit calculations until independently reconciled.
+
+### MFA deployment secret
+
+The API requires `MFA_ENCRYPTION_KEY` for MFA enrollment and TOTP operations. It must be a base64-encoded 32-byte key, stored only as a protected environment secret (never in Git). Generate a key for a new deployment with `openssl rand -base64 32` and configure it in the Render API service environment before enabling MFA. If MFA secrets have already been encrypted, preserve the original key; replacing it without a planned re-encryption or recovery process makes existing MFA credentials unreadable.

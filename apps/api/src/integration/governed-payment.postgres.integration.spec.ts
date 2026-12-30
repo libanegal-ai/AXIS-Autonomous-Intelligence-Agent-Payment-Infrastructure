@@ -111,6 +111,25 @@ test("PostgreSQL persists governed payment intent, distinct approval, idempotenc
     assert.equal(agentApproved.approvedByUserId, approver.id);
     assert.equal(agentApproved.requestedByAgentId, agent.id);
 
+    // Exercise the database compare-and-set reservation under real concurrent PostgreSQL writes.
+    const claimA = "a".repeat(64);
+    const claimB = "b".repeat(64);
+    const claims = await Promise.all([
+      prisma.paymentAuthorizationRequest.updateMany({
+        where: { id: intent.id, organizationId: organization.id, status: "AUTHORIZED", stellarTransactionHash: null, expiresAt: { gt: new Date() } },
+        data: { status: "EXECUTING", stellarTransactionHash: claimA },
+      }),
+      prisma.paymentAuthorizationRequest.updateMany({
+        where: { id: intent.id, organizationId: organization.id, status: "AUTHORIZED", stellarTransactionHash: null, expiresAt: { gt: new Date() } },
+        data: { status: "EXECUTING", stellarTransactionHash: claimB },
+      }),
+    ]);
+    assert.equal(claims.reduce((total, result) => total + result.count, 0), 1,
+      "exactly one concurrent transaction may reserve an authorization");
+    const reserved = await prisma.paymentAuthorizationRequest.findUniqueOrThrow({ where: { id: intent.id } });
+    assert.equal(reserved.status, "EXECUTING");
+    assert.ok(reserved.stellarTransactionHash === claimA || reserved.stellarTransactionHash === claimB);
+
     const verification = await audit.verify(organization.id);
     assert.equal(verification.verified, true);
     assert.equal(verification.complete, true);
