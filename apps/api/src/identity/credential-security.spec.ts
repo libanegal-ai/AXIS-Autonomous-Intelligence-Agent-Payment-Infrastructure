@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { createOpaqueSecret, hashOpaqueSecret, hashPassword, verifyPassword, verifyTotp } from "./credential-security";
+import { createOpaqueSecret, hashOpaqueSecret, hashPassword, verifyPassword, verifyTotp, matchTotpStep } from "./credential-security";
 
 test("password hashes verify only the original password", async () => {
   const password = "AION-X-Strong-Passphrase-2026";
@@ -46,4 +46,10 @@ test("TOTP secret generation and recovery codes use expected formats", async () 
   assert.equal(codes.length, 10);
   assert.equal(new Set(codes).size, 10);
   assert.ok(codes.every((code) => /^[A-F0-9]{32}$/u.test(code)));
+});
+
+test("TOTP matcher returns the accepted time-step for replay protection", () => {
+  const secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+  assert.equal(matchTotpStep(secret, "287082", 59_000), 1n);
+  assert.equal(matchTotpStep(secret, "000000", 59_000), null);
 });
