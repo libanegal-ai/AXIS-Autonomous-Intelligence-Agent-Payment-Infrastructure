@@ -369,3 +369,11 @@ model MfaRecoveryCode {
 
   @@index([credentialId, usedAt])
 }
+
+model AuthRateLimitAttempt {
+  id        BigInt   @id @default(autoincrement())
+  bucketKey String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([bucketKey, createdAt])
+}
