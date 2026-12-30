@@ -17,10 +17,16 @@ export class TestnetPaymentReconciliationService {
     if (!authorization) throw new NotFoundException("Payment authorization not found.");
     const hash = transactionHash.toLowerCase();
     if (authorization.status === "EXECUTED" && authorization.stellarTransactionHash === hash) return authorization;
-    if (authorization.status !== "AUTHORIZED") throw new ConflictException("Only an AUTHORIZED payment can be reconciled.");
+    if (authorization.status !== "AUTHORIZED" && authorization.status !== "EXECUTING")
+      throw new ConflictException("Only an AUTHORIZED or reserved EXECUTING payment can be reconciled.");
+    if (authorization.status === "EXECUTING" && authorization.stellarTransactionHash !== hash)
+      throw new ConflictException("Transaction hash does not match the reserved execution attempt.");
     if (authorization.network !== "stellar-testnet" || authorization.assetCode !== "XLM" || !authorization.sourceAddress)
       throw new ConflictException("Only source-bound native XLM Stellar Testnet authorizations are supported.");
-    if (authorization.expiresAt <= new Date()) throw new ConflictException("Payment authorization has expired.");
+    // An EXECUTING reservation proves this exact hash was verified and claimed before expiry.
+    // Keep reconciliation available after expiry so delayed Horizon indexing cannot strand a real payment.
+    if (authorization.status === "AUTHORIZED" && authorization.expiresAt <= new Date())
+      throw new ConflictException("Payment authorization has expired.");
 
     let txRecord: any;
     let operations: any;
@@ -46,7 +52,7 @@ export class TestnetPaymentReconciliationService {
     try {
       const outcome = await this.prisma.$transaction(async (tx) => {
         const result = await tx.paymentAuthorizationRequest.updateMany({
-          where: { id: authorization.id, organizationId, status: "AUTHORIZED", stellarTransactionHash: null },
+          where: { id: authorization.id, organizationId, status: authorization.status, stellarTransactionHash: authorization.stellarTransactionHash },
           data: { status: "EXECUTED", executedAt: new Date(), stellarTransactionHash: hash,
             stellarLedger: txRecord.ledger_attr, stellarVerifiedAt: new Date() },
         });
