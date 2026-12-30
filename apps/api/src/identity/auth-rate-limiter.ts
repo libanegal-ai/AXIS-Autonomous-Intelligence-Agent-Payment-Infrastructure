@@ -19,7 +19,7 @@ export class AuthRateLimiter {
 
     const allowed = await this.prisma.$transaction(async (tx) => {
       // Serialize attempts for this key across all API instances before counting.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
       const rows = await tx.$queryRaw<CountRow[]>`
         SELECT COUNT(*)::bigint AS count
         FROM "AuthRateLimitAttempt"
