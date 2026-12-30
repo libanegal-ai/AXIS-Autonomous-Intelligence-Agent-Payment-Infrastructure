@@ -6,7 +6,7 @@ type AgentPaymentRequest = {
   agentCredentialContext: { organizationId: string; agentId: string; credentialId: string };
 };
 
-@Controller("agent/v1/payment-intents")
+@Controller("agent/payment-intents")
 @UseGuards(AgentCredentialGuard)
 export class AgentPaymentIntentsController {
   constructor(private readonly policies: FinancialPolicyService) {}
