@@ -73,6 +73,7 @@ enum EntryDirection {
 enum PaymentAuthorizationStatus {
   PENDING_APPROVAL
   AUTHORIZED
+  EXECUTING
   REJECTED
   EXECUTED
   CANCELLED
