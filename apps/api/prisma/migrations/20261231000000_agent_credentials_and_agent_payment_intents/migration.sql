@@ -46,3 +46,13 @@ ALTER TABLE "PaymentAuthorizationRequest"
 
 CREATE INDEX "PaymentAuthorizationRequest_organizationId_requestedByAgent_idx"
   ON "PaymentAuthorizationRequest"("organizationId", "requestedByAgentId");
+
+-- Shared per-credential sliding-window rate limit (60 requests per minute).
+CREATE TABLE "AgentCredentialRateLimitAttempt" (
+  "id" BIGSERIAL NOT NULL,
+  "bucketKey" TEXT NOT NULL,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "AgentCredentialRateLimitAttempt_pkey" PRIMARY KEY ("id")
+);
+CREATE INDEX "AgentCredentialRateLimitAttempt_bucketKey_createdAt_idx"
+  ON "AgentCredentialRateLimitAttempt"("bucketKey", "createdAt");
