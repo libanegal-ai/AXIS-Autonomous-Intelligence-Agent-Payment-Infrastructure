@@ -18,10 +18,20 @@ function decimal(value: string, field: string, allowZero = false): Prisma.Decima
   if (allowZero ? result.lt(0) : result.lte(0)) throw new ConflictException(field + " is outside the permitted range.");
   return result;
 }
-function sameIntent(existing: { agentId: string; amount: Prisma.Decimal; assetCode: string; network: string; recipient: string; sourceAddress: string | null }, input: RequestPaymentInput): boolean {
+function sameIntent(
+  existing: {
+    agentId: string; amount: Prisma.Decimal; assetCode: string; network: string;
+    recipient: string; sourceAddress: string | null; requestedByUserId: string | null; requestedByAgentId: string | null; requestedByCredentialId: string | null;
+  },
+  input: RequestPaymentInput,
+  actor: { userId?: string; agentId?: string; credentialId?: string },
+): boolean {
   return existing.agentId === input.agentId && existing.amount.eq(input.amount) &&
     existing.assetCode === input.assetCode && existing.network === input.network &&
-    existing.recipient === input.recipient && existing.sourceAddress === input.sourceAddress;
+    existing.recipient === input.recipient && existing.sourceAddress === input.sourceAddress &&
+    existing.requestedByUserId === (actor.userId ?? null) &&
+    existing.requestedByAgentId === (actor.agentId ?? null) &&
+    existing.requestedByCredentialId === (actor.credentialId ?? null);
 }
 
 @Injectable()
@@ -70,6 +80,23 @@ export class FinancialPolicyService {
   }
 
   async requestAuthorization(organizationId: string, actorUserId: string, input: RequestPaymentInput) {
+    return this.createAuthorization(organizationId, { userId: actorUserId }, input);
+  }
+
+  async requestAuthorizationAsAgent(
+    organizationId: string,
+    agentId: string,
+    credentialId: string,
+    input: Omit<RequestPaymentInput, "agentId">,
+  ) {
+    return this.createAuthorization(organizationId, { agentId, credentialId }, { ...input, agentId });
+  }
+
+  private async createAuthorization(
+    organizationId: string,
+    actor: { userId?: string; agentId?: string; credentialId?: string },
+    input: RequestPaymentInput,
+  ) {
     if (!UUID_PATTERN.test(input.agentId)) throw new ConflictException("Invalid agent ID.");
     if (!/^[A-Za-z0-9:_-]{12,128}$/u.test(input.idempotencyKey)) throw new ConflictException("A 12-128 character idempotency key is required.");
     if (!/^[A-Z0-9]{2,12}$/u.test(input.assetCode) || !/^[A-Za-z0-9_-]{2,40}$/u.test(input.network) ||
@@ -81,7 +108,7 @@ export class FinancialPolicyService {
       where: { organizationId_idempotencyKey: { organizationId, idempotencyKey: input.idempotencyKey } },
     });
     if (existing) {
-      if (!sameIntent(existing, input)) throw new ConflictException("Idempotency key reused for a different payment intent.");
+      if (!sameIntent(existing, input, actor)) throw new ConflictException("Idempotency key reused for a different payment intent or requester.");
       return existing;
     }
 
@@ -89,8 +116,26 @@ export class FinancialPolicyService {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
         created = await this.prisma.$transaction(async (tx) => {
-          const agent = await tx.agent.findFirst({ where: { id: input.agentId, organizationId, status: "ACTIVE" }, select: { id: true } });
+          const now = new Date();
+          const agent = await tx.agent.findFirst({
+            where: { id: input.agentId, organizationId, status: "ACTIVE" },
+            select: { id: true },
+          });
           if (!agent) throw new ForbiddenException("Agent is not active in this organization.");
+
+          if (actor.agentId) {
+            if (!actor.credentialId || actor.agentId !== input.agentId) throw new ForbiddenException("Agent credential scope mismatch.");
+            const credential = await tx.agentCredential.findFirst({
+              where: {
+                id: actor.credentialId, organizationId, agentId: actor.agentId,
+                revokedAt: null, expiresAt: { gt: now },
+              },
+              select: { id: true },
+            });
+            if (!credential) throw new ForbiddenException("Agent credential is no longer active.");
+            await tx.agentCredential.update({ where: { id: credential.id }, data: { lastUsedAt: now } });
+          }
+
           const control = await tx.organizationPaymentControl.findUnique({ where: { organizationId } });
           if (control?.frozen) throw new ForbiddenException("Emergency payment freeze is active.");
           const policy = await tx.agentSpendingPolicy.findUnique({
@@ -100,7 +145,6 @@ export class FinancialPolicyService {
           });
           if (!policy || !policy.enabled) throw new ForbiddenException("No enabled spending policy covers this agent and asset.");
 
-          const now = new Date();
           const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
           const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
           const usageWhere = { organizationId, ...(policy.agentId ? { agentId: input.agentId } : {}), assetCode: input.assetCode, OR: [
@@ -111,26 +155,36 @@ export class FinancialPolicyService {
             tx.paymentAuthorizationRequest.aggregate({ where: { ...usageWhere, createdAt: { gte: dayStart } }, _sum: { amount: true } }),
             tx.paymentAuthorizationRequest.aggregate({ where: { ...usageWhere, createdAt: { gte: monthStart } }, _sum: { amount: true } }),
           ]);
-          const dailyUsed = daily._sum.amount ?? new Prisma.Decimal(0);
-          const monthlyUsed = monthly._sum.amount ?? new Prisma.Decimal(0);
           const evaluation = evaluatePaymentPolicy({
             amount: amount.toFixed(), perTransactionLimit: policy.perTransactionLimit.toFixed(),
-            dailyUsed: dailyUsed.toFixed(), dailyLimit: policy.dailyLimit.toFixed(),
-            monthlyUsed: monthlyUsed.toFixed(), monthlyLimit: policy.monthlyLimit.toFixed(),
+            dailyUsed: (daily._sum.amount ?? new Prisma.Decimal(0)).toFixed(), dailyLimit: policy.dailyLimit.toFixed(),
+            monthlyUsed: (monthly._sum.amount ?? new Prisma.Decimal(0)).toFixed(), monthlyLimit: policy.monthlyLimit.toFixed(),
             approvalThreshold: policy.approvalThreshold.toFixed(), recipient: input.recipient,
             allowedRecipients: policy.allowedRecipients, network: input.network, allowedNetworks: policy.allowedNetworks,
           });
           if (!evaluation.allowed) throw new ForbiddenException(evaluation.reason);
           const status: PaymentAuthorizationStatus = evaluation.requiresApproval ? "PENDING_APPROVAL" : "AUTHORIZED";
           const createdRequest = await tx.paymentAuthorizationRequest.create({
-            data: { organizationId, agentId: input.agentId, policyId: policy.id, requestedByUserId: actorUserId,
+            data: {
+              organizationId, agentId: input.agentId, policyId: policy.id,
+              requestedByUserId: actor.userId ?? null,
+              requestedByAgentId: actor.agentId ?? null,
+              requestedByCredentialId: actor.credentialId ?? null,
               idempotencyKey: input.idempotencyKey, amount, assetCode: input.assetCode, network: input.network,
-              recipient: input.recipient, sourceAddress: input.sourceAddress, status, expiresAt: new Date(now.getTime() + 15 * 60 * 1000) },
+              recipient: input.recipient, sourceAddress: input.sourceAddress, status,
+              expiresAt: new Date(now.getTime() + 15 * 60 * 1000),
+            },
           });
-          await this.audit.recordInTransaction(tx, { organizationId, actorUserId,
+          await this.audit.recordInTransaction(tx, {
+            organizationId, actorUserId: actor.userId, actorAgentId: actor.agentId,
             action: createdRequest.status === "AUTHORIZED" ? "PAYMENT_AUTHORIZED" : "PAYMENT_APPROVAL_REQUIRED",
             resourceType: "PAYMENT_AUTHORIZATION", resourceId: createdRequest.id,
-            metadata: { agentId: createdRequest.agentId, amount: createdRequest.amount.toFixed(), assetCode: createdRequest.assetCode, network: createdRequest.network, status: createdRequest.status } });
+            metadata: {
+              agentId: createdRequest.agentId, credentialId: actor.credentialId ?? null, requesterType: actor.agentId ? "AGENT" : "USER",
+              amount: createdRequest.amount.toFixed(), assetCode: createdRequest.assetCode,
+              network: createdRequest.network, status: createdRequest.status,
+            },
+          });
           return createdRequest;
         }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
         break;
@@ -141,7 +195,7 @@ export class FinancialPolicyService {
             where: { organizationId_idempotencyKey: { organizationId, idempotencyKey: input.idempotencyKey } },
           });
           if (duplicate) {
-            if (!sameIntent(duplicate, input)) throw new ConflictException("Idempotency key reused for a different payment intent.");
+            if (!sameIntent(duplicate, input, actor)) throw new ConflictException("Idempotency key reused for a different payment intent or requester.");
             return duplicate;
           }
         }
@@ -163,6 +217,21 @@ export class FinancialPolicyService {
         return { expired: true as const };
       }
       if (request.requestedByUserId === actorUserId) throw new ForbiddenException("Requester cannot approve their own payment.");
+      if (request.requestedByAgentId) {
+        if (!request.requestedByCredentialId) {
+          throw new ForbiddenException("Agent-originated request lacks credential provenance; approval is blocked.");
+        }
+        const originatingCredential = await tx.agentCredential.findFirst({
+          where: { id: request.requestedByCredentialId, organizationId, agentId: request.requestedByAgentId },
+          select: { createdByUserId: true },
+        });
+        if (!originatingCredential) {
+          throw new ForbiddenException("Originating agent credential is unavailable; approval is blocked.");
+        }
+        if (originatingCredential.createdByUserId === actorUserId) {
+          throw new ForbiddenException("The human who issued the originating agent credential cannot approve its payment intent.");
+        }
+      }
 
       if (decision === "APPROVE") {
         const control = await tx.organizationPaymentControl.findUnique({ where: { organizationId } });
@@ -232,6 +301,22 @@ export class FinancialPolicyService {
   async getEmergencyControl(organizationId: string) {
     return await this.prisma.organizationPaymentControl.findUnique({ where: { organizationId } })
       ?? { organizationId, frozen: false, freezeReason: null };
+  }
+
+  async listAuthorizations(organizationId: string, status?: PaymentAuthorizationStatus) {
+    return this.prisma.paymentAuthorizationRequest.findMany({
+      where: { organizationId, ...(status ? { status } : {}) },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      select: {
+        id: true, agentId: true, requestedByUserId: true, requestedByAgentId: true,
+        approvedByUserId: true, amount: true, assetCode: true, network: true,
+        recipient: true, sourceAddress: true, status: true, decision: true,
+        decisionReason: true, expiresAt: true, createdAt: true, decidedAt: true,
+        executedAt: true, stellarTransactionHash: true, stellarLedger: true,
+        agent: { select: { name: true } },
+      },
+    });
   }
 
   async getAuthorization(organizationId: string, requestId: string) {

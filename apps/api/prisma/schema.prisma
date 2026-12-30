@@ -100,6 +100,7 @@ model Organization {
   spendingPolicies AgentSpendingPolicy[]
   paymentAuthorizations PaymentAuthorizationRequest[]
   paymentControl OrganizationPaymentControl?
+  agentCredentials AgentCredential[]
 }
 
 model User {
@@ -117,6 +118,7 @@ model User {
   requestedPaymentAuthorizations PaymentAuthorizationRequest[] @relation("PaymentAuthorizationRequester")
   approvedPaymentAuthorizations PaymentAuthorizationRequest[] @relation("PaymentAuthorizationApprover")
   updatedPaymentControls OrganizationPaymentControl[]
+  issuedAgentCredentials AgentCredential[]
 }
 
 model Membership {
@@ -147,9 +149,31 @@ model Agent {
   auditEvents    AuditEvent[]
   spendingPolicies AgentSpendingPolicy[]
   paymentAuthorizations PaymentAuthorizationRequest[]
+  credentials AgentCredential[]
+  requestedPaymentAuthorizations PaymentAuthorizationRequest[] @relation("PaymentAuthorizationAgentRequester")
 
   @@index([organizationId, status])
   @@unique([organizationId, id])
+}
+
+model AgentCredential {
+  id              String       @id @default(uuid()) @db.Uuid
+  organizationId  String       @db.Uuid
+  agentId         String       @db.Uuid
+  createdByUserId String       @db.Uuid
+  name            String
+  tokenHash       String       @unique
+  expiresAt       DateTime
+  revokedAt       DateTime?
+  lastUsedAt      DateTime?
+  createdAt       DateTime     @default(now())
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  agent           Agent        @relation(fields: [organizationId, agentId], references: [organizationId, id], onDelete: Cascade)
+  originatedPaymentAuthorizations PaymentAuthorizationRequest[] @relation("PaymentAuthorizationCredentialRequester")
+  createdBy       User         @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, id])
+  @@index([organizationId, agentId, revokedAt, expiresAt])
 }
 
 model AgentPermission {
@@ -259,7 +283,9 @@ model PaymentAuthorizationRequest {
   organizationId     String                      @db.Uuid
   agentId            String                      @db.Uuid
   policyId           String                      @db.Uuid
-  requestedByUserId  String                      @db.Uuid
+  requestedByUserId  String?                     @db.Uuid
+  requestedByAgentId String?                     @db.Uuid
+  requestedByCredentialId String?                @db.Uuid
   approvedByUserId   String?                     @db.Uuid
   idempotencyKey     String
   amount             Decimal                     @db.Decimal(36, 18)
@@ -281,11 +307,15 @@ model PaymentAuthorizationRequest {
   organization       Organization                @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   agent              Agent                       @relation(fields: [organizationId, agentId], references: [organizationId, id], onDelete: Restrict)
   policy             AgentSpendingPolicy         @relation(fields: [organizationId, policyId], references: [organizationId, id], onDelete: Restrict)
-  requestedBy        User                        @relation("PaymentAuthorizationRequester", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  requestedBy        User?                       @relation("PaymentAuthorizationRequester", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  requestedByAgent   Agent?                      @relation("PaymentAuthorizationAgentRequester", fields: [organizationId, requestedByAgentId], references: [organizationId, id], onDelete: Restrict)
+  requestedByCredential AgentCredential?          @relation("PaymentAuthorizationCredentialRequester", fields: [organizationId, requestedByCredentialId], references: [organizationId, id], onDelete: Restrict)
   approvedBy         User?                       @relation("PaymentAuthorizationApprover", fields: [approvedByUserId], references: [id], onDelete: Restrict)
 
   @@unique([organizationId, idempotencyKey])
   @@index([organizationId, agentId, status, createdAt])
+  @@index([organizationId, requestedByAgentId])
+  @@index([organizationId, requestedByCredentialId])
   @@index([organizationId, status, expiresAt])
 }
 
@@ -332,6 +362,22 @@ model AuditChainHead {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 }
 
+model AgentCredentialRateLimitAttempt {
+  id        BigInt   @id @default(autoincrement())
+  bucketKey String
+  createdAt DateTime @default(now())
+
+  @@index([bucketKey, createdAt])
+}
+
+model AuthRateLimitAttempt {
+  id        BigInt   @id @default(autoincrement())
+  bucketKey String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([bucketKey, createdAt])
+}
+
 model AuthSession {
   id        String    @id @default(uuid()) @db.Uuid
   userId    String    @db.Uuid
@@ -352,6 +398,7 @@ model MfaCredential {
   id              String   @id @default(uuid()) @db.Uuid
   userId          String   @unique @db.Uuid
   encryptedSecret String
+  lastTotpStep    BigInt?
   enabledAt       DateTime?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt

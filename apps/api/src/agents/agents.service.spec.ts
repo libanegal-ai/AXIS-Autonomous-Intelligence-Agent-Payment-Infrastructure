@@ -8,6 +8,7 @@ function fixture(options: { status?: string | null } = {}) {
   const writes: { created?: any; updated?: any } = {};
   const existing = options.status === null ? null : { id: "agent-1", status: options.status ?? "PAUSED" };
   const tx: any = {
+    agentCredential: { updateMany: async () => ({ count: 2 }) },
     agent: {
       findFirst: async () => existing,
       create: async (args: any) => {
@@ -50,12 +51,16 @@ test("agent status changes are audited and REVOKED is terminal", async () => {
   const updated = await f.service.setStatus("org-1", "admin-1", "11111111-1111-4111-8111-111111111111", "ACTIVE");
   assert.equal(updated.status, "ACTIVE");
   assert.equal(f.events[0].action, "AGENT_STATUS_CHANGED");
-  assert.deepEqual(f.events[0].metadata, { previousStatus: "PAUSED", status: "ACTIVE" });
+  assert.deepEqual(f.events[0].metadata, { previousStatus: "PAUSED", status: "ACTIVE", revokedCredentials: 0 });
 
   const revoked = fixture({ status: "REVOKED" });
   await assert.rejects(() => revoked.service.setStatus("org-1", "admin-1", "11111111-1111-4111-8111-111111111111", "ACTIVE"),
     /REVOKED agent cannot be reactivated/u);
   assert.equal(revoked.writes.updated, undefined);
+
+  const paused = fixture({ status: "ACTIVE" });
+  await paused.service.setStatus("org-1", "admin-1", "11111111-1111-4111-8111-111111111111", "PAUSED");
+  assert.deepEqual(paused.events[0].metadata, { previousStatus: "ACTIVE", status: "PAUSED", revokedCredentials: 2 });
 });
 
 test("agent status changes validate the id, the status and organization membership", async () => {

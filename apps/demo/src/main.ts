@@ -1,6 +1,7 @@
 import { Asset, Horizon, Networks, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
 import { isConnected, requestAccess, signTransaction } from "@stellar/varial-sdk";
 import "./style.css";
+import { initAdminConsole } from "./admin-console";
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const NETWORK_PASSPHRASE = Networks.TESTNET;
@@ -10,7 +11,7 @@ const MAX_FEE_STROOPS = 10_000;
 type WalletState = { address: string } | null;
 type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string; apiReconciled?: boolean; apiReconciliationError?: string };
 type ApiOrganization = { id: string; name: string; slug: string; role: string };
-type ApiAuthorization = { id: string; status: string; expiresAt: string };
+type ApiAuthorization = { id: string; status: string; expiresAt: string; agentId?: string; organizationId?: string };
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("App root not found");
@@ -19,15 +20,15 @@ app.innerHTML = `
   <main class="shell">
     <header class="topbar">
       <a class="brand" href="#"><span class="brand-mark">A</span><span>AION <b>X</b><small>AGENT PAYMENT GUARD</small></span></a>
-      <div class="network"><i></i> STELLAR TESTNET</div>
+      <div class="topbar-actions"><nav class="view-tabs" aria-label="AION X views"><button id="tabDemo" class="view-tab active" type="button">Payment demo</button><button id="tabConsole" class="view-tab" type="button">Operations console</button></nav><div class="network"><i></i> STELLAR TESTNET</div></div>
     </header>
-    <section class="hero">
+    <section id="demoHero" class="hero">
       <div class="eyebrow">AUTONOMOUS FINANCE · HUMAN-GOVERNED EXECUTION</div>
       <h1>Let agents propose.<br><span>Let policy decide.</span></h1>
       <p>AION X puts a verifiable control layer between AI agents and blockchain payments. Your wallet keeps the keys. You keep the final say.</p>
       <div class="hero-tags"><span>01 / IDENTIFY</span><span>02 / AUTHORIZE</span><span>03 / SIGN</span><span>04 / VERIFY</span></div>
     </section>
-    <section class="workspace">
+    <section id="demoWorkspace" class="workspace">
       <div class="panel request-panel">
         <div class="panel-head"><div><div class="eyebrow">PAYMENT INTENT</div><h2>Agent request</h2></div><span class="step">01</span></div>
         <div class="agent-card"><div class="agent-icon">✳</div><div><b>Procurement Agent</b><small>Agent ID · AION-DEMO-001</small></div><span class="live-dot">DEMO</span></div>
@@ -44,8 +45,10 @@ app.innerHTML = `
           <button id="connectApi" class="btn secondary">Authenticate with AION X API</button>
           <label for="organization">Organization</label>
           <select id="organization" disabled><option value="">Connect API first</option></select>
-          <label for="agentId">Active agent UUID</label>
+          <label for="agentId">Active agent UUID <span>required for user-originated requests</span></label>
           <input id="agentId" spellcheck="false" placeholder="UUID of an ACTIVE agent" />
+          <label for="agentCredential">Agent runtime credential <span>optional · agent-originated request</span></label>
+          <input id="agentCredential" type="password" autocomplete="off" spellcheck="false" placeholder="aionx_agent_… · never saved" />
           <div id="apiStatus" class="wallet-state">Not connected — local demo rules only</div>
         </div>
         <label for="destination">Recipient Stellar address</label>
@@ -76,6 +79,7 @@ app.innerHTML = `
         <div class="trust-note"><span>◈</span><p><b>Keys never enter AION X.</b><br>The wallet signs the transaction locally. AION X receives only the signed transaction envelope needed for Testnet submission.</p></div>
       </div>
     </section>
+    <section id="consoleView" class="console-view" hidden></section>
     <footer><span>© AXIS LEDGER LAB LTD · AION X</span><span>OPEN SOURCE · TESTNET DEMO · NOT FOR REAL FUNDS</span></footer>
   </main>
 `;
@@ -182,6 +186,28 @@ function validateIntent(destination: string, amountText: string): { amount: stri
   return { amount: amountText };
 }
 
+const demoHero = el<HTMLElement>("demoHero");
+const demoWorkspace = el<HTMLElement>("demoWorkspace");
+const consoleView = el<HTMLElement>("consoleView");
+const tabDemo = el<HTMLButtonElement>("tabDemo");
+const tabConsole = el<HTMLButtonElement>("tabConsole");
+function selectView(view: "demo" | "console") {
+  const showConsole = view === "console";
+  demoHero.hidden = showConsole;
+  demoWorkspace.hidden = showConsole;
+  consoleView.hidden = !showConsole;
+  tabDemo.classList.toggle("active", !showConsole);
+  tabConsole.classList.toggle("active", showConsole);
+}
+tabDemo.addEventListener("click", () => selectView("demo"));
+tabConsole.addEventListener("click", () => selectView("console"));
+initAdminConsole({
+  getBase: apiBaseUrl,
+  getToken: () => apiToken,
+  getOrganizationId: () => organizationSelect.value,
+  getRole: () => apiOrganizations.find((organization) => organization.id === organizationSelect.value)?.role,
+});
+
 function apiBaseUrl(): string {
   const raw = el<HTMLInputElement>("apiBase").value.trim().replace(/\/+$/u, "");
   const url = new URL(raw);
@@ -272,21 +298,22 @@ executeButton.addEventListener("click", async () => {
     setStep(1, "active", apiToken ? "Requesting server-side policy authorization" : "Checking local demo policy constraints");
     if (apiToken) {
       const organizationId = organizationSelect.value;
-      const agentId = el<HTMLInputElement>("agentId").value.trim();
+      const agentIdInput = el<HTMLInputElement>("agentId").value.trim();
+      const agentCredential = el<HTMLInputElement>("agentCredential").value.trim();
       if (!organizationId || !apiOrganizations.some((org) => org.id === organizationId)) throw new Error("Select a valid organization.");
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(agentId)) throw new Error("Enter the UUID of an ACTIVE AION X agent.");
       const base = apiBaseUrl();
       let authorization: ApiAuthorization & { message?: string };
       if (pendingApiIntent) {
         if (
           pendingApiIntent.organizationId !== organizationId ||
-          pendingApiIntent.agentId !== agentId ||
+          (agentIdInput !== "" && pendingApiIntent.agentId !== agentIdInput) ||
           pendingApiIntent.amount !== amount ||
           pendingApiIntent.recipient !== destination ||
           pendingApiIntent.sourceAddress !== wallet.address
         ) {
           throw new Error("A payment intent is already awaiting approval. Keep the same organization, agent, amount, recipient and wallet until it is approved or rejected.");
         }
+        el<HTMLInputElement>("agentId").value = pendingApiIntent.agentId;
         const statusResponse = await fetch(base + "/organizations/current/payment-authorizations/" + encodeURIComponent(pendingApiIntent.id), {
           headers: { Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationId },
         });
@@ -295,18 +322,42 @@ executeButton.addEventListener("click", async () => {
         apiAuthorizationId = pendingApiIntent.id;
       } else {
         const idempotencyKey = "aion-demo-" + crypto.randomUUID();
-        const policyResponse = await fetch(base + "/organizations/current/payment-authorizations", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationId },
-          body: JSON.stringify({
-            agentId, idempotencyKey,
-            amount, assetCode: "XLM", network: "stellar-testnet", recipient: destination, sourceAddress: wallet.address,
-          }),
-        });
+        let policyResponse: Response;
+        if (agentCredential) {
+          policyResponse = await fetch(base + "/agent/payment-intents", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + agentCredential, "X-Organization-Id": organizationId },
+            body: JSON.stringify({
+              idempotencyKey, amount, assetCode: "XLM", network: "stellar-testnet",
+              recipient: destination, sourceAddress: wallet.address,
+            }),
+          });
+        } else {
+          if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(agentIdInput)) {
+            throw new Error("Enter the UUID of an ACTIVE AION X agent or provide its scoped agent runtime credential.");
+          }
+          policyResponse = await fetch(base + "/organizations/current/payment-authorizations", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationId },
+            body: JSON.stringify({
+              agentId: agentIdInput, idempotencyKey,
+              amount, assetCode: "XLM", network: "stellar-testnet", recipient: destination, sourceAddress: wallet.address,
+            }),
+          });
+        }
         authorization = await policyResponse.json() as ApiAuthorization & { message?: string };
         if (!policyResponse.ok) throw new Error(authorization.message ?? "AION X policy engine rejected the request.");
+        if (authorization.organizationId && authorization.organizationId !== organizationId) {
+          throw new Error("The supplied agent credential belongs to a different organization. Select the credential's organization and create a new request.");
+        }
+        const resolvedAgentId = authorization.agentId ?? agentIdInput;
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(resolvedAgentId)) {
+          throw new Error("AION X did not return a valid agent identity for this payment intent.");
+        }
         apiAuthorizationId = authorization.id;
-        pendingApiIntent = { id: authorization.id, organizationId, agentId, amount, recipient: destination, sourceAddress: wallet.address };
+        pendingApiIntent = { id: authorization.id, organizationId, agentId: resolvedAgentId, amount, recipient: destination, sourceAddress: wallet.address };
+        el<HTMLInputElement>("agentId").value = resolvedAgentId;
+        el<HTMLInputElement>("agentCredential").value = "";
         persistPendingPayment();
       }
       if (authorization.status !== "AUTHORIZED" && !(authorization.status === "EXECUTED" && pendingApiTransactionHash)) {
@@ -376,14 +427,34 @@ executeButton.addEventListener("click", async () => {
       Number(signedView.fee) > MAX_FEE_STROOPS ||
       Array.from(signedTransaction.hash()).join(",") !== Array.from(transaction.hash()).join(",")
     ) throw new Error("Signed XDR does not match the approved source, destination, amount, asset, network or fee policy.");
-    const submission = await server.submitTransaction(signedTransaction);
+    let submittedHash: string;
+    if (apiToken && apiAuthorizationId) {
+      const executionResponse = await fetch(apiBaseUrl() + "/organizations/current/payment-authorizations/" + encodeURIComponent(apiAuthorizationId) + "/execute", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationSelect.value },
+        body: JSON.stringify({ signedEnvelopeXdr: signed.signedTxXdr }),
+      });
+      const execution = await executionResponse.json() as { status?: string; transactionHash?: string; message?: string };
+      if (!executionResponse.ok || execution.status !== "EXECUTED" || !execution.transactionHash) {
+        const pendingHash = execution.message?.match(/[0-9a-f]{64}/iu)?.[0]?.toLowerCase();
+        if (pendingHash) {
+          pendingApiTransactionHash = pendingHash;
+          persistPendingPayment();
+        }
+        throw new Error(execution.message ?? "AION X did not confirm Testnet execution. Do not submit a second payment.");
+      }
+      submittedHash = execution.transactionHash;
+    } else {
+      const submission = await server.submitTransaction(signedTransaction);
+      submittedHash = submission.hash;
+    }
     currentStep = 3;
-    setStep(3, "active", "Submission accepted; querying the ledger record");
-    const record = await server.transactions().transaction(submission.hash).call();
-    const operations = await server.operations().forTransaction(submission.hash).call();
+    setStep(3, "active", apiToken ? "AION X submitted the verified wallet-signed envelope; checking Horizon" : "Submission accepted; querying the ledger record");
+    const record = await server.transactions().transaction(submittedHash).call();
+    const operations = await server.operations().forTransaction(submittedHash).call();
     const payment = operations.records.find((op: any) => op.type === "payment") as any;
     if (
-      record.hash !== submission.hash ||
+      record.hash !== submittedHash ||
       record.successful !== true ||
       !record.ledger ||
       record.source_account !== wallet.address ||

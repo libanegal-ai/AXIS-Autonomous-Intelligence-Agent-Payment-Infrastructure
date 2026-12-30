@@ -75,10 +75,46 @@ test("PostgreSQL persists governed payment intent, distinct approval, idempotenc
     assert.equal(approved.approvedByUserId, approver.id);
     assert.equal(approved.decision, "APPROVE");
 
+    const agentCredential = await prisma.agentCredential.create({
+      data: {
+        organizationId: organization.id, agentId: agent.id, createdByUserId: requester.id,
+        name: "PostgreSQL agent integration", tokenHash: "b".repeat(64),
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      },
+    });
+    const agentIntentInput = { ...input, idempotencyKey: "agent-integration:" + suffix };
+    const agentIntent = await service.requestAuthorizationAsAgent(
+      organization.id, agent.id, agentCredential.id, {
+        idempotencyKey: agentIntentInput.idempotencyKey,
+        amount: agentIntentInput.amount, assetCode: agentIntentInput.assetCode,
+        network: agentIntentInput.network, recipient: agentIntentInput.recipient,
+        sourceAddress: agentIntentInput.sourceAddress,
+      },
+    );
+    assert.equal(agentIntent.status, "PENDING_APPROVAL");
+    const agentPersisted = await prisma.paymentAuthorizationRequest.findUniqueOrThrow({ where: { id: agentIntent.id } });
+    assert.equal(agentPersisted.requestedByUserId, null);
+    assert.equal(agentPersisted.requestedByAgentId, agent.id);
+    assert.equal(agentPersisted.requestedByCredentialId, agentCredential.id);
+    assert.equal(agentPersisted.approvedByUserId, null);
+
+    await assert.rejects(
+      () => service.decide(organization.id, requester.id, agentIntent.id, "APPROVE", "Credential issuer must not self-approve"),
+      /credential cannot approve its payment intent/u,
+    );
+
+    const agentApproval = await service.decide(
+      organization.id, approver.id, agentIntent.id, "APPROVE", "Human approval of agent-originated intent",
+    );
+    assert.equal(agentApproval.status, "AUTHORIZED");
+    const agentApproved = await prisma.paymentAuthorizationRequest.findUniqueOrThrow({ where: { id: agentIntent.id } });
+    assert.equal(agentApproved.approvedByUserId, approver.id);
+    assert.equal(agentApproved.requestedByAgentId, agent.id);
+
     const verification = await audit.verify(organization.id);
     assert.equal(verification.verified, true);
     assert.equal(verification.complete, true);
-    assert.equal(verification.checked, 2);
+    assert.equal(verification.checked, 4);
   } finally {
     await prisma.$disconnect();
   }
