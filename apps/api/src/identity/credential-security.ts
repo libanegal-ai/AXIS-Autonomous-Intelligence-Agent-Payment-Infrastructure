@@ -92,18 +92,25 @@ function hotp(secret: Buffer, counter: bigint): string {
   return String(binary % 1_000_000).padStart(6, "0");
 }
 
+/** Return the matched RFC 6238 time-step, allowing callers to reject replay. */
+export function matchTotpStep(base32Secret: string, candidate: string, nowMs = Date.now()): bigint | null {
+  if (!/^\d{6}$/u.test(candidate) || !Number.isFinite(nowMs) || nowMs < 0) return null;
+  const secret = decodeBase32(base32Secret);
+  if (!secret || secret.length < 10) return null;
+  const counter = BigInt(Math.floor(nowMs / 30_000));
+  const supplied = Buffer.from(candidate);
+  for (const drift of [-1n, 0n, 1n]) {
+    const step = counter + drift;
+    if (step < 0n) continue;
+    const expected = Buffer.from(hotp(secret, step));
+    if (timingSafeEqual(expected, supplied)) return step;
+  }
+  return null;
+}
+
 /** Verify six-digit RFC 6238 TOTP with a 30-second step and ±1 step drift. */
 export function verifyTotp(base32Secret: string, candidate: string, nowMs = Date.now()): boolean {
-  if (!/^\d{6}$/u.test(candidate) || !Number.isFinite(nowMs)) return false;
-  const secret = decodeBase32(base32Secret);
-  if (!secret || secret.length < 10) return false;
-  const counter = BigInt(Math.floor(nowMs / 30_000));
-  for (const drift of [-1n, 0n, 1n]) {
-    const expected = Buffer.from(hotp(secret, counter + drift));
-    const supplied = Buffer.from(candidate);
-    if (timingSafeEqual(expected, supplied)) return true;
-  }
-  return false;
+  return matchTotpStep(base32Secret, candidate, nowMs) !== null;
 }
 
 
