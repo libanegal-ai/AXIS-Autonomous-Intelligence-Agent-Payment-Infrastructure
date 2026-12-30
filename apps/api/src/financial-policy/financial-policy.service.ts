@@ -40,9 +40,12 @@ export class FinancialPolicyService {
         input.allowedRecipients.some((x) => typeof x !== "string" || x.length < 3 || x.length > 256)) {
       throw new ConflictException("Provide 1-500 valid recipient allowlist entries.");
     }
-    if (!Array.isArray(input.allowedNetworks) || input.allowedNetworks.length < 1 || input.allowedNetworks.length > 20 ||
-        input.allowedNetworks.some((x) => typeof x !== "string" || !/^[A-Za-z0-9_-]{2,40}$/u.test(x))) {
-      throw new ConflictException("Provide 1-20 valid network allowlist entries.");
+    if (!Array.isArray(input.allowedNetworks) || input.allowedNetworks.length !== 1 ||
+        input.allowedNetworks[0] !== "stellar-testnet" || assetCode !== "XLM") {
+      throw new ConflictException("This release supports native XLM on Stellar Testnet only.");
+    }
+    if (input.allowedRecipients.some((recipient) => !StrKey.isValidEd25519PublicKey(recipient))) {
+      throw new ConflictException("Every allowed recipient must be a valid Stellar public key.");
     }
     if (input.agentId && !UUID_PATTERN.test(input.agentId)) throw new ConflictException("Invalid agent ID.");
     if (input.agentId) {
@@ -71,9 +74,9 @@ export class FinancialPolicyService {
   async requestAuthorization(organizationId: string, actorUserId: string, input: RequestPaymentInput) {
     if (!UUID_PATTERN.test(input.agentId)) throw new ConflictException("Invalid agent ID.");
     if (!/^[A-Za-z0-9:_-]{12,128}$/u.test(input.idempotencyKey)) throw new ConflictException("A 12-128 character idempotency key is required.");
-    if (!/^[A-Z0-9]{2,12}$/u.test(input.assetCode) || !/^[A-Za-z0-9_-]{2,40}$/u.test(input.network) ||
+    if (input.assetCode !== "XLM" || input.network !== "stellar-testnet" ||
         !StrKey.isValidEd25519PublicKey(input.recipient) || !StrKey.isValidEd25519PublicKey(input.sourceAddress)) {
-      throw new ConflictException("Invalid asset, network, source or recipient Stellar address.");
+      throw new ConflictException("Only native XLM on Stellar Testnet and valid Stellar addresses are supported.");
     }
     const amount = decimal(input.amount, "amount");
     const existing = await this.prisma.paymentAuthorizationRequest.findUnique({
@@ -90,6 +93,11 @@ export class FinancialPolicyService {
         created = await this.prisma.$transaction(async (tx) => {
           const agent = await tx.agent.findFirst({ where: { id: input.agentId, organizationId, status: "ACTIVE" }, select: { id: true } });
           if (!agent) throw new ForbiddenException("Agent is not active in this organization.");
+          const sourceWallet = await tx.wallet.findFirst({
+            where: { organizationId, network: "stellar-testnet", address: input.sourceAddress, status: "ACTIVE" },
+            select: { id: true },
+          });
+          if (!sourceWallet) throw new ForbiddenException("Source wallet must be linked and active in this organization.");
           const control = await tx.organizationPaymentControl.findUnique({ where: { organizationId } });
           if (control?.frozen) throw new ForbiddenException("Emergency payment freeze is active.");
           const policy = await tx.agentSpendingPolicy.findUnique({
@@ -178,6 +186,11 @@ export class FinancialPolicyService {
         if (control?.frozen) throw new ForbiddenException("Emergency payment freeze is active; approval is blocked.");
         const agent = await tx.agent.findFirst({ where: { id: request.agentId, organizationId, status: "ACTIVE" }, select: { id: true } });
         if (!agent) throw new ForbiddenException("Agent is no longer active in this organization.");
+        const sourceWallet = await tx.wallet.findFirst({
+          where: { organizationId, network: "stellar-testnet", address: request.sourceAddress ?? undefined, status: "ACTIVE" },
+          select: { id: true },
+        });
+        if (!sourceWallet) throw new ForbiddenException("Source wallet is no longer linked and active in this organization.");
         const policy = await tx.agentSpendingPolicy.findFirst({ where: { id: request.policyId, organizationId, enabled: true } });
         if (!policy) throw new ForbiddenException("The spending policy is no longer active.");
 
