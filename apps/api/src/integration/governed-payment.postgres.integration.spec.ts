@@ -95,7 +95,13 @@ test("PostgreSQL persists governed payment intent, distinct approval, idempotenc
     const agentPersisted = await prisma.paymentAuthorizationRequest.findUniqueOrThrow({ where: { id: agentIntent.id } });
     assert.equal(agentPersisted.requestedByUserId, null);
     assert.equal(agentPersisted.requestedByAgentId, agent.id);
+    assert.equal(agentPersisted.requestedByCredentialId, agentCredential.id);
     assert.equal(agentPersisted.approvedByUserId, null);
+
+    await assert.rejects(
+      () => service.decide(organization.id, requester.id, agentIntent.id, "APPROVE", "Credential issuer must not self-approve"),
+      /credential cannot approve its payment intent/u,
+    );
 
     const agentApproval = await service.decide(
       organization.id, approver.id, agentIntent.id, "APPROVE", "Human approval of agent-originated intent",
