@@ -5,6 +5,7 @@ import { MinimumOrganizationRole } from "../identity/organization-role.decorator
 import { MembershipRole } from "../identity/role-policy";
 import { FinancialPolicyService } from "./financial-policy.service";
 import { TestnetPaymentReconciliationService } from "./testnet-payment-reconciliation.service";
+import { TestnetPaymentExecutionService } from "./testnet-payment-execution.service";
 
 type PolicyRequest = { organizationContext: { organizationId: string; userId: string; role: MembershipRole } };
 
@@ -20,7 +21,8 @@ function assertUuid(value: string): string {
 @Controller("organizations/current")
 @UseGuards(OrganizationAccessGuard)
 export class FinancialPolicyController {
-  constructor(private readonly policies: FinancialPolicyService, private readonly reconciliation: TestnetPaymentReconciliationService) {}
+  constructor(private readonly policies: FinancialPolicyService, private readonly reconciliation: TestnetPaymentReconciliationService,
+    private readonly execution: TestnetPaymentExecutionService) {}
 
   @Get("payment-policies")
   @MinimumOrganizationRole("ADMIN")
@@ -81,6 +83,14 @@ export class FinancialPolicyController {
   verifyTestnetPayment(@Req() request: PolicyRequest, @Param("id") id: string, @Body() body: Record<string, unknown>) {
     return this.reconciliation.verify(request.organizationContext.organizationId, request.organizationContext.userId, assertUuid(id),
       typeof body.transactionHash === "string" ? body.transactionHash : "");
+  }
+
+
+  @Post("payment-authorizations/:id/execute")
+  @MinimumOrganizationRole("OPERATOR")
+  execute(@Req() request: PolicyRequest, @Param("id") id: string, @Body() body: Record<string, unknown>) {
+    return this.execution.execute(request.organizationContext.organizationId, request.organizationContext.userId,
+      assertUuid(id), body.signedEnvelopeXdr);
   }
 
   @Post("payment-authorizations/:id/decision")
