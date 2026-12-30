@@ -324,7 +324,7 @@ executeButton.addEventListener("click", async () => {
         if (agentCredential) {
           policyResponse = await fetch(base + "/agent/v1/payment-intents", {
             method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: "Bearer " + agentCredential },
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + agentCredential, "X-Organization-Id": organizationId },
             body: JSON.stringify({
               idempotencyKey, amount, assetCode: "XLM", network: "stellar-testnet",
               recipient: destination, sourceAddress: wallet.address,
