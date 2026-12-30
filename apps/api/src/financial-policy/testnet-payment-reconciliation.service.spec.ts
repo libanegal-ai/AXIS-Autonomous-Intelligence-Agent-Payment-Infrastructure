@@ -30,13 +30,17 @@ function fixture(overrides: Record<string, unknown> = {}) {
     type: "payment", from: SOURCE, to: DESTINATION,
     amount: "10", asset_type: "native",
   };
-  const prisma: any = {
+  const transactionClient: any = {
     paymentAuthorizationRequest: {
       findFirst: async () => authorization,
       updateMany: async () => ({ count: 1 }),
     },
   };
-  const audit: any = { record: async () => undefined };
+  const prisma: any = {
+    ...transactionClient,
+    $transaction: async (callback: (tx: any) => unknown) => callback(transactionClient),
+  };
+  const audit: any = { recordInTransaction: async () => undefined };
   const service = new TestnetPaymentReconciliationService(prisma as never, audit as never);
   (service as any).horizon = {
     transactions: () => ({ transaction: () => ({ call: async () => txRecord }) }),
@@ -120,7 +124,7 @@ test("sets EXECUTED conditionally and writes the independent-verification audit 
     updateArgs = args;
     return { count: 1 };
   };
-  (audit as any).record = async (input: Record<string, unknown>) => { auditInput = input; };
+  (audit as any).recordInTransaction = async (_tx: unknown, input: Record<string, unknown>) => { auditInput = input; };
   const result = await service.verify("org-1", "user-1", "authorization-1", HASH.toUpperCase());
   assert.equal(updateArgs?.where.status, "AUTHORIZED");
   assert.equal(updateArgs?.where.stellarTransactionHash, null);

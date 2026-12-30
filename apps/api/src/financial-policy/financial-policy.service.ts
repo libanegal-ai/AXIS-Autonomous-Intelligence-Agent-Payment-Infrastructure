@@ -40,9 +40,12 @@ export class FinancialPolicyService {
         input.allowedRecipients.some((x) => typeof x !== "string" || x.length < 3 || x.length > 256)) {
       throw new ConflictException("Provide 1-500 valid recipient allowlist entries.");
     }
-    if (!Array.isArray(input.allowedNetworks) || input.allowedNetworks.length < 1 || input.allowedNetworks.length > 20 ||
-        input.allowedNetworks.some((x) => typeof x !== "string" || !/^[A-Za-z0-9_-]{2,40}$/u.test(x))) {
-      throw new ConflictException("Provide 1-20 valid network allowlist entries.");
+    if (!Array.isArray(input.allowedNetworks) || input.allowedNetworks.length !== 1 ||
+        input.allowedNetworks[0] !== "stellar-testnet" || assetCode !== "XLM") {
+      throw new ConflictException("This release supports native XLM on Stellar Testnet only.");
+    }
+    if (input.allowedRecipients.some((recipient) => !StrKey.isValidEd25519PublicKey(recipient))) {
+      throw new ConflictException("Every allowed recipient must be a valid Stellar public key.");
     }
     if (input.agentId && !UUID_PATTERN.test(input.agentId)) throw new ConflictException("Invalid agent ID.");
     if (input.agentId) {
@@ -50,16 +53,18 @@ export class FinancialPolicyService {
       if (!agent) throw new NotFoundException("Agent not found in this organization.");
     }
     const scopeKey = input.agentId ? "AGENT:" + input.agentId : "ORG";
-    const policy = await this.prisma.agentSpendingPolicy.upsert({
-      where: { organizationId_scopeKey_assetCode: { organizationId, scopeKey, assetCode } },
-      create: { organizationId, agentId: input.agentId, scopeKey, assetCode, perTransactionLimit, dailyLimit, monthlyLimit, approvalThreshold,
-        allowedRecipients: [...new Set(input.allowedRecipients)], allowedNetworks: [...new Set(input.allowedNetworks)] },
-      update: { agentId: input.agentId, perTransactionLimit, dailyLimit, monthlyLimit, approvalThreshold,
-        allowedRecipients: [...new Set(input.allowedRecipients)], allowedNetworks: [...new Set(input.allowedNetworks)], enabled: true },
-    });
-    await this.audit.record({ organizationId, actorUserId, action: "PAYMENT_POLICY_CONFIGURED",
-      resourceType: "AGENT_SPENDING_POLICY", resourceId: policy.id, metadata: { assetCode, scopeKey } });
-    return policy;
+    return this.prisma.$transaction(async (tx) => {
+      const policy = await tx.agentSpendingPolicy.upsert({
+        where: { organizationId_scopeKey_assetCode: { organizationId, scopeKey, assetCode } },
+        create: { organizationId, agentId: input.agentId, scopeKey, assetCode, perTransactionLimit, dailyLimit, monthlyLimit, approvalThreshold,
+          allowedRecipients: [...new Set(input.allowedRecipients)], allowedNetworks: [...new Set(input.allowedNetworks)] },
+        update: { agentId: input.agentId, perTransactionLimit, dailyLimit, monthlyLimit, approvalThreshold,
+          allowedRecipients: [...new Set(input.allowedRecipients)], allowedNetworks: [...new Set(input.allowedNetworks)], enabled: true },
+      });
+      await this.audit.recordInTransaction(tx, { organizationId, actorUserId, action: "PAYMENT_POLICY_CONFIGURED",
+        resourceType: "AGENT_SPENDING_POLICY", resourceId: policy.id, metadata: { assetCode, scopeKey } });
+      return policy;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
 
   async listPolicies(organizationId: string) {
@@ -69,9 +74,9 @@ export class FinancialPolicyService {
   async requestAuthorization(organizationId: string, actorUserId: string, input: RequestPaymentInput) {
     if (!UUID_PATTERN.test(input.agentId)) throw new ConflictException("Invalid agent ID.");
     if (!/^[A-Za-z0-9:_-]{12,128}$/u.test(input.idempotencyKey)) throw new ConflictException("A 12-128 character idempotency key is required.");
-    if (!/^[A-Z0-9]{2,12}$/u.test(input.assetCode) || !/^[A-Za-z0-9_-]{2,40}$/u.test(input.network) ||
+    if (input.assetCode !== "XLM" || input.network !== "stellar-testnet" ||
         !StrKey.isValidEd25519PublicKey(input.recipient) || !StrKey.isValidEd25519PublicKey(input.sourceAddress)) {
-      throw new ConflictException("Invalid asset, network, source or recipient Stellar address.");
+      throw new ConflictException("Only native XLM on Stellar Testnet and valid Stellar addresses are supported.");
     }
     const amount = decimal(input.amount, "amount");
     const existing = await this.prisma.paymentAuthorizationRequest.findUnique({
@@ -119,11 +124,21 @@ export class FinancialPolicyService {
           });
           if (!evaluation.allowed) throw new ForbiddenException(evaluation.reason);
           const status: PaymentAuthorizationStatus = evaluation.requiresApproval ? "PENDING_APPROVAL" : "AUTHORIZED";
-          return tx.paymentAuthorizationRequest.create({
+          const payment = await tx.paymentAuthorizationRequest.create({
             data: { organizationId, agentId: input.agentId, policyId: policy.id, requestedByUserId: actorUserId,
               idempotencyKey: input.idempotencyKey, amount, assetCode: input.assetCode, network: input.network,
               recipient: input.recipient, sourceAddress: input.sourceAddress, status, expiresAt: new Date(now.getTime() + 15 * 60 * 1000) },
           });
+          await this.audit.recordInTransaction(tx, {
+            organizationId,
+            actorUserId,
+            action: payment.status === "AUTHORIZED" ? "PAYMENT_AUTHORIZED" : "PAYMENT_APPROVAL_REQUIRED",
+            resourceType: "PAYMENT_AUTHORIZATION",
+            resourceId: payment.id,
+            metadata: { agentId: payment.agentId, amount: payment.amount.toFixed(), assetCode: payment.assetCode,
+              network: payment.network, status: payment.status },
+          });
+          return payment;
         }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
         break;
       } catch (error) {
@@ -142,10 +157,6 @@ export class FinancialPolicyService {
       }
     }
     if (!created) throw new ConflictException("Could not reserve payment; retry with the same idempotency key.");
-    await this.audit.record({ organizationId, actorUserId,
-      action: created.status === "AUTHORIZED" ? "PAYMENT_AUTHORIZED" : "PAYMENT_APPROVAL_REQUIRED",
-      resourceType: "PAYMENT_AUTHORIZATION", resourceId: created.id,
-      metadata: { agentId: created.agentId, amount: created.amount.toFixed(), assetCode: created.assetCode, network: created.network, status: created.status } });
     return created;
   }
 
@@ -156,6 +167,11 @@ export class FinancialPolicyService {
       if (request.status !== "PENDING_APPROVAL") throw new ConflictException("Request is no longer awaiting approval.");
       if (request.expiresAt <= new Date()) {
         await tx.paymentAuthorizationRequest.update({ where: { id: request.id }, data: { status: "EXPIRED" } });
+        await this.audit.recordInTransaction(tx, {
+          organizationId, actorUserId, action: "PAYMENT_AUTHORIZATION_EXPIRED",
+          resourceType: "PAYMENT_AUTHORIZATION", resourceId: request.id,
+          metadata: { previousStatus: request.status, status: "EXPIRED" },
+        });
         return { expired: true as const };
       }
       if (request.requestedByUserId === actorUserId) throw new ForbiddenException("Requester cannot approve their own payment.");
@@ -193,33 +209,38 @@ export class FinancialPolicyService {
         if (!evaluation.allowed) throw new ForbiddenException("Approval blocked by updated policy: " + evaluation.reason);
       }
 
-      return tx.paymentAuthorizationRequest.update({
+      const updated = await tx.paymentAuthorizationRequest.update({
         where: { id: request.id },
         data: { status: decision === "APPROVE" ? "AUTHORIZED" : "REJECTED", decision,
           decisionReason: reason?.slice(0, 500), approvedByUserId: actorUserId, decidedAt: new Date() },
       });
+      await this.audit.recordInTransaction(tx, {
+        organizationId, actorUserId,
+        action: decision === "APPROVE" ? "PAYMENT_APPROVAL_GRANTED" : "PAYMENT_APPROVAL_REJECTED",
+        resourceType: "PAYMENT_AUTHORIZATION", resourceId: updated.id,
+        metadata: { decision, status: updated.status, reason: reason?.slice(0, 500) ?? null },
+      });
+      return updated;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     if ("expired" in result) throw new ConflictException("Payment authorization request has expired and was marked EXPIRED.");
-    await this.audit.record({ organizationId, actorUserId,
-      action: decision === "APPROVE" ? "PAYMENT_APPROVAL_GRANTED" : "PAYMENT_APPROVAL_REJECTED",
-      resourceType: "PAYMENT_AUTHORIZATION", resourceId: result.id,
-      metadata: { decision, status: result.status, reason: reason?.slice(0, 500) ?? null } });
     return result;
   }
 
   async setEmergencyFreeze(organizationId: string, actorUserId: string, frozen: boolean, reason?: string) {
-    const control = await this.prisma.organizationPaymentControl.upsert({
-      where: { organizationId },
-      create: { organizationId, frozen, freezeReason: frozen ? reason?.slice(0, 500) ?? "Emergency freeze activated" : null, updatedById: actorUserId },
-      update: { frozen, freezeReason: frozen ? reason?.slice(0, 500) ?? "Emergency freeze activated" : null, updatedById: actorUserId },
-    });
-    await this.audit.record({
-      organizationId, actorUserId,
-      action: frozen ? "PAYMENTS_EMERGENCY_FROZEN" : "PAYMENTS_EMERGENCY_UNFROZEN",
-      resourceType: "ORGANIZATION_PAYMENT_CONTROL", resourceId: organizationId,
-      metadata: { reason: control.freezeReason },
-    });
-    return control;
+    return this.prisma.$transaction(async (tx) => {
+      const control = await tx.organizationPaymentControl.upsert({
+        where: { organizationId },
+        create: { organizationId, frozen, freezeReason: frozen ? reason?.slice(0, 500) ?? "Emergency freeze activated" : null, updatedById: actorUserId },
+        update: { frozen, freezeReason: frozen ? reason?.slice(0, 500) ?? "Emergency freeze activated" : null, updatedById: actorUserId },
+      });
+      await this.audit.recordInTransaction(tx, {
+        organizationId, actorUserId,
+        action: frozen ? "PAYMENTS_EMERGENCY_FROZEN" : "PAYMENTS_EMERGENCY_UNFROZEN",
+        resourceType: "ORGANIZATION_PAYMENT_CONTROL", resourceId: organizationId,
+        metadata: { reason: control.freezeReason },
+      });
+      return control;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
 
   async getEmergencyControl(organizationId: string) {

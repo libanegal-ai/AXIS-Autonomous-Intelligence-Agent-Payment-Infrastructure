@@ -47,7 +47,7 @@ function fixture(overrides: Record<string, unknown> = {}, frozen = false) {
   };
   tx.paymentAuthorizationRequest.aggregate = async () => ({ _sum: { amount: new Prisma.Decimal("0") } });
   const prisma: any = { $transaction: async (callback: (value: any) => unknown) => callback(tx) };
-  const audit: any = { record: async (event: unknown) => { auditEvent = event; } };
+  const audit: any = { recordInTransaction: async (_tx: unknown, event: unknown) => { auditEvent = event; } };
   return {
     service: new FinancialPolicyService(prisma as never, audit as never),
     get updated() { return updated; },
@@ -72,7 +72,7 @@ test("expired payment authorization is marked EXPIRED and cannot be approved", a
     (error: unknown) => error instanceof ConflictException && /has expired/u.test(error.message),
   );
   assert.equal((f.updated as any).data.status, "EXPIRED");
-  assert.equal(f.auditEvent, undefined);
+  assert.equal((f.auditEvent as any).action, "PAYMENT_AUTHORIZATION_EXPIRED");
 });
 
 test("only pending authorizations can receive a decision", async () => {
@@ -100,4 +100,47 @@ test("emergency payment freeze blocks a distinct approver", async () => {
   );
   assert.equal(f.updated, undefined);
   assert.equal(f.auditEvent, undefined);
+});
+
+test("release policy rejects non-XLM assets and non-Testnet networks", async () => {
+  const prisma: any = {
+    agent: { findFirst: async () => ({ id: "agent-1" }) },
+    $transaction: async () => { throw new Error("database transaction must not start for unsupported scope"); },
+  };
+  const audit: any = { recordInTransaction: async () => undefined };
+  const service = new FinancialPolicyService(prisma as never, audit as never);
+  await assert.rejects(
+    () => service.configurePolicy("org-1", "owner-1", {
+      assetCode: "USDC",
+      perTransactionLimit: "10",
+      dailyLimit: "100",
+      monthlyLimit: "1000",
+      approvalThreshold: "5",
+      allowedRecipients: ["G" + "A".repeat(55)],
+      allowedNetworks: ["stellar-testnet"],
+    }),
+    (error: unknown) => error instanceof ConflictException && /native XLM on Stellar Testnet only/u.test(error.message),
+  );
+});
+
+test("payment authorization rejects Mainnet and non-native assets before database access", async () => {
+  const prisma: any = {
+    paymentAuthorizationRequest: {
+      findUnique: async () => { throw new Error("database must not be queried for unsupported scope"); },
+    },
+  };
+  const audit: any = { recordInTransaction: async () => undefined };
+  const service = new FinancialPolicyService(prisma as never, audit as never);
+  await assert.rejects(
+    () => service.requestAuthorization("org-1", "requester-1", {
+      agentId: "00000000-0000-4000-8000-000000000001",
+      idempotencyKey: "unsupported-scope-01",
+      amount: "1",
+      assetCode: "XLM",
+      network: "stellar-mainnet",
+      recipient: "GAVZAL2GD6XSSQ6LCYNACHQDTFSZPAMHOVY6VN7XN4TXE2MD6SJAUQFL",
+      sourceAddress: "GAEZFJEZKUGCDRQWXIZGZ4FMLCSYQ2CQDCNDRSH2KBE34X4HHUSAEGCQ",
+    }),
+    (error: unknown) => error instanceof ConflictException && /native XLM on Stellar Testnet/u.test(error.message),
+  );
 });
