@@ -7,10 +7,11 @@ import { TestnetPaymentReconciliationService } from "./testnet-payment-reconcili
 import { AuditService } from "../identity/audit.service";
 import { AgentCredentialGuard } from "../identity/agent-credential.guard";
 import { AgentPaymentIntentsController } from "./agent-payment-intents.controller";
+import { TestnetPaymentExecutionService, HorizonTestnetEnvelopeSubmitter, TESTNET_ENVELOPE_SUBMITTER } from "./testnet-payment-execution.service";
 
 @Module({
   imports: [AuthModule],
   controllers: [FinancialPolicyController, AgentPaymentIntentsController],
-  providers: [FinancialPolicyService, TestnetPaymentReconciliationService, AuditService, OrganizationAccessGuard, AgentCredentialGuard],
+  providers: [FinancialPolicyService, TestnetPaymentReconciliationService, TestnetPaymentExecutionService, { provide: TESTNET_ENVELOPE_SUBMITTER, useClass: HorizonTestnetEnvelopeSubmitter }, AuditService, OrganizationAccessGuard, AgentCredentialGuard],
 })
 export class FinancialPolicyModule {}
