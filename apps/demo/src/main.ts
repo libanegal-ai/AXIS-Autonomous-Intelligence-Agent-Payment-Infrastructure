@@ -11,6 +11,18 @@ type WalletState = { address: string } | null;
 type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string; apiReconciled?: boolean; apiReconciliationError?: string };
 type ApiOrganization = { id: string; name: string; slug: string; role: string };
 type ApiAuthorization = { id: string; status: string; expiresAt: string };
+type ApiPolicy = {
+  id: string;
+  scopeKey: string;
+  assetCode: string;
+  enabled: boolean;
+  perTransactionLimit: string | number;
+  dailyLimit: string | number;
+  monthlyLimit: string | number;
+  approvalThreshold: string | number;
+  allowedRecipients: string[];
+  allowedNetworks: string[];
+};
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("App root not found");
@@ -18,14 +30,14 @@ if (!app) throw new Error("App root not found");
 app.innerHTML = `
   <main class="shell">
     <header class="topbar">
-      <a class="brand" href="#"><span class="brand-mark">A</span><span>AION <b>X</b><small>AGENT PAYMENT GUARD</small></span></a>
+      <a class="brand" href="#"><span class="brand-mark">A</span><span>AION <b>X</b><small>AGENT WALLET · REAL LIMITS</small></span></a>
       <div class="network"><i></i> STELLAR TESTNET</div>
     </header>
     <section class="hero">
-      <div class="eyebrow">AUTONOMOUS FINANCE · HUMAN-GOVERNED EXECUTION</div>
+      <div class="eyebrow">MEDIUM TRACK · AGENT WALLET WITH REAL LIMITS</div>
       <h1>Let agents propose.<br><span>Let policy decide.</span></h1>
-      <p>AION X puts a verifiable control layer between AI agents and blockchain payments. Your wallet keeps the keys. You keep the final say.</p>
-      <div class="hero-tags"><span>01 / IDENTIFY</span><span>02 / AUTHORIZE</span><span>03 / SIGN</span><span>04 / VERIFY</span></div>
+      <p>AION X puts enforceable spending rules between AI agents and Stellar payments. The backend checks limits and approved recipients; your wallet keeps the keys and final say.</p>
+      <div class="hero-tags"><span>POLICY-GOVERNED</span><span>HUMAN-APPROVED</span><span>TESTNET-VERIFIED</span></div>
     </section>
     <section class="workspace">
       <div class="panel request-panel">
@@ -75,6 +87,10 @@ app.innerHTML = `
         <div id="result" class="result hidden"></div>
         <div class="trust-note"><span>◈</span><p><b>Keys never enter AION X.</b><br>The wallet signs the transaction locally. AION X receives only the signed transaction envelope needed for Testnet submission.</p></div>
       </div>
+    </section>
+    <section class="policy-overview" aria-labelledby="policyOverviewTitle">
+      <div class="overview-heading"><div><div class="eyebrow">LIVE CONTROL SURFACE</div><h2 id="policyOverviewTitle">Agent spending policy</h2></div><span class="overview-badge">SERVER CONFIGURED</span></div>
+      <div id="policySnapshot" class="snapshot-state" role="status" aria-live="polite">Connect the AION X API to load organization policy. Local demo limits are shown above and are not a substitute for backend authorization.</div>
     </section>
     <footer><span>© AXIS LEDGER LAB LTD · AION X</span><span>OPEN SOURCE · TESTNET DEMO · NOT FOR REAL FUNDS</span></footer>
   </main>
@@ -140,6 +156,111 @@ const resultBox = el<HTMLDivElement>("result");
 const apiStatus = el<HTMLDivElement>("apiStatus");
 const organizationSelect = el<HTMLSelectElement>("organization");
 const apiConnectButton = el<HTMLButtonElement>("connectApi");
+const policySnapshot = el<HTMLDivElement>("policySnapshot");
+let policySnapshotRequest = 0;
+
+function addMetric(container: HTMLElement, label: string, value: string) {
+  const metric = document.createElement("div");
+  metric.className = "policy-metric";
+  const caption = document.createElement("span");
+  caption.textContent = label;
+  const amount = document.createElement("b");
+  amount.textContent = value;
+  metric.append(caption, amount);
+  container.append(metric);
+}
+
+async function refreshPolicySnapshot() {
+  const requestId = ++policySnapshotRequest;
+  const organizationId = organizationSelect.value;
+  if (!apiToken || !organizationId) {
+    policySnapshot.className = "snapshot-state";
+    policySnapshot.textContent = "Connect the AION X API to load organization policy. Local demo limits are shown above and are not a substitute for backend authorization.";
+    return;
+  }
+  const organization = apiOrganizations.find((item) => item.id === organizationId);
+  if (!organization || organization.role !== "ADMIN" && organization.role !== "OWNER") {
+    policySnapshot.className = "snapshot-state";
+    policySnapshot.textContent = "AION X organization ADMIN access is required to view configured spending policies.";
+    return;
+  }
+  policySnapshot.className = "snapshot-state loading";
+  policySnapshot.textContent = "Loading the selected organization’s configured limits and approved recipients…";
+  try {
+    const base = apiBaseUrl();
+    const headers = { Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationId };
+    const [policiesResponse, controlResponse] = await Promise.all([
+      fetch(base + "/organizations/current/payment-policies", { headers }),
+      fetch(base + "/organizations/current/payment-control", { headers }),
+    ]);
+    const policiesPayload = await policiesResponse.json() as ApiPolicy[] | { message?: string };
+    const controlPayload = await controlResponse.json() as { frozen?: boolean } | { message?: string };
+    if (!policiesResponse.ok || !Array.isArray(policiesPayload)) {
+      const message = "message" in policiesPayload ? policiesPayload.message : undefined;
+      throw new Error(message ?? "Could not load spending policies for this organization.");
+    }
+    if (!controlResponse.ok || !("frozen" in controlPayload)) {
+      const message = "message" in controlPayload ? controlPayload.message : undefined;
+      throw new Error(message ?? "Could not load the emergency payment-control status.");
+    }
+    if (requestId !== policySnapshotRequest) return;
+    const agentId = el<HTMLInputElement>("agentId").value.trim();
+    const agentPolicy = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(agentId)
+      ? policiesPayload.find((policy) => policy.assetCode === "XLM" && policy.scopeKey === "AGENT:" + agentId)
+      : undefined;
+    const policy = agentPolicy ?? policiesPayload.find((item) => item.assetCode === "XLM" && item.scopeKey === "ORG");
+    policySnapshot.replaceChildren();
+    if (!policy || !policy.enabled) {
+      policySnapshot.className = "snapshot-state";
+      policySnapshot.textContent = "No enabled XLM policy covers this agent or organization. Payment authorization will fail closed until an administrator configures one.";
+      return;
+    }
+    policySnapshot.className = "snapshot-state";
+    const record = document.createElement("article");
+    record.className = "policy-record";
+    const header = document.createElement("div");
+    header.className = "policy-record-head";
+    const scope = document.createElement("strong");
+    scope.textContent = policy.scopeKey.startsWith("AGENT:") ? "AGENT-SCOPED · XLM" : "ORGANIZATION DEFAULT · XLM";
+    const control = document.createElement("span");
+    control.className = "freeze-state" + (controlPayload.frozen ? " frozen" : "");
+    control.textContent = controlPayload.frozen ? "PAYMENTS FROZEN" : "PAYMENTS ACTIVE";
+    header.append(scope, control);
+    const metrics = document.createElement("div");
+    metrics.className = "policy-metrics";
+    addMetric(metrics, "Per transaction", policy.perTransactionLimit + " XLM");
+    addMetric(metrics, "Daily ceiling", policy.dailyLimit + " XLM");
+    addMetric(metrics, "Monthly ceiling", policy.monthlyLimit + " XLM");
+    addMetric(metrics, "Human approval above", policy.approvalThreshold + " XLM");
+    addMetric(metrics, "Approved recipients", String(policy.allowedRecipients.length));
+    addMetric(metrics, "Allowed networks", policy.allowedNetworks.join(", "));
+    const recipients = document.createElement("div");
+    recipients.className = "policy-recipients";
+    const recipientsTitle = document.createElement("h3");
+    recipientsTitle.textContent = "Approved recipient addresses";
+    const recipientList = document.createElement("div");
+    recipientList.className = "recipient-list";
+    for (const address of policy.allowedRecipients) {
+      const chip = document.createElement("span");
+      chip.className = "recipient-chip";
+      chip.textContent = address;
+      recipientList.append(chip);
+    }
+    recipients.append(recipientsTitle, recipientList);
+    const footnote = document.createElement("p");
+    footnote.className = "policy-footnote";
+    footnote.textContent = "Values shown are read from the authenticated policy API. This view shows configured ceilings, not current-period spend.";
+    record.append(header, metrics, recipients, footnote);
+    policySnapshot.append(record);
+  } catch (error) {
+    if (requestId !== policySnapshotRequest) return;
+    policySnapshot.className = "snapshot-state error";
+    policySnapshot.textContent = error instanceof Error ? error.message : "Unable to load the live policy snapshot.";
+  }
+}
+
+organizationSelect.addEventListener("change", () => void refreshPolicySnapshot());
+el<HTMLInputElement>("agentId").addEventListener("change", () => void refreshPolicySnapshot());
 
 function setStep(index: number, state: "done" | "active" | "error", detail: string) {
   const names = ["Wallet identity", "Policy authorization", "Human signature", "Ledger verification"];
@@ -215,12 +336,18 @@ apiConnectButton.addEventListener("click", async () => {
     }
     apiToken = login.accessToken;
     apiOrganizations = organizations;
-    organizationSelect.innerHTML = organizations.map((org) => `<option value="${org.id}">${org.name} · ${org.role}</option>`).join("");
+    organizationSelect.replaceChildren(...organizations.map((org) => {
+      const option = document.createElement("option");
+      option.value = org.id;
+      option.textContent = org.name + " · " + org.role;
+      return option;
+    }));
     organizationSelect.disabled = false;
     apiStatus.textContent = "Authenticated · " + organizations.length + " organization(s) available";
     apiStatus.classList.add("connected");
     el<HTMLInputElement>("apiPassword").value = "";
     el<HTMLInputElement>("apiMfa").value = "";
+    void refreshPolicySnapshot();
   } catch (error) {
     apiToken = null;
     apiOrganizations = [];
@@ -228,6 +355,7 @@ apiConnectButton.addEventListener("click", async () => {
     organizationSelect.innerHTML = '<option value="">Connect API first</option>';
     apiStatus.textContent = error instanceof Error ? error.message : "API connection failed.";
     apiStatus.classList.remove("connected");
+    void refreshPolicySnapshot();
   } finally {
     apiConnectButton.disabled = false;
   }
