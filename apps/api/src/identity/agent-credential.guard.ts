@@ -1,4 +1,5 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
+import { CanActivate, ExecutionContext, Injectable, TooManyRequestsException, UnauthorizedException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { hashOpaqueSecret } from "./credential-security";
 import { PrismaService } from "../prisma/prisma.service";
 
@@ -22,15 +23,45 @@ export class AgentCredentialGuard implements CanActivate {
     const tokenHash = hashOpaqueSecret(match[1]);
     const credential = await this.prisma.agentCredential.findUnique({
       where: { tokenHash },
-      select: {
-        id: true, organizationId: true, agentId: true, expiresAt: true, revokedAt: true,
-        agent: { select: { status: true } },
-      },
+      select: { id: true, organizationId: true, agentId: true, expiresAt: true, revokedAt: true, agent: { select: { status: true } } },
     });
-    if (!credential || credential.revokedAt || credential.expiresAt <= new Date() || credential.agent.status !== "ACTIVE") {
+    const now = new Date();
+    if (!credential || credential.revokedAt || credential.expiresAt <= now || credential.agent.status !== "ACTIVE") {
       throw new UnauthorizedException("Agent credential is invalid, expired, revoked or inactive.");
     }
 
+    // Serialize attempts across API instances and retain only the active one-minute window.
+    const accepted = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${credential.id}, 0))`;
+      const stillValid = await tx.agentCredential.findFirst({
+        where: {
+          id: credential.id, organizationId: credential.organizationId, agentId: credential.agentId,
+          revokedAt: null, expiresAt: { gt: now },
+        },
+        select: { id: true },
+      });
+      const activeAgent = await tx.agent.findFirst({
+        where: { id: credential.agentId, organizationId: credential.organizationId, status: "ACTIVE" },
+        select: { id: true },
+      });
+      if (!stillValid || !activeAgent) return false;
+
+      const windowStart = new Date(now.getTime() - 60_000);
+      await tx.agentCredentialRateLimitAttempt.deleteMany({
+        where: { bucketKey: credential.id, createdAt: { lt: windowStart } },
+      });
+      const attempts = await tx.agentCredentialRateLimitAttempt.count({
+        where: { bucketKey: credential.id, createdAt: { gte: windowStart } },
+      });
+      if (attempts >= 60) {
+        throw new TooManyRequestsException("Agent credential rate limit exceeded (60 requests per minute).");
+      }
+      await tx.agentCredentialRateLimitAttempt.create({ data: { bucketKey: credential.id } });
+      await tx.agentCredential.update({ where: { id: credential.id }, data: { lastUsedAt: now } });
+      return true;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+
+    if (!accepted) throw new UnauthorizedException("Agent credential is no longer active.");
     request.agentCredentialContext = {
       organizationId: credential.organizationId,
       agentId: credential.agentId,
