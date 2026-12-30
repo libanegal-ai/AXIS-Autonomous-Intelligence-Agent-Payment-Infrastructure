@@ -5,7 +5,7 @@ import {
   createOpaqueSecret,
   hashOpaqueSecret,
   verifyPassword,
-  verifyTotp,
+  matchTotpStep,
   generateTotpSecret,
   encryptMfaSecret,
   decryptMfaSecret,
@@ -51,7 +51,14 @@ export class AuthService {
     if (mfa?.enabledAt) {
       let mfaValid = false;
       if (input.totpCode) {
-        mfaValid = verifyTotp(decryptMfaSecret(mfa.encryptedSecret), input.totpCode);
+        const step = matchTotpStep(decryptMfaSecret(mfa.encryptedSecret), input.totpCode);
+        if (step !== null) {
+          const consumed = await this.prisma.mfaCredential.updateMany({
+            where: { id: mfa.id, OR: [{ lastTotpStep: null }, { lastTotpStep: { lt: step } }] },
+            data: { lastTotpStep: step },
+          });
+          mfaValid = consumed.count === 1;
+        }
       } else if (input.recoveryCode) {
         const digest = hashOpaqueSecret(input.recoveryCode.trim().toUpperCase());
         const match = mfa.recoveryCodes.find((code) => code.codeHash === digest);
@@ -136,7 +143,7 @@ export class AuthService {
     await this.prisma.mfaCredential.upsert({
       where: { userId: user.id },
       create: { userId: user.id, encryptedSecret: encryptMfaSecret(secret) },
-      update: { encryptedSecret: encryptMfaSecret(secret), enabledAt: null },
+      update: { encryptedSecret: encryptMfaSecret(secret), enabledAt: null, lastTotpStep: null },
     });
     const label = encodeURIComponent("AION X:" + user.email);
     const issuer = encodeURIComponent("AION X");
@@ -150,12 +157,15 @@ export class AuthService {
     const user = await this.authenticate(accessToken);
     const credential = await this.prisma.mfaCredential.findUnique({ where: { userId: user.id } });
     if (!credential || credential.enabledAt) throw new UnauthorizedException("MFA setup is not pending.");
-    if (!verifyTotp(decryptMfaSecret(credential.encryptedSecret), code)) {
-      throw new UnauthorizedException("Invalid MFA code.");
-    }
+    const step = matchTotpStep(decryptMfaSecret(credential.encryptedSecret), code);
+    if (step === null) throw new UnauthorizedException("Invalid MFA code.");
     const recoveryCodes = generateRecoveryCodes(10);
     await this.prisma.$transaction(async (tx) => {
-      await tx.mfaCredential.update({ where: { id: credential.id }, data: { enabledAt: new Date() } });
+      const enabled = await tx.mfaCredential.updateMany({
+        where: { id: credential.id, enabledAt: null, OR: [{ lastTotpStep: null }, { lastTotpStep: { lt: step } }] },
+        data: { enabledAt: new Date(), lastTotpStep: step },
+      });
+      if (enabled.count !== 1) throw new UnauthorizedException("MFA code has already been used.");
       await tx.mfaRecoveryCode.createMany({
         data: recoveryCodes.map((recoveryCode) => ({
           credentialId: credential.id,
@@ -177,10 +187,16 @@ export class AuthService {
       where: { id: user.id }, select: { passwordHash: true },
     });
     const credential = await this.prisma.mfaCredential.findUnique({ where: { userId: user.id } });
-    if (!record || !(await verifyPassword(password, record.passwordHash)) ||
-        !credential?.enabledAt || !verifyTotp(decryptMfaSecret(credential.encryptedSecret), code)) {
+    if (!record || !(await verifyPassword(password, record.passwordHash)) || !credential?.enabledAt) {
       throw new UnauthorizedException("Reauthentication failed.");
     }
+    const step = matchTotpStep(decryptMfaSecret(credential.encryptedSecret), code);
+    if (step === null) throw new UnauthorizedException("Reauthentication failed.");
+    const consumed = await this.prisma.mfaCredential.updateMany({
+      where: { id: credential.id, enabledAt: { not: null }, OR: [{ lastTotpStep: null }, { lastTotpStep: { lt: step } }] },
+      data: { lastTotpStep: step },
+    });
+    if (consumed.count !== 1) throw new UnauthorizedException("Reauthentication failed.");
     await this.prisma.$transaction([
       this.prisma.mfaCredential.delete({ where: { id: credential.id } }),
       this.prisma.authSession.updateMany({
