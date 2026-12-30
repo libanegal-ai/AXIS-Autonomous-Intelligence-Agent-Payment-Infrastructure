@@ -169,3 +169,20 @@ test("rejects authorized amounts exceeding Stellar 7-decimal precision", async (
   await assert.rejects(() => service.verify("org-1", "user-1", "authorization-1", HASH),
     /exceeds Stellar's 7-decimal precision/);
 });
+
+test("reconciles the exact reserved transaction after authorization expiry", async () => {
+  const { service, prisma } = fixture({
+    status: "EXECUTING",
+    stellarTransactionHash: HASH,
+    expiresAt: new Date(Date.now() - 60_000),
+  });
+  let where: Record<string, unknown> | undefined;
+  prisma.paymentAuthorizationRequest.updateMany = async (args: { where: Record<string, unknown> }) => {
+    where = args.where;
+    return { count: 1 };
+  };
+  const result = await service.verify("org-1", "user-1", "authorization-1", HASH);
+  assert.equal(where?.status, "EXECUTING");
+  assert.equal(where?.stellarTransactionHash, HASH);
+  assert.equal(result?.id, "authorization-1");
+});
