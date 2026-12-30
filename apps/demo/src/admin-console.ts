@@ -249,6 +249,9 @@ export function initAdminConsole(context: ConsoleContext): void {
       return;
     }
     busy = true;
+    agentCreateForm.hidden = !canAdmin();
+    intentPanel.hidden = !canReadIntents();
+    verifyButton.hidden = !canAdmin();
     byId<HTMLButtonElement>("consoleRefresh").disabled = true;
     try {
       await loadAgents();
