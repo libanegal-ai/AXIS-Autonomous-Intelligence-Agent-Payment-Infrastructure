@@ -63,3 +63,22 @@ Example request:
 The endpoint accepts native XLM on Stellar Testnet only. The agent identity is taken from the credential; callers cannot select another agent or organization in the request body. Policy limits, recipient/network allowlists, emergency freeze, idempotency and expiry are enforced by the existing financial-policy service. The payment request and append-only audit event record the agent as requester. A human organization member must make any required approval decision through the separate user-authenticated API.
 
 Never log or commit the raw credential. If it is exposed, revoke it and issue a replacement.
+
+
+## Wallet-signed Stellar Testnet execution
+
+An authorized payment can be executed through the authenticated human API route:
+
+`POST /organizations/current/payment-authorizations/:id/execute`
+
+Request body:
+
+```json
+{
+  "signedEnvelopeXdr": "AAAA..."
+}
+```
+
+The API accepts only a wallet-signed Stellar Testnet envelope matching the persisted authorization: source wallet, recipient, native XLM amount, network, bounded transaction time, fee ceiling, sequence and valid source signature. Fee-bump envelopes, memos, additional operations, substituted operation sources and mismatched payment fields are rejected.
+
+The API submits only the already-signed envelope to Stellar Testnet Horizon and then independently reconciles the resulting transaction and payment operation. The API has no wallet signing key and never signs. If Horizon submission succeeds but reconciliation is pending, the API returns the transaction hash and requires evidence-backed retry/reconciliation; callers must not create a second payment. The browser wallet remains the only signing authority.
