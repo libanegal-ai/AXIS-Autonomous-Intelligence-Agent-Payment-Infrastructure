@@ -32,7 +32,7 @@ export class AgentCredentialGuard implements CanActivate {
 
     // Serialize attempts across API instances and retain only the active one-minute window.
     const accepted = await this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${credential.id}, 0))`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${credential.id}, 0))`;
       const stillValid = await tx.agentCredential.findFirst({
         where: {
           id: credential.id, organizationId: credential.organizationId, agentId: credential.agentId,
