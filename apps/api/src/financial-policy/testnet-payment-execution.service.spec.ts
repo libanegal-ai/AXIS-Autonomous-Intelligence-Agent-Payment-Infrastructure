@@ -53,9 +53,10 @@ test("executes a wallet-signed envelope and reconciles ledger evidence", async (
   assert.equal(f.submitted.length, 1); assert.deepEqual(f.reconciled, [hashOf(xdr)]);
 });
 test("returns an already executed authorization without submitting again", async () => {
-  const f = fixture({ status: "EXECUTED", stellarTransactionHash: "b".repeat(64) });
-  const result = await f.service.execute("org-1", "operator-1", "authorization-1", buildSigned());
-  assert.equal(result.status, "EXECUTED"); assert.equal(result.transactionHash, "b".repeat(64)); assert.equal(f.submitted.length, 0);
+  const xdr = buildSigned();
+  const f = fixture({ status: "EXECUTED", stellarTransactionHash: hashOf(xdr) });
+  const result = await f.service.execute("org-1", "operator-1", "authorization-1", xdr);
+  assert.equal(result.status, "EXECUTED"); assert.equal(result.transactionHash, hashOf(xdr)); assert.equal(f.submitted.length, 0);
 });
 test("rejects non-authorized, expired, frozen and unsupported authorizations before submission", async (t) => {
   for (const [label, overrides, options] of [
@@ -108,6 +109,7 @@ test("atomically reserves one signed transaction and blocks a concurrent differe
   ]);
   assert.equal(f.submitted.length, 1);
   assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
+  assert.equal(results.filter((result) => result.status === "rejected").length, 1);
   assert.equal(f.authorization.status, "EXECUTING");
   assert.equal(f.authorization.stellarTransactionHash, hashOf(f.submitted[0]!));
 });
