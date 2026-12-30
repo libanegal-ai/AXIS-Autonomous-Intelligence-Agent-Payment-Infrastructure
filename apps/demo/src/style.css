@@ -21,3 +21,56 @@ footer{display:flex;justify-content:space-between;gap:12px;padding:20px 0 28px;b
 select{width:100%;padding:12px;background:#091522;border:1px solid #2b4054;border-radius:7px;color:#eef5ff;font:11px 'DM Mono',monospace}
 select:disabled{opacity:.45}
 @media(max-width:520px){.credentials-grid{grid-template-columns:1fr}}
+
+
+/* AION X Operations Console */
+[hidden]{display:none!important}
+.topbar-actions{display:flex;align-items:center;gap:22px}
+.view-tabs{display:flex;gap:6px}
+.view-tab{border:1px solid #294156;background:#0b1927;color:#91a6b9;border-radius:6px;padding:9px 12px;font:10px 'DM Mono',monospace;cursor:pointer}
+.view-tab.active{border-color:#4bdab4;color:#65e2c2;background:#102a2b}
+.console-view{padding:42px 0 56px}
+.console-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:22px}
+.console-head h2{font-size:30px;letter-spacing:-.05em;margin:8px 0}
+.console-head p,.console-help{max-width:660px;color:#91a6b9;font-size:12px;line-height:1.7}
+.console-refresh{width:auto;min-width:140px}
+.console-message{padding:12px 14px;border:1px solid #38536a;background:#102237;color:#b5c8d9;border-radius:7px;font:10px 'DM Mono',monospace;margin:0 0 18px;overflow-wrap:anywhere}
+.console-message.success{border-color:#286d5d;background:#0e2b27;color:#7ce5c9}
+.console-message.error{border-color:#874653;background:#321d25;color:#ffd1d4}
+.console-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.console-panel{min-width:0}
+.console-form{padding:14px;background:#0a1724;border:1px solid #263b4e;border-radius:8px;margin-bottom:16px}
+.console-form label:first-child{margin-top:0}
+.console-form .btn{margin-top:14px}
+.console-list{display:flex;flex-direction:column;gap:9px}
+.empty-state{padding:14px;border:1px dashed #31475b;border-radius:7px;color:#7f94a8;font-size:10px;line-height:1.6}
+.agent-row,.credential-row,.intent-row{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:14px;background:#0a1724;border:1px solid #253b4f;border-radius:8px;min-width:0}
+.agent-row.selected{border-color:#4bdab4;background:#102528}
+.agent-row-main,.intent-main{min-width:0;display:flex;flex-direction:column;gap:5px}
+.agent-row b,.credential-row b,.intent-row b{font-size:11px;color:#eaf0fa;overflow-wrap:anywhere}
+.agent-row small,.credential-row small,.intent-row small{font:9px 'DM Mono',monospace;color:#8196aa;overflow-wrap:anywhere;line-height:1.5}
+.agent-row-actions,.credential-row-actions,.intent-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:7px}
+.text-action{border:0;background:transparent;color:#61dcb9;font:9px 'DM Mono',monospace;padding:5px;cursor:pointer}
+.text-action:hover{text-decoration:underline}
+.text-action:disabled{opacity:.4;cursor:not-allowed}
+.text-action.danger{color:#f18b91}
+.status-pill{display:inline-flex;align-items:center;padding:5px 7px;border-radius:4px;background:#1d2e40;color:#9db1c4;font:8px 'DM Mono',monospace;letter-spacing:.06em;white-space:nowrap}
+.status-pill.active,.status-pill.authorized,.status-pill.executed{background:#123b34;color:#67dfbf}
+.status-pill.paused,.status-pill.pending_approval{background:#3b3020;color:#e6c47f}
+.status-pill.revoked,.status-pill.rejected,.status-pill.expired,.status-pill.cancelled{background:#3a222b;color:#ef9ba2}
+.intent-panel{margin-top:18px}
+.intent-toolbar{display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px}
+.intent-toolbar select{max-width:210px}
+.intent-toolbar .btn{width:auto}
+.intent-row{margin-bottom:9px}
+.intent-main{flex:1}
+.intent-main a{color:#63dfc0;word-break:break-all}
+.intent-actions{min-width:100px}
+.console-trust{margin-top:18px}
+.credential-reveal{position:fixed;z-index:20;inset:0;background:#020812dd;display:grid;place-items:center;padding:18px}
+.reveal-card{width:min(560px,100%);padding:24px;background:#102235;border:1px solid #4bdab4;border-radius:12px;box-shadow:0 25px 90px #0009}
+.reveal-card>b{display:block;color:#76e6ca;font-size:13px;margin-bottom:14px}
+.reveal-card code{display:block;padding:14px;background:#07111f;border:1px solid #38536a;border-radius:7px;color:#eef5ff;font:11px 'DM Mono',monospace;overflow-wrap:anywhere;user-select:all}
+.reveal-card p{color:#9ab0c4;font-size:10px;line-height:1.6}
+.reveal-card .btn{margin:10px 0}
+@media(max-width:760px){.topbar-actions{gap:10px;align-items:flex-end;flex-direction:column}.view-tab{padding:7px 9px;font-size:8px}.console-grid{grid-template-columns:1fr}.console-head{flex-direction:column}.console-refresh{width:100%}.agent-row,.credential-row,.intent-row{flex-direction:column}.agent-row-actions,.credential-row-actions,.intent-actions{justify-content:flex-start}.intent-toolbar{justify-content:stretch}.intent-toolbar select{max-width:none;flex:1}.intent-toolbar .btn{width:auto}}
