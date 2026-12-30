@@ -1,4 +1,4 @@
-import { CanActivate, ExecutionContext, Injectable, TooManyRequestsException, UnauthorizedException } from "@nestjs/common";
+import { CanActivate, ExecutionContext, HttpException, HttpStatus, Injectable, UnauthorizedException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { hashOpaqueSecret } from "./credential-security";
 import { PrismaService } from "../prisma/prisma.service";
@@ -54,7 +54,7 @@ export class AgentCredentialGuard implements CanActivate {
         where: { bucketKey: credential.id, createdAt: { gte: windowStart } },
       });
       if (attempts >= 60) {
-        throw new TooManyRequestsException("Agent credential rate limit exceeded (60 requests per minute).");
+        throw new HttpException("Agent credential rate limit exceeded (60 requests per minute).", HttpStatus.TOO_MANY_REQUESTS);
       }
       await tx.agentCredentialRateLimitAttempt.create({ data: { bucketKey: credential.id } });
       await tx.agentCredential.update({ where: { id: credential.id }, data: { lastUsedAt: now } });
