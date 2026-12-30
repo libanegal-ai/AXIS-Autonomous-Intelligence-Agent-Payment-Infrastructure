@@ -53,9 +53,12 @@ export class AgentsService {
       if (agent.status === status) return agent;
       if (agent.status === "REVOKED") throw new ConflictException("A REVOKED agent cannot be reactivated.");
       const updated = await tx.agent.update({ where: { id: agent.id }, data: { status } });
+      const revokedCredentials = status === "ACTIVE" ? 0 : (await tx.agentCredential.updateMany({
+        where: { organizationId, agentId: agent.id, revokedAt: null }, data: { revokedAt: new Date() },
+      })).count;
       await this.audit.recordInTransaction(tx, {
         organizationId, actorUserId, action: "AGENT_STATUS_CHANGED", resourceType: "AGENT", resourceId: agent.id,
-        metadata: { previousStatus: agent.status, status },
+        metadata: { previousStatus: agent.status, status, revokedCredentials },
       });
       return updated;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
