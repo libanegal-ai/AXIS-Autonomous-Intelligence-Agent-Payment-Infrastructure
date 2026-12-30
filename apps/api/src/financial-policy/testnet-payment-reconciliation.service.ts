@@ -1,4 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { Horizon } from "@stellar/stellar-sdk";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../identity/audit.service";
@@ -58,7 +59,7 @@ export class TestnetPaymentReconciliationService {
           metadata: { transactionHash: hash, ledger: txRecord.ledger_attr, network: "stellar-testnet", assetCode: "XLM" },
         });
         return tx.paymentAuthorizationRequest.findFirst({ where: { id: authorization.id, organizationId } });
-      }, { isolationLevel: "Serializable" });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (error) {
       if (error instanceof ConflictException) throw error;
       throw new ConflictException("Transaction hash is already used or reconciliation failed.");
