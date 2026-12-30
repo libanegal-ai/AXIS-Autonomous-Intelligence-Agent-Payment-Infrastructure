@@ -25,6 +25,10 @@ export class AgentCredentialGuard implements CanActivate {
       where: { tokenHash },
       select: { id: true, organizationId: true, agentId: true, expiresAt: true, revokedAt: true, agent: { select: { status: true } } },
     });
+    const organizationHeader = request.headers["x-organization-id"];
+    if (typeof organizationHeader === "string" && credential && organizationHeader !== credential.organizationId) {
+      throw new UnauthorizedException("Agent credential does not belong to the selected organization.");
+    }
     const now = new Date();
     if (!credential || credential.revokedAt || credential.expiresAt <= now || credential.agent.status !== "ACTIVE") {
       throw new UnauthorizedException("Agent credential is invalid, expired, revoked or inactive.");
