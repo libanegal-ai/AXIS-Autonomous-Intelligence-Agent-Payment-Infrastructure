@@ -400,14 +400,34 @@ executeButton.addEventListener("click", async () => {
       Number(signedView.fee) > MAX_FEE_STROOPS ||
       Array.from(signedTransaction.hash()).join(",") !== Array.from(transaction.hash()).join(",")
     ) throw new Error("Signed XDR does not match the approved source, destination, amount, asset, network or fee policy.");
-    const submission = await server.submitTransaction(signedTransaction);
+    let submittedHash: string;
+    if (apiToken && apiAuthorizationId) {
+      const executionResponse = await fetch(apiBaseUrl() + "/organizations/current/payment-authorizations/" + encodeURIComponent(apiAuthorizationId) + "/execute", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationSelect.value },
+        body: JSON.stringify({ signedEnvelopeXdr: signed.signedTxXdr }),
+      });
+      const execution = await executionResponse.json() as { status?: string; transactionHash?: string; message?: string };
+      if (!executionResponse.ok || execution.status !== "EXECUTED" || !execution.transactionHash) {
+        const pendingHash = execution.message?.match(/[0-9a-f]{64}/iu)?.[0]?.toLowerCase();
+        if (pendingHash) {
+          pendingApiTransactionHash = pendingHash;
+          persistPendingPayment();
+        }
+        throw new Error(execution.message ?? "AION X did not confirm Testnet execution. Do not submit a second payment.");
+      }
+      submittedHash = execution.transactionHash;
+    } else {
+      const submission = await server.submitTransaction(signedTransaction);
+      submittedHash = submission.hash;
+    }
     currentStep = 3;
-    setStep(3, "active", "Submission accepted; querying the ledger record");
-    const record = await server.transactions().transaction(submission.hash).call();
-    const operations = await server.operations().forTransaction(submission.hash).call();
+    setStep(3, "active", apiToken ? "AION X submitted the verified wallet-signed envelope; checking Horizon" : "Submission accepted; querying the ledger record");
+    const record = await server.transactions().transaction(submittedHash).call();
+    const operations = await server.operations().forTransaction(submittedHash).call();
     const payment = operations.records.find((op: any) => op.type === "payment") as any;
     if (
-      record.hash !== submission.hash ||
+      record.hash !== submittedHash ||
       record.successful !== true ||
       !record.ledger ||
       record.source_account !== wallet.address ||
