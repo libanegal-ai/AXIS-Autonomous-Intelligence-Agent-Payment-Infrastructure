@@ -1,65 +1,90 @@
-# AION X — Database Migration Release Gate
+# AION X — Database Migration and Operations Status
 
-**Status: CI-validated; Render initialization still awaits release approval.** The baseline and full migration sequence now pass on a disposable PostgreSQL 18 database. The live Render database remains empty and has not been modified.
+**Status checked:** 30 December 2026, approximately 00:20 UTC  
+**Environment:** Render Free, PostgreSQL 18.7, Frankfurt  
+**Current state:** The live Render database is initialized. All seven checked-in Prisma migrations are applied. The database contains 17 application tables plus Prisma's migration-history table. It currently contains no organization, user, agent, wallet, policy, payment-authorization, ledger or audit-event rows.
 
-## Live Render database inspection — 29 December 2026
-
-The configured Render PostgreSQL resource was inspected after its IP allowlist was updated.
+## Live Render database inspection
 
 - Resource: `aion-x-postgres`
 - Database: `aion_x_postgres`
-- Engine: PostgreSQL 18.7
-- Render status: Available
-- Inspection SQL connection: successful
-- Application tables found in non-system schemas: **0**
-- The database is empty at the time of inspection; no application schema or migration history was found.
+- Resource ID: `dpg-dcptmevb9u1s738l2ig0-a`
+- Status: Available
+- Plan: Free
+- Expiry shown by Render: 28 January 2027
+- PostgreSQL version: 18.7
+- Application tables: **17**
+- `_prisma_migrations`: present
+- Applied migrations: **7**
+- Failed or rolled-back migrations: **0**
 
-The allowlist contains the existing user IP plus the three Render inspection egress IPs:
-- `154.115.222.70/32` — existing user source; retained
-- `216.24.60.108/32`
-- `216.24.60.109/32`
-- `216.24.60.110/32`
+The seven migration records were read directly from `_prisma_migrations`:
 
-No database password or connection URL is included in this document. No schema mutation or migration has been run.
+1. `20261226020000_initial_baseline`
+2. `20261226030000_add_auth_sessions`
+3. `20261226040000_add_mfa_credentials`
+4. `20261226050000_audit_chain_governance`
+5. `20261226060000_financial_policy_authorization`
+6. `20261226061000_payment_authorization_source_address`
+7. `20261226070000_stellar_execution_evidence`
 
-## Verified on integration branch
+## Live row-count verification
 
-- Prisma schema validation passes.
-- Added `20261226020000_initial_baseline` before the existing AuthSession, MFA, audit-chain and governed-payment migrations. The baseline creates foundational organization, user, membership, agent, wallet, ledger and pre-chain audit tables; later migrations retain ownership of AuthSession, MFA, audit-chain and policy/payment tables.
-- GitHub Actions run **#649** on the merge commit completed successfully. The Full Orbit demo build also passed in run **#46**.
-- The CI job used a clean disposable **PostgreSQL 18** database and `prisma migrate deploy`; `prisma migrate status` confirmed the migration history is up to date.
-- PostgreSQL governed-payment integration test passed, including persistence, idempotency, distinct approver and service-level audit-chain verification.
-- Database append-only trigger test passed: direct UPDATE and DELETE were rejected, and the original audit event remained present.
-- API identity, policy, wallet, Stellar, signing, XDR and custody-boundary tests passed; API type-check and Prisma schema validation passed.
+Read-only aggregate queries returned:
 
-This validates clean-database migration deployment and the tested integration behavior on PostgreSQL 18. It does **not** prove backup/restore, populated legacy audit backfill, live Render migration, live end-to-end wallet signing/broadcast, or independent security approval.
+| Table / domain | Rows |
+|---|---:|
+| Organizations | 0 |
+| Users | 0 |
+| Agents | 0 |
+| Wallets | 0 |
+| Agent spending policies | 0 |
+| Payment authorization requests | 0 |
+| Audit events | 0 |
+| Ledger journals | 0 |
+| Ledger entries | 0 |
 
-## Blocking findings
+This is a successful schema initialization, not proof that the application has completed a live API-governed payment. The database currently contains no application evidence for an authenticated payment authorization or reconciliation.
 
-1. The live Render database is still empty; the migration sequence has only been applied to disposable CI PostgreSQL 18.
-2. `20261226050000_audit_chain_governance` intentionally aborts if `AuditEvent` already contains rows. Preserve this safeguard. A populated legacy database requires a reviewed deterministic backfill; no backfill has been implemented or approved.
-3. CI now uses `prisma migrate deploy` and tests the database trigger. This is stronger than schema-only `db push`, but it is not a backup/restore rehearsal or a live Render migration.
-4. The integration test verifies the service-level hash chain and distinct-approver workflow. The trigger test verifies direct UPDATE/DELETE protection. Neither proves live end-to-end wallet signing/broadcast or production backup/restore.
-5. The Render API service currently tracks `main`, while governed-payment implementation remains in Draft PR #71. The live API must not be represented as running the PR implementation.
+## Render deployment evidence
 
-## Required before initializing the Render database
+- API service: `aion-x-api`, branch `main`, latest observed live deploy `dep-dcq1219ksfps73fhvuug`, commit `d23fe396bab222d4f932579a30125fd475f1965b`.
+- Full Orbit demo: `aion-x-full-orbit-demo`, branch `submission/full-orbit-final-ready`, latest observed live deploy `dep-dcq19k2jnfac73dt03vg`, commit `47df56c55d81e81a630eff7eeb3bea2832b55454`.
+- Public API, demo HTTP and demo-origin CORS smoke checks passed in [GitHub Actions run 52602170775](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52602170775).
+- The API's latest deploy ran the seven migrations successfully before NestJS startup.
 
-1. Keep the database empty; do not create tables manually or run `db push --accept-data-loss`.
-2. **Completed in code/CI:** foundational baseline migration is committed before the AuthSession and MFA migrations.
-3. **Completed in CI:** clean PostgreSQL 18 `prisma migrate deploy`, migration status, governed-payment integration test, and audit append-only trigger assertions all pass.
-4. Still required: review the baseline SQL against the Prisma schema and have the independent reviewers inspect migration and audit-chain behavior.
-5. Still required: perform and verify a Render backup/restore rehearsal where supported; confirm the Render target remains empty immediately before migration.
-6. After approval, apply the exact reviewed migration sequence to Render and confirm all expected tables, constraints, indexes and `_prisma_migrations` records.
-7. Deploy the API integration branch only after PR approval and live migration verification. Do not switch the live API to unreviewed code.
+The Render service configuration currently tracks `main`; the separate Full Orbit integration PR remains unmerged. Do not assume code in an open PR is running on Render.
 
-## Populated-audit backfill rule
+## CI evidence
 
-If any existing database contains `AuditEvent` rows, stop. Design and test an auditable legacy backfill that preserves original event IDs, actor/resource fields, metadata and timestamps; defines deterministic ordering for events sharing timestamps; computes hashes using the same canonicalization and SHA-256 algorithm as `AuditService`; and verifies the resulting chain before enforcing NOT NULL and append-only constraints.
+The clean PostgreSQL 18 workflow validates:
 
-## Safe current command
+- Prisma schema validation.
+- `prisma migrate deploy` against a disposable CI database.
+- Shadow-database migration/schema comparison.
+- Migration status.
+- PostgreSQL governed-payment integration tests.
+- Database-enforced append-only audit-event protection.
 
-The existing CI command `npx prisma db push --accept-data-loss` is permitted only against the disposable CI database. Never run it against the Render database or production.
+The most recent atomic-audit hardening PR [#73](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/pull/73) passed both API and PostgreSQL 18 jobs in [run 52644271126](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52644271126), then was merged into the separate Full Orbit integration branch. It is **not yet deployed to Render or merged to main**.
 
-## Merge decision
+## Important remaining gates
 
-PR #71 may remain open for code review. Clean-database migration deployment and audit-trigger CI gates now pass, but keep the PR Draft until independent review, backup/restore rehearsal, and live Render migration approval are complete. The legacy audit backfill remains a conditional gate only if any pre-existing AuditEvent rows are discovered. Passing CI is not a waiver of release approval.
+1. **Backup and restore:** A verified backup/export and restore rehearsal has not been evidenced. The current Free database plan is temporary and shows an expiry date; do not treat it as a production persistence guarantee.
+2. **Agent credential runtime:** The current deployed schema does not contain an `AgentCredential` or `AgentCredentialRateLimit` model/table. The deployed payment API currently proves authenticated organization-user authorization, not the complete machine-credential agent runtime.
+3. **Wallet proof:** The deployed schema does not contain the connected-wallet challenge/verification tables from the separate wallet-link implementation. Wallet-owner signing remains explicit, but backend wallet-link proof and challenge-consumption need integration and independent tests.
+4. **Live payment evidence:** The live database has zero payment authorization rows and zero audit events. A complete live flow from agent credential through policy, distinct approval, wallet signing, Horizon verification and API reconciliation remains to be witnessed and recorded.
+5. **Independent review:** Migration SQL, tenant isolation, approval separation, audit-chain integrity and signing boundaries still require documented independent review.
+6. **Release integration:** PR #71 remains Draft and GitHub reports it as not mergeable against current main. PR #73's audit fix is in that integration branch only.
+
+## Operational rules
+
+- Do not run `prisma db push --accept-data-loss` against Render.
+- Do not apply new migrations to the live database without a reviewed SQL diff, a verified recovery path and explicit release approval.
+- Preserve the audit-chain migration guard. If any legacy `AuditEvent` rows exist in a future environment, stop and design a deterministic, reviewed backfill.
+- Never publish database URLs, credentials, deploy-hook URLs, wallet seeds, recovery codes or signing secrets.
+- Keep the implementation limited to Stellar Testnet and native XLM. Mainnet and real-money operations remain disabled.
+
+## Release decision
+
+The database schema is initialized and the migration history is consistent. This does **not** make AION X production-ready. The remaining blockers are agent credential runtime integration, wallet-link proof, a witnessed live API-governed payment, backup/restore evidence, independent security review, and reconciliation of the open integration branch with current main.
