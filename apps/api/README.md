@@ -26,3 +26,40 @@ This directory contains the initial NestJS and Prisma foundation for the AION X 
 - Ledger posting must be implemented transactionally. A journal may only be posted after server-side validation confirms total debits equal total credits for each asset; posted entries must be immutable and corrections must use reversals.
 - Tenant scoping must be enforced in every service and query. Database row-level security is a defence-in-depth option, not a replacement for application authorization.
 - Never commit real secrets, private keys, seed phrases or production database credentials.
+
+
+## Agent credentials and payment intents
+
+Agent credentials are scoped to one operation: creating a payment intent. They do not authenticate as a human user and cannot approve, link wallets, sign, submit, reconcile or access wallet keys.
+
+### Credential lifecycle
+
+- An organization ADMIN may issue a credential only while its agent is ACTIVE.
+- Issue with `POST /organizations/current/agents/:agentId/credentials` and a body such as `{"name":"Procurement runtime","expiresInDays":30}`.
+- Expiry must be an integer from 1 through 90 days.
+- The raw bearer token is returned once. Store it in the agent runtime's secret manager; the API stores only its SHA-256 hash.
+- List safe credential metadata with `GET /organizations/current/agents/:agentId/credentials`.
+- Revoke with `POST /organizations/current/agents/:agentId/credentials/:credentialId/revoke`.
+- Pausing or revoking an agent revokes all of its active credentials.
+- Each credential is limited to 60 requests per rolling minute across API instances.
+
+### Agent payment-intent endpoint
+
+Use `POST /agent/v1/payment-intents` with `Authorization: Bearer <agent-token>`.
+
+Example request:
+
+```json
+{
+  "idempotencyKey": "procurement-run-000001",
+  "amount": "2",
+  "assetCode": "XLM",
+  "network": "stellar-testnet",
+  "recipient": "G...",
+  "sourceAddress": "G..."
+}
+```
+
+The endpoint accepts native XLM on Stellar Testnet only. The agent identity is taken from the credential; callers cannot select another agent or organization in the request body. Policy limits, recipient/network allowlists, emergency freeze, idempotency and expiry are enforced by the existing financial-policy service. The payment request and append-only audit event record the agent as requester. A human organization member must make any required approval decision through the separate user-authenticated API.
+
+Never log or commit the raw credential. If it is exposed, revoke it and issue a replacement.
