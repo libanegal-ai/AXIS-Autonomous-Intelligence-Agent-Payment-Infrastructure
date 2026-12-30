@@ -60,7 +60,7 @@ Example request:
 }
 ```
 
-The endpoint accepts native XLM on Stellar Testnet only. The agent identity is taken from the credential; callers cannot select another agent or organization in the request body. Policy limits, recipient/network allowlists, emergency freeze, idempotency and expiry are enforced by the existing financial-policy service. The payment request and append-only audit event record the agent as requester. A human organization member must make any required approval decision through the separate user-authenticated API.
+The endpoint accepts native XLM on Stellar Testnet only. The agent identity is taken from the credential; callers cannot select another agent or organization in the request body. Policy limits, recipient/network allowlists, emergency freeze, idempotency and expiry are enforced by the existing financial-policy service. The payment request records the agent and the exact originating credential. The credential issuer is barred from approving or rejecting payment intents created by that credential; a different authorized human must make the decision through the separate user-authenticated API. The append-only audit event records the agent as requester.
 
 Never log or commit the raw credential. If it is exposed, revoke it and issue a replacement.
 
