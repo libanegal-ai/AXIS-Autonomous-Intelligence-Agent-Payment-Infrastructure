@@ -11,7 +11,7 @@ const MAX_FEE_STROOPS = 10_000;
 type WalletState = { address: string } | null;
 type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string; apiReconciled?: boolean; apiReconciliationError?: string };
 type ApiOrganization = { id: string; name: string; slug: string; role: string };
-type ApiAuthorization = { id: string; status: string; expiresAt: string };
+type ApiAuthorization = { id: string; status: string; expiresAt: string; agentId?: string; organizationId?: string };
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("App root not found");
@@ -296,21 +296,22 @@ executeButton.addEventListener("click", async () => {
     setStep(1, "active", apiToken ? "Requesting server-side policy authorization" : "Checking local demo policy constraints");
     if (apiToken) {
       const organizationId = organizationSelect.value;
-      const agentId = el<HTMLInputElement>("agentId").value.trim();
+      const agentIdInput = el<HTMLInputElement>("agentId").value.trim();
+      const agentCredential = el<HTMLInputElement>("agentCredential").value.trim();
       if (!organizationId || !apiOrganizations.some((org) => org.id === organizationId)) throw new Error("Select a valid organization.");
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(agentId)) throw new Error("Enter the UUID of an ACTIVE AION X agent.");
       const base = apiBaseUrl();
       let authorization: ApiAuthorization & { message?: string };
       if (pendingApiIntent) {
         if (
           pendingApiIntent.organizationId !== organizationId ||
-          pendingApiIntent.agentId !== agentId ||
+          (agentIdInput !== "" && pendingApiIntent.agentId !== agentIdInput) ||
           pendingApiIntent.amount !== amount ||
           pendingApiIntent.recipient !== destination ||
           pendingApiIntent.sourceAddress !== wallet.address
         ) {
           throw new Error("A payment intent is already awaiting approval. Keep the same organization, agent, amount, recipient and wallet until it is approved or rejected.");
         }
+        el<HTMLInputElement>("agentId").value = pendingApiIntent.agentId;
         const statusResponse = await fetch(base + "/organizations/current/payment-authorizations/" + encodeURIComponent(pendingApiIntent.id), {
           headers: { Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationId },
         });
@@ -319,18 +320,42 @@ executeButton.addEventListener("click", async () => {
         apiAuthorizationId = pendingApiIntent.id;
       } else {
         const idempotencyKey = "aion-demo-" + crypto.randomUUID();
-        const policyResponse = await fetch(base + "/organizations/current/payment-authorizations", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationId },
-          body: JSON.stringify({
-            agentId, idempotencyKey,
-            amount, assetCode: "XLM", network: "stellar-testnet", recipient: destination, sourceAddress: wallet.address,
-          }),
-        });
+        let policyResponse: Response;
+        if (agentCredential) {
+          policyResponse = await fetch(base + "/agent/v1/payment-intents", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + agentCredential },
+            body: JSON.stringify({
+              idempotencyKey, amount, assetCode: "XLM", network: "stellar-testnet",
+              recipient: destination, sourceAddress: wallet.address,
+            }),
+          });
+        } else {
+          if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(agentIdInput)) {
+            throw new Error("Enter the UUID of an ACTIVE AION X agent or provide its scoped agent runtime credential.");
+          }
+          policyResponse = await fetch(base + "/organizations/current/payment-authorizations", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationId },
+            body: JSON.stringify({
+              agentId: agentIdInput, idempotencyKey,
+              amount, assetCode: "XLM", network: "stellar-testnet", recipient: destination, sourceAddress: wallet.address,
+            }),
+          });
+        }
         authorization = await policyResponse.json() as ApiAuthorization & { message?: string };
         if (!policyResponse.ok) throw new Error(authorization.message ?? "AION X policy engine rejected the request.");
+        if (authorization.organizationId && authorization.organizationId !== organizationId) {
+          throw new Error("The supplied agent credential belongs to a different organization. Select the credential's organization and create a new request.");
+        }
+        const resolvedAgentId = authorization.agentId ?? agentIdInput;
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(resolvedAgentId)) {
+          throw new Error("AION X did not return a valid agent identity for this payment intent.");
+        }
         apiAuthorizationId = authorization.id;
-        pendingApiIntent = { id: authorization.id, organizationId, agentId, amount, recipient: destination, sourceAddress: wallet.address };
+        pendingApiIntent = { id: authorization.id, organizationId, agentId: resolvedAgentId, amount, recipient: destination, sourceAddress: wallet.address };
+        el<HTMLInputElement>("agentId").value = resolvedAgentId;
+        el<HTMLInputElement>("agentCredential").value = "";
         persistPendingPayment();
       }
       if (authorization.status !== "AUTHORIZED" && !(authorization.status === "EXECUTED" && pendingApiTransactionHash)) {
