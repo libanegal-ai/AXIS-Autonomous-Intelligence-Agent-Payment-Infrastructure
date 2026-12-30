@@ -55,6 +55,18 @@ test("agent credential guard rejects expired, revoked and inactive credentials",
   }
 });
 
+test("agent credential guard rejects a mismatched organization header", async () => {
+  const f = context({
+    id: "credential-1", organizationId: "org-1", agentId: "agent-1",
+    expiresAt: new Date(Date.now() + 60_000), revokedAt: null, agent: { status: "ACTIVE" },
+  });
+  f.request.headers["x-organization-id"] = "org-2";
+  await assert.rejects(
+    () => f.guard.canActivate(f.execution),
+    (error: unknown) => error instanceof UnauthorizedException,
+  );
+});
+
 test("agent credential guard rejects user-session tokens and missing bearer headers", async () => {
   const f = context(null);
   f.request.headers.authorization = "Bearer " + "a".repeat(48);
