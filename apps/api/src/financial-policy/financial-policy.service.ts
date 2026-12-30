@@ -93,11 +93,6 @@ export class FinancialPolicyService {
         created = await this.prisma.$transaction(async (tx) => {
           const agent = await tx.agent.findFirst({ where: { id: input.agentId, organizationId, status: "ACTIVE" }, select: { id: true } });
           if (!agent) throw new ForbiddenException("Agent is not active in this organization.");
-          const sourceWallet = await tx.wallet.findFirst({
-            where: { organizationId, network: "stellar-testnet", address: input.sourceAddress, status: "ACTIVE" },
-            select: { id: true },
-          });
-          if (!sourceWallet) throw new ForbiddenException("Source wallet must be linked and active in this organization.");
           const control = await tx.organizationPaymentControl.findUnique({ where: { organizationId } });
           if (control?.frozen) throw new ForbiddenException("Emergency payment freeze is active.");
           const policy = await tx.agentSpendingPolicy.findUnique({
@@ -186,11 +181,6 @@ export class FinancialPolicyService {
         if (control?.frozen) throw new ForbiddenException("Emergency payment freeze is active; approval is blocked.");
         const agent = await tx.agent.findFirst({ where: { id: request.agentId, organizationId, status: "ACTIVE" }, select: { id: true } });
         if (!agent) throw new ForbiddenException("Agent is no longer active in this organization.");
-        const sourceWallet = await tx.wallet.findFirst({
-          where: { organizationId, network: "stellar-testnet", address: request.sourceAddress ?? undefined, status: "ACTIVE" },
-          select: { id: true },
-        });
-        if (!sourceWallet) throw new ForbiddenException("Source wallet is no longer linked and active in this organization.");
         const policy = await tx.agentSpendingPolicy.findFirst({ where: { id: request.policyId, organizationId, enabled: true } });
         if (!policy) throw new ForbiddenException("The spending policy is no longer active.");
 
