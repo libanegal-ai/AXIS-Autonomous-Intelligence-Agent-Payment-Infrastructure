@@ -30,7 +30,8 @@ ALTER TABLE "AgentCredential"
 
 ALTER TABLE "PaymentAuthorizationRequest"
   ALTER COLUMN "requestedByUserId" DROP NOT NULL,
-  ADD COLUMN "requestedByAgentId" UUID;
+  ADD COLUMN "requestedByAgentId" UUID,
+  ADD COLUMN "requestedByCredentialId" UUID;
 
 ALTER TABLE "PaymentAuthorizationRequest"
   ADD CONSTRAINT "PaymentAuthorizationRequest_organizationId_requestedByAgen_fkey"
@@ -38,14 +39,21 @@ ALTER TABLE "PaymentAuthorizationRequest"
   ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "PaymentAuthorizationRequest"
+  ADD CONSTRAINT "PaymentAuthorizationRequest_organizationId_requestedByCredentialId_fkey"
+  FOREIGN KEY ("organizationId", "requestedByCredentialId") REFERENCES "AgentCredential"("organizationId", "id")
+  ON DELETE RESTRICT ON UPDATE CASCADE;
+
+ALTER TABLE "PaymentAuthorizationRequest"
   ADD CONSTRAINT "PaymentAuthorizationRequest_exactly_one_requester_check"
   CHECK (
-    ("requestedByUserId" IS NOT NULL AND "requestedByAgentId" IS NULL) OR
-    ("requestedByUserId" IS NULL AND "requestedByAgentId" IS NOT NULL)
+    ("requestedByUserId" IS NOT NULL AND "requestedByAgentId" IS NULL AND "requestedByCredentialId" IS NULL) OR
+    ("requestedByUserId" IS NULL AND "requestedByAgentId" IS NOT NULL AND "requestedByCredentialId" IS NOT NULL)
   );
 
 CREATE INDEX "PaymentAuthorizationRequest_organizationId_requestedByAgent_idx"
   ON "PaymentAuthorizationRequest"("organizationId", "requestedByAgentId");
+CREATE INDEX "PaymentAuthorizationRequest_organizationId_requestedByCredentialId_idx"
+  ON "PaymentAuthorizationRequest"("organizationId", "requestedByCredentialId");
 
 -- Shared per-credential sliding-window rate limit (60 requests per minute).
 CREATE TABLE "AgentCredentialRateLimitAttempt" (
