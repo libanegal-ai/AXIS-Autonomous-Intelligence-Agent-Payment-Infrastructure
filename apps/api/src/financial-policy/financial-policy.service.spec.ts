@@ -47,7 +47,7 @@ function fixture(overrides: Record<string, unknown> = {}, frozen = false) {
   };
   tx.paymentAuthorizationRequest.aggregate = async () => ({ _sum: { amount: new Prisma.Decimal("0") } });
   const prisma: any = { $transaction: async (callback: (value: any) => unknown) => callback(tx) };
-  const audit: any = { record: async (event: unknown) => { auditEvent = event; } };
+  const audit: any = { recordInTransaction: async (_tx: unknown, event: unknown) => { auditEvent = event; } };
   return {
     service: new FinancialPolicyService(prisma as never, audit as never),
     get updated() { return updated; },
@@ -72,7 +72,7 @@ test("expired payment authorization is marked EXPIRED and cannot be approved", a
     (error: unknown) => error instanceof ConflictException && /has expired/u.test(error.message),
   );
   assert.equal((f.updated as any).data.status, "EXPIRED");
-  assert.equal(f.auditEvent, undefined);
+  assert.equal((f.auditEvent as any).action, "PAYMENT_AUTHORIZATION_EXPIRED");
 });
 
 test("only pending authorizations can receive a decision", async () => {
