@@ -46,42 +46,52 @@ function eventPayload(input: AuditInput, sequence: bigint, occurredAt: Date) {
 export class AuditService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Append an audit event using the caller's transaction. Payment and policy
+   * state changes use this method so an audit failure rolls back the business
+   * write instead of leaving an unaudited financial state transition.
+   */
+  async recordInTransaction(tx: Prisma.TransactionClient, input: AuditInput): Promise<void> {
+    const head = await tx.auditChainHead.upsert({
+      where: { organizationId: input.organizationId },
+      create: { organizationId: input.organizationId },
+      update: {},
+    });
+    const sequence = head.lastSequence + 1n;
+    const occurredAt = new Date();
+    const previousHash = head.lastHash ?? "GENESIS";
+    const eventHash = calculateAuditHash(previousHash + "\n" + eventPayload(input, sequence, occurredAt));
+
+    await tx.auditEvent.create({
+      data: {
+        organizationId: input.organizationId,
+        actorUserId: input.actorUserId,
+        actorAgentId: input.actorAgentId,
+        action: input.action,
+        resourceType: input.resourceType,
+        resourceId: input.resourceId,
+        metadata: input.metadata,
+        ipAddress: input.ipAddress,
+        userAgent: input.userAgent,
+        sequence,
+        previousHash,
+        eventHash,
+        occurredAt,
+      },
+    });
+    await tx.auditChainHead.update({
+      where: { organizationId: input.organizationId },
+      data: { lastSequence: sequence, lastHash: eventHash },
+    });
+  }
+
   async record(input: AuditInput): Promise<void> {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
-        await this.prisma.$transaction(async (tx) => {
-          const head = await tx.auditChainHead.upsert({
-            where: { organizationId: input.organizationId },
-            create: { organizationId: input.organizationId },
-            update: {},
-          });
-          const sequence = head.lastSequence + 1n;
-          const occurredAt = new Date();
-          const previousHash = head.lastHash ?? "GENESIS";
-          const eventHash = calculateAuditHash(previousHash + "\n" + eventPayload(input, sequence, occurredAt));
-
-          await tx.auditEvent.create({
-            data: {
-              organizationId: input.organizationId,
-              actorUserId: input.actorUserId,
-              actorAgentId: input.actorAgentId,
-              action: input.action,
-              resourceType: input.resourceType,
-              resourceId: input.resourceId,
-              metadata: input.metadata,
-              ipAddress: input.ipAddress,
-              userAgent: input.userAgent,
-              sequence,
-              previousHash,
-              eventHash,
-              occurredAt,
-            },
-          });
-          await tx.auditChainHead.update({
-            where: { organizationId: input.organizationId },
-            data: { lastSequence: sequence, lastHash: eventHash },
-          });
-        }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+        await this.prisma.$transaction(
+          (tx) => this.recordInTransaction(tx, input),
+          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
         return;
       } catch (error) {
         const code = (error as { code?: string }).code;
