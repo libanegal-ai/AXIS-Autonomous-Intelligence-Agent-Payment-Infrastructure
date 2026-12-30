@@ -19,7 +19,8 @@ To enable this path:
 3. Set CORS_ORIGINS to the exact HTTPS origin serving the demo, then restart the API.
 4. Use an existing active API account with an organization membership and an OPERATOR or higher role.
 5. Ensure the organization has an ACTIVE agent and an enabled XLM policy whose recipient allowlist contains the destination and whose network allowlist contains stellar-testnet.
-6. In the demo, authenticate to the API, select the organization, and enter the active agent UUID.
+6. In the demo, authenticate to the API and select the organization.
+7. For a human-originated test request, enter the ACTIVE agent UUID. For an agent-originated request, paste the one-time agent runtime credential issued from the Operations Console; the browser calls the agent-only endpoint and the API derives agent identity from that credential. The credential is cleared from the input after the request is accepted and is never stored by the demo.
 
 The API login token is kept in page memory only; the password and MFA code fields are cleared after successful login. A policy response of PENDING_APPROVAL blocks the wallet signing step. A separate authorized approver must decide through the authenticated API before the payment can proceed. After the wallet signs, the connected demo calls POST /organizations/current/payment-authorizations/:id/execute with the signed XDR. The API independently verifies the signature and exact transaction fields, submits the already-signed envelope, and reconciles the result through Horizon. The browser then independently reads the transaction and payment operation. It reports backend reconciliation only when the API returns EXECUTED. If reconciliation is pending after submission, the transaction hash is retained for safe recovery; do not submit a second payment.
 
