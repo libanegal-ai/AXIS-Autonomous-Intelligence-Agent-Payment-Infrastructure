@@ -19,8 +19,9 @@ function createLimiter() {
           return 1;
         },
         $queryRaw: async (_query: TemplateStringsArray, ...values: unknown[]) => {
-          const cutoff = (values[0] as Date).getTime();
-          const key = values[1] as string;
+          if (values.length === 1) return [];
+          const key = values[0] as string;
+          const cutoff = (values[1] as Date).getTime();
           return [{ count: BigInt((events.get(key) ?? []).filter((timestamp) => timestamp > cutoff).length) }];
         },
       }),
@@ -29,7 +30,7 @@ function createLimiter() {
   return new AuthRateLimiter(prisma);
 }
 
-test("AuthRateLimiter allows attempts within the sliding window and blocks excess", async () => {
+test("AuthRateLimiter allows attempts within sliding window and blocks excess", async () => {
   const limiter = createLimiter();
   const base = 1_000_000;
   for (let i = 0; i < 3; i += 1) {
