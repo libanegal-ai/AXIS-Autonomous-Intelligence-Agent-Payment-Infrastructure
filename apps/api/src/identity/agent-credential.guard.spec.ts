@@ -8,7 +8,7 @@ const token = "aionx_agent_" + "x".repeat(43);
 function context(credential: any) {
   const attempts: Date[] = [];
   const tx: any = {
-    $executeRaw: async () => 1,
+    $queryRaw: async () => [{ pg_advisory_xact_lock: null }],
     agentCredential: {
       findFirst: async () => credential?.revokedAt === null && credential?.expiresAt > new Date() ? { id: credential.id } : null,
       update: async () => ({}),
