@@ -358,6 +358,14 @@ model AuditChainHead {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 }
 
+model AgentCredentialRateLimitAttempt {
+  id        BigInt   @id @default(autoincrement())
+  bucketKey String
+  createdAt DateTime @default(now())
+
+  @@index([bucketKey, createdAt])
+}
+
 model AuthSession {
   id        String    @id @default(uuid()) @db.Uuid
   userId    String    @db.Uuid
