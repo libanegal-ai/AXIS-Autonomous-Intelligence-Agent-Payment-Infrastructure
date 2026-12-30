@@ -6,10 +6,10 @@ CREATE TABLE "AgentCredential" (
   "createdByUserId" UUID NOT NULL,
   "name" TEXT NOT NULL,
   "tokenHash" TEXT NOT NULL,
-  "expiresAt" TIMESTAMPTZ(6) NOT NULL,
-  "revokedAt" TIMESTAMPTZ(6),
-  "lastUsedAt" TIMESTAMPTZ(6),
-  "createdAt" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "expiresAt" TIMESTAMP(3) NOT NULL,
+  "revokedAt" TIMESTAMP(3),
+  "lastUsedAt" TIMESTAMP(3),
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "AgentCredential_pkey" PRIMARY KEY ("id")
 );
 
@@ -33,7 +33,7 @@ ALTER TABLE "PaymentAuthorizationRequest"
   ADD COLUMN "requestedByAgentId" UUID;
 
 ALTER TABLE "PaymentAuthorizationRequest"
-  ADD CONSTRAINT "PaymentAuthorizationRequest_organizationId_requestedByAgentId_fkey"
+  ADD CONSTRAINT "PaymentAuthorizationRequest_organizationId_requestedByAgen_fkey"
   FOREIGN KEY ("organizationId", "requestedByAgentId") REFERENCES "Agent"("organizationId", "id")
   ON DELETE RESTRICT ON UPDATE CASCADE;
 
@@ -44,5 +44,5 @@ ALTER TABLE "PaymentAuthorizationRequest"
     ("requestedByUserId" IS NULL AND "requestedByAgentId" IS NOT NULL)
   );
 
-CREATE INDEX "PaymentAuthorizationRequest_organizationId_requestedByAgentId_idx"
+CREATE INDEX "PaymentAuthorizationRequest_organizationId_requestedByAgent_idx"
   ON "PaymentAuthorizationRequest"("organizationId", "requestedByAgentId");
