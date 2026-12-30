@@ -26,8 +26,16 @@ function fixture(overrides: Record<string, unknown> = {}, options: { frozen?: bo
     assetCode: "XLM", sourceAddress: sourceKey.publicKey(), recipient: destination, amount: new Prisma.Decimal("2.5"),
     expiresAt: new Date(Date.now() + 300_000), stellarTransactionHash: null, ...overrides };
   const submitted: string[] = []; const reconciled: string[] = [];
-  const prisma: any = { paymentAuthorizationRequest: { findFirst: async () => authorization },
-    organizationPaymentControl: { findUnique: async () => options.frozen ? { frozen: true } : null } };
+  const prisma: any = { paymentAuthorizationRequest: {
+    findFirst: async () => authorization,
+    updateMany: async (args: any) => {
+      if (authorization.id !== args.where.id || authorization.organizationId !== args.where.organizationId ||
+          authorization.status !== args.where.status || authorization.stellarTransactionHash !== args.where.stellarTransactionHash ||
+          (args.where.expiresAt?.gt && authorization.expiresAt <= args.where.expiresAt.gt)) return { count: 0 };
+      Object.assign(authorization, args.data);
+      return { count: 1 };
+    },
+  }, organizationPaymentControl: { findUnique: async () => options.frozen ? { frozen: true } : null } };
   const reconciliation: any = { verify: async (_org: string, _actor: string, id: string, hash: string) => {
     reconciled.push(hash); if (options.reconcileError) throw new ConflictException("reconciliation unavailable");
     return { ...authorization, id, status: "EXECUTED", stellarTransactionHash: hash };
@@ -88,4 +96,29 @@ test("surfaces the transaction hash when reconciliation is pending after submiss
   const f = fixture({}, { reconcileError: true }); const xdr = buildSigned();
   await assert.rejects(() => f.service.execute("org-1", "operator-1", "authorization-1", xdr),
     (error: unknown) => error instanceof ConflictException && error.message.includes(hashOf(xdr)));
+});
+
+test("atomically reserves one signed transaction and blocks a concurrent different envelope", async () => {
+  const f = fixture();
+  const first = buildSigned({ timeout: 120 });
+  const second = buildSigned({ timeout: 121 });
+  const results = await Promise.allSettled([
+    f.service.execute("org-1", "operator-1", "authorization-1", first),
+    f.service.execute("org-1", "operator-1", "authorization-1", second),
+  ]);
+  assert.equal(f.submitted.length, 1);
+  assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
+  assert.equal(f.authorization.status, "EXECUTING");
+  assert.equal(f.authorization.stellarTransactionHash, hashOf(f.submitted[0]!));
+});
+
+test("an EXECUTING authorization can retry only the reserved transaction hash", async () => {
+  const original = buildSigned({ timeout: 120 });
+  const f = fixture({ status: "EXECUTING", stellarTransactionHash: hashOf(original), expiresAt: new Date(Date.now() - 1) });
+  const result = await f.service.execute("org-1", "operator-1", "authorization-1", original);
+  assert.equal(result.status, "EXECUTED");
+  assert.equal(f.submitted.length, 1);
+  await assert.rejects(() => f.service.execute("org-1", "operator-1", "authorization-1", buildSigned({ timeout: 121 })),
+    (error: unknown) => error instanceof ConflictException);
+  assert.equal(f.submitted.length, 1);
 });
