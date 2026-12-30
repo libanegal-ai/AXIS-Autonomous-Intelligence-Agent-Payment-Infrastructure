@@ -1,6 +1,7 @@
 import { Asset, Horizon, Networks, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
 import { isConnected, requestAccess, signTransaction } from "@stellar/varial-sdk";
 import "./style.css";
+import { initAdminConsole } from "./admin-console";
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const NETWORK_PASSPHRASE = Networks.TESTNET;
@@ -19,15 +20,15 @@ app.innerHTML = `
   <main class="shell">
     <header class="topbar">
       <a class="brand" href="#"><span class="brand-mark">A</span><span>AION <b>X</b><small>AGENT PAYMENT GUARD</small></span></a>
-      <div class="network"><i></i> STELLAR TESTNET</div>
+      <div class="topbar-actions"><nav class="view-tabs" aria-label="AION X views"><button id="tabDemo" class="view-tab active" type="button">Payment demo</button><button id="tabConsole" class="view-tab" type="button">Operations console</button></nav><div class="network"><i></i> STELLAR TESTNET</div></div>
     </header>
-    <section class="hero">
+    <section id="demoHero" class="hero">
       <div class="eyebrow">AUTONOMOUS FINANCE · HUMAN-GOVERNED EXECUTION</div>
       <h1>Let agents propose.<br><span>Let policy decide.</span></h1>
       <p>AION X puts a verifiable control layer between AI agents and blockchain payments. Your wallet keeps the keys. You keep the final say.</p>
       <div class="hero-tags"><span>01 / IDENTIFY</span><span>02 / AUTHORIZE</span><span>03 / SIGN</span><span>04 / VERIFY</span></div>
     </section>
-    <section class="workspace">
+    <section id="demoWorkspace" class="workspace">
       <div class="panel request-panel">
         <div class="panel-head"><div><div class="eyebrow">PAYMENT INTENT</div><h2>Agent request</h2></div><span class="step">01</span></div>
         <div class="agent-card"><div class="agent-icon">✳</div><div><b>Procurement Agent</b><small>Agent ID · AION-DEMO-001</small></div><span class="live-dot">DEMO</span></div>
@@ -76,6 +77,7 @@ app.innerHTML = `
         <div class="trust-note"><span>◈</span><p><b>Keys never enter AION X.</b><br>The wallet signs the transaction locally. AION X receives only the signed transaction envelope needed for Testnet submission.</p></div>
       </div>
     </section>
+    <section id="consoleView" class="console-view" hidden></section>
     <footer><span>© AXIS LEDGER LAB LTD · AION X</span><span>OPEN SOURCE · TESTNET DEMO · NOT FOR REAL FUNDS</span></footer>
   </main>
 `;
@@ -181,6 +183,28 @@ function validateIntent(destination: string, amountText: string): { amount: stri
   }
   return { amount: amountText };
 }
+
+const demoHero = el<HTMLElement>("demoHero");
+const demoWorkspace = el<HTMLElement>("demoWorkspace");
+const consoleView = el<HTMLElement>("consoleView");
+const tabDemo = el<HTMLButtonElement>("tabDemo");
+const tabConsole = el<HTMLButtonElement>("tabConsole");
+function selectView(view: "demo" | "console") {
+  const showConsole = view === "console";
+  demoHero.hidden = showConsole;
+  demoWorkspace.hidden = showConsole;
+  consoleView.hidden = !showConsole;
+  tabDemo.classList.toggle("active", !showConsole);
+  tabConsole.classList.toggle("active", showConsole);
+}
+tabDemo.addEventListener("click", () => selectView("demo"));
+tabConsole.addEventListener("click", () => selectView("console"));
+initAdminConsole({
+  getBase: apiBaseUrl,
+  getToken: () => apiToken,
+  getOrganizationId: () => organizationSelect.value,
+  getRole: () => apiOrganizations.find((organization) => organization.id === organizationSelect.value)?.role,
+});
 
 function apiBaseUrl(): string {
   const raw = el<HTMLInputElement>("apiBase").value.trim().replace(/\/+$/u, "");
