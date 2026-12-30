@@ -45,7 +45,7 @@ Agent credentials are scoped to one operation: creating a payment intent. They d
 
 ### Agent payment-intent endpoint
 
-Use `POST /agent/v1/payment-intents` with `Authorization: Bearer <agent-token>`.
+Use `POST /v1/agent/payment-intents` with `Authorization: Bearer <agent-token>`.
 
 Example request:
 
