@@ -5,6 +5,7 @@ import { MinimumOrganizationRole } from "../identity/organization-role.decorator
 import { MembershipRole } from "../identity/role-policy";
 import { FinancialPolicyService } from "./financial-policy.service";
 import { TestnetPaymentReconciliationService } from "./testnet-payment-reconciliation.service";
+import { AuditService } from "../identity/audit.service";
 
 type PolicyRequest = { organizationContext: { organizationId: string; userId: string; role: MembershipRole } };
 
@@ -20,7 +21,30 @@ function assertUuid(value: string): string {
 @Controller("organizations/current")
 @UseGuards(OrganizationAccessGuard)
 export class FinancialPolicyController {
-  constructor(private readonly policies: FinancialPolicyService, private readonly reconciliation: TestnetPaymentReconciliationService) {}
+  constructor(private readonly policies: FinancialPolicyService, private readonly reconciliation: TestnetPaymentReconciliationService, private readonly audit: AuditService) {}
+
+  @Get("audit-events")
+  @MinimumOrganizationRole("VIEWER")
+  listAuditEvents(@Req() request: PolicyRequest, @Query("take") take?: string, @Query("beforeSequence") beforeSequence?: string) {
+    const parsedTake = take === undefined ? 50 : Number(take);
+    if (!Number.isInteger(parsedTake) || parsedTake < 1 || parsedTake > 100) {
+      throw new ConflictException("take must be an integer from 1 to 100.");
+    }
+    if (beforeSequence !== undefined && !/^[1-9][0-9]{0,19}$/u.test(beforeSequence)) {
+      throw new ConflictException("beforeSequence must be a positive integer.");
+    }
+    return this.audit.list(
+      request.organizationContext.organizationId,
+      parsedTake,
+      beforeSequence === undefined ? undefined : BigInt(beforeSequence),
+    );
+  }
+
+  @Get("audit-events/verify")
+  @MinimumOrganizationRole("ADMIN")
+  verifyAuditChain(@Req() request: PolicyRequest) {
+    return this.audit.verify(request.organizationContext.organizationId);
+  }
 
   @Get("payment-policies")
   @MinimumOrganizationRole("ADMIN")
