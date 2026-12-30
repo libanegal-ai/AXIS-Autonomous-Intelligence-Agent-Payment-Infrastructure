@@ -62,7 +62,12 @@ export class TestnetPaymentReconciliationService {
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     } catch (error) {
       if (error instanceof ConflictException) throw error;
-      throw new ConflictException("Transaction hash is already used or reconciliation failed.");
+      if ((error as { code?: string }).code === "P2002") {
+        throw new ConflictException("Transaction hash has already been used by another authorization.");
+      }
+      // Preserve server-side failures as 5xx responses. In particular, an audit
+      // persistence failure must not be misreported as a client conflict.
+      throw error;
     }
   }
 }
