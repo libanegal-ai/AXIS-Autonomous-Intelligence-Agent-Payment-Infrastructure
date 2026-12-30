@@ -17,6 +17,8 @@ type PaymentIntent = {
   agent: { name: string };
 };
 
+type AuditEvent = { id: string; sequence: string; actorUserId: string | null; actorAgentId: string | null; action: string; resourceType: string; resourceId: string | null; occurredAt: string; eventHash: string };
+
 type ConsoleContext = {
   getBase: () => string;
   getToken: () => string | null;
@@ -68,6 +70,12 @@ export function initAdminConsole(context: ConsoleContext): void {
       <div class="panel-head"><div><div class="eyebrow">POLICY & APPROVAL</div><h2>Payment intents</h2></div><span class="step">03</span></div>
       <div class="intent-toolbar"><select id="intentStatus"><option value="">All statuses</option><option value="PENDING_APPROVAL">Pending approval</option><option value="AUTHORIZED">Authorized</option><option value="REJECTED">Rejected</option><option value="EXECUTED">Executed</option><option value="EXPIRED">Expired</option></select><button id="intentRefresh" class="btn secondary">Load intents</button></div>
       <div id="intentsList" class="console-list"><div class="empty-state">Connect the API to load payment intents.</div></div>
+    </section>
+    <section class="panel console-panel audit-panel">
+      <div class="panel-head"><div><div class="eyebrow">APPEND-ONLY EVIDENCE</div><h2>Audit history</h2></div><span class="step">04</span></div>
+      <div class="intent-toolbar"><button id="auditRefresh" class="btn secondary">Load audit events</button><button id="auditVerify" class="btn secondary">Verify audit chain</button></div>
+      <div id="auditVerification" class="console-message">Audit verification has not been run in this session.</div>
+      <div id="auditList" class="console-list"><div class="empty-state">Connect the API to load audit history.</div></div>
     </section>
     <div class="trust-note console-trust"><span>◈</span><p><b>Authority boundary:</b> agents can request payment intents only. Authorized humans approve or reject. The wallet owner signs locally. Stellar Horizon independently verifies the Testnet transaction.</p></div>
     <div id="credentialReveal" class="credential-reveal" hidden></div>
@@ -207,6 +215,21 @@ export function initAdminConsole(context: ConsoleContext): void {
     renderIntents(items);
   }
 
+  async function loadAudit() {
+    const items = await api("/organizations/current/audit-events?take=50") as AuditEvent[];
+    const list = byId<HTMLDivElement>("auditList");
+    if (!items.length) {
+      list.innerHTML = '<div class="empty-state">No audit events recorded for this organization.</div>';
+      return;
+    }
+    list.innerHTML = items.map((item) => `
+      <div class="audit-row">
+        <div><b>${escapeHtml(item.action)}</b><small>#${escapeHtml(item.sequence)} · ${escapeHtml(item.resourceType)} · ${escapeHtml(dateLabel(item.occurredAt))}</small>
+        <small>Actor: ${item.actorAgentId ? "Agent " + escapeHtml(item.actorAgentId) : "User " + escapeHtml(item.actorUserId ?? "system")}</small>
+        <small>Event hash: <code>${escapeHtml(item.eventHash)}</code></small></div>
+      </div>`).join("");
+  }
+
   async function refresh() {
     if (busy) return;
     if (!context.getToken()) {
@@ -218,6 +241,7 @@ export function initAdminConsole(context: ConsoleContext): void {
     try {
       await loadAgents();
       await loadIntents();
+      await loadAudit();
       notify("Organization data refreshed.");
     } catch (error) {
       notify(error instanceof Error ? error.message : "Could not refresh organization data.", true);
@@ -228,6 +252,24 @@ export function initAdminConsole(context: ConsoleContext): void {
   }
 
   byId<HTMLButtonElement>("consoleRefresh").addEventListener("click", () => void refresh());
+  byId<HTMLButtonElement>("auditRefresh").addEventListener("click", () => void loadAudit().then(() => notify("Audit history loaded.")).catch((error: unknown) => notify(error instanceof Error ? error.message : "Could not load audit history.", true)));
+  const verifyButton = byId<HTMLButtonElement>("auditVerify");
+  verifyButton.hidden = !canAdmin();
+  verifyButton.addEventListener("click", async () => {
+    if (!canAdmin()) return notify("ADMIN or OWNER role is required to verify the audit chain.", true);
+    verifyButton.disabled = true;
+    try {
+      const result = await api("/organizations/current/audit-events/verify") as { verified: boolean; complete: boolean; checked: number; reason: string };
+      const output = byId<HTMLDivElement>("auditVerification");
+      output.textContent = (result.verified && result.complete ? "VERIFIED" : "NOT VERIFIED") + " · " + result.checked + " events · " + result.reason;
+      output.className = "console-message " + (result.verified && result.complete ? "success" : "error");
+      notify(result.verified && result.complete ? "Audit chain integrity verified." : "Audit chain verification requires investigation.", !(result.verified && result.complete));
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Audit verification failed.", true);
+    } finally {
+      verifyButton.disabled = false;
+    }
+  });
   byId<HTMLButtonElement>("intentRefresh").addEventListener("click", () => void loadIntents().catch((error: unknown) => notify(error instanceof Error ? error.message : "Could not load intents.", true)));
   byId<HTMLSelectElement>("intentStatus").addEventListener("change", () => void loadIntents().catch((error: unknown) => notify(error instanceof Error ? error.message : "Could not load intents.", true)));
 
