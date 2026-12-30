@@ -6,6 +6,9 @@ const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const NETWORK_PASSPHRASE = Networks.TESTNET;
 const MAX_DEMO_AMOUNT = 1;
 const MAX_FEE_STROOPS = 10_000;
+const DEFAULT_API_BASE_URL = import.meta.env.DEV
+  ? "http://localhost:3000/v1"
+  : "https://aion-x-api-knbr.onrender.com/v1";
 
 type WalletState = { address: string } | null;
 type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string; apiReconciled?: boolean; apiReconciliationError?: string };
@@ -46,7 +49,7 @@ app.innerHTML = `
         <div class="backend-box">
           <div class="policy-title"><span>AION X POLICY API</span><span class="policy-state">OPTIONAL LIVE BACKEND</span></div>
           <label for="apiBase">API base URL</label>
-          <input id="apiBase" value="http://localhost:3000/v1" spellcheck="false" />
+          <input id="apiBase" value="${DEFAULT_API_BASE_URL}" spellcheck="false" />
           <div class="credentials-grid">
             <div><label for="apiEmail">Account email</label><input id="apiEmail" type="email" autocomplete="username" placeholder="operator@example.com" /></div>
             <div><label for="apiPassword">Password</label><input id="apiPassword" type="password" autocomplete="current-password" placeholder="API account password" /></div>
