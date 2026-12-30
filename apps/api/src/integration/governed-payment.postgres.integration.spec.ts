@@ -26,6 +26,16 @@ test("PostgreSQL persists governed payment intent, distinct approval, idempotenc
     });
     const recipient = Keypair.random().publicKey();
     const sourceAddress = Keypair.random().publicKey();
+    await prisma.wallet.create({
+      data: {
+        organizationId: organization.id,
+        label: "Verified integration wallet",
+        walletType: "EXTERNAL",
+        network: "stellar-testnet",
+        address: sourceAddress,
+        status: "ACTIVE",
+      },
+    });
     const policy = await prisma.agentSpendingPolicy.create({
       data: {
         organizationId: organization.id,
@@ -51,6 +61,15 @@ test("PostgreSQL persists governed payment intent, distinct approval, idempotenc
       recipient,
       sourceAddress,
     };
+
+    await assert.rejects(
+      () => service.requestAuthorization(organization.id, requester.id, {
+        ...input,
+        idempotencyKey: "unlinked-wallet:" + suffix,
+        sourceAddress: Keypair.random().publicKey(),
+      }),
+      /Source wallet must be linked and active/u,
+    );
 
     const intent = await service.requestAuthorization(organization.id, requester.id, input);
     assert.equal(intent.status, "PENDING_APPROVAL");
