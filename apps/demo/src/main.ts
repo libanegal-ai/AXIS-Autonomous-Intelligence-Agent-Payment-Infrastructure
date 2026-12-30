@@ -324,7 +324,7 @@ executeButton.addEventListener("click", async () => {
         const idempotencyKey = "aion-demo-" + crypto.randomUUID();
         let policyResponse: Response;
         if (agentCredential) {
-          policyResponse = await fetch(base + "/agent/v1/payment-intents", {
+          policyResponse = await fetch(base + "/agent/payment-intents", {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: "Bearer " + agentCredential, "X-Organization-Id": organizationId },
             body: JSON.stringify({
