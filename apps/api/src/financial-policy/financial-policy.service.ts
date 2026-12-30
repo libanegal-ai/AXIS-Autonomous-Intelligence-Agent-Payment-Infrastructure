@@ -148,7 +148,7 @@ export class FinancialPolicyService {
           const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
           const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
           const usageWhere = { organizationId, ...(policy.agentId ? { agentId: input.agentId } : {}), assetCode: input.assetCode, OR: [
-            { status: "EXECUTED" as const },
+            { status: { in: ["EXECUTED", "EXECUTING"] as PaymentAuthorizationStatus[] } },
             { status: { in: ["PENDING_APPROVAL", "AUTHORIZED"] as PaymentAuthorizationStatus[] }, expiresAt: { gt: now } },
           ] };
           const [daily, monthly] = await Promise.all([
@@ -248,7 +248,7 @@ export class FinancialPolicyService {
           organizationId, ...(policy.agentId ? { agentId: request.agentId } : {}),
           assetCode: request.assetCode, id: { not: request.id },
           OR: [
-            { status: "EXECUTED" as const },
+            { status: { in: ["EXECUTED", "EXECUTING"] as PaymentAuthorizationStatus[] } },
             { status: { in: ["PENDING_APPROVAL", "AUTHORIZED"] as PaymentAuthorizationStatus[] }, expiresAt: { gt: now } },
           ],
         };
