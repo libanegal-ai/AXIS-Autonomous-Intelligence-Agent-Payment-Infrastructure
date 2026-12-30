@@ -30,8 +30,10 @@ export class AgentsService {
     const name = typeof input.name === "string" ? input.name.trim() : "";
     if (name.length < 2 || name.length > 120) throw new ConflictException("Agent name must contain 2-120 characters.");
     const description = typeof input.description === "string" ? input.description.trim().slice(0, 500) : null;
-    const status: AgentStatus = input.status === undefined ? "PAUSED" : assertStatus(input.status);
-    if (status === "REVOKED") throw new ConflictException("A new agent cannot be created as REVOKED.");
+    if (input.status !== undefined && input.status !== "PAUSED") {
+      throw new ConflictException("New agents must be created PAUSED and activated in a separate audited action.");
+    }
+    const status: AgentStatus = "PAUSED";
     return this.prisma.$transaction(async (tx) => {
       const agent = await tx.agent.create({ data: { organizationId, createdById: actorUserId, name, description, status } });
       await this.audit.recordInTransaction(tx, {

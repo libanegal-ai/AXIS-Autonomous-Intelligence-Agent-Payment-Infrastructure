@@ -39,8 +39,10 @@ test("agent creation validates name and status", async () => {
   await assert.rejects(() => f.service.create("org-1", "admin-1", { name: "x" }), (error: unknown) => error instanceof ConflictException);
   await assert.rejects(() => f.service.create("org-1", "admin-1", { name: "Valid name", status: "REVOKED" }),
     (error: unknown) => error instanceof ConflictException);
-  const active = await f.service.create("org-1", "admin-1", { name: "Valid name", status: "ACTIVE" });
-  assert.equal(active.status, "ACTIVE");
+  await assert.rejects(
+    () => f.service.create("org-1", "admin-1", { name: "Valid name", status: "ACTIVE" }),
+    /must be created PAUSED/u,
+  );
 });
 
 test("agent status changes are audited and REVOKED is terminal", async () => {
