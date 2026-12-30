@@ -41,23 +41,27 @@ export class TestnetPaymentReconciliationService {
       throw new ConflictException("Confirmed payment differs from the authorized source, destination, asset or amount.");
 
     try {
-      const result = await this.prisma.paymentAuthorizationRequest.updateMany({
-        where: { id: authorization.id, organizationId, status: "AUTHORIZED", stellarTransactionHash: null },
-        data: { status: "EXECUTED", executedAt: new Date(), stellarTransactionHash: hash,
-          stellarLedger: txRecord.ledger_attr, stellarVerifiedAt: new Date() },
-      });
-      if (result.count !== 1) {
-        const current = await this.prisma.paymentAuthorizationRequest.findFirst({ where: { id: authorization.id, organizationId } });
-        if (current?.status === "EXECUTED" && current.stellarTransactionHash === hash) return current;
-        throw new ConflictException("Authorization was reconciled or changed concurrently.");
-      }
+      return await this.prisma.$transaction(async (tx) => {
+        const result = await tx.paymentAuthorizationRequest.updateMany({
+          where: { id: authorization.id, organizationId, status: "AUTHORIZED", stellarTransactionHash: null },
+          data: { status: "EXECUTED", executedAt: new Date(), stellarTransactionHash: hash,
+            stellarLedger: txRecord.ledger_attr, stellarVerifiedAt: new Date() },
+        });
+        if (result.count !== 1) {
+          const current = await tx.paymentAuthorizationRequest.findFirst({ where: { id: authorization.id, organizationId } });
+          if (current?.status === "EXECUTED" && current.stellarTransactionHash === hash) return current;
+          throw new ConflictException("Authorization was reconciled or changed concurrently.");
+        }
+        await this.audit.recordInTransaction(tx, {
+          organizationId, actorUserId, action: "PAYMENT_EXECUTION_INDEPENDENTLY_VERIFIED",
+          resourceType: "PAYMENT_AUTHORIZATION", resourceId: authorization.id,
+          metadata: { transactionHash: hash, ledger: txRecord.ledger_attr, network: "stellar-testnet", assetCode: "XLM" },
+        });
+        return tx.paymentAuthorizationRequest.findFirst({ where: { id: authorization.id, organizationId } });
+      }, { isolationLevel: "Serializable" });
     } catch (error) {
       if (error instanceof ConflictException) throw error;
       throw new ConflictException("Transaction hash is already used or reconciliation failed.");
     }
-    await this.audit.record({ organizationId, actorUserId, action: "PAYMENT_EXECUTION_INDEPENDENTLY_VERIFIED",
-      resourceType: "PAYMENT_AUTHORIZATION", resourceId: authorization.id,
-      metadata: { transactionHash: hash, ledger: txRecord.ledger_attr, network: "stellar-testnet", assetCode: "XLM" } });
-    return this.prisma.paymentAuthorizationRequest.findFirst({ where: { id: authorization.id, organizationId } });
   }
 }
