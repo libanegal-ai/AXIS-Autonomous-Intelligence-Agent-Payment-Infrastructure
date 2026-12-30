@@ -39,7 +39,7 @@ ALTER TABLE "PaymentAuthorizationRequest"
   ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE "PaymentAuthorizationRequest"
-  ADD CONSTRAINT "PaymentAuthorizationRequest_organizationId_requestedByCredentialId_fkey"
+  ADD CONSTRAINT "PaymentAuthorizationRequest_organizationId_requestedByCred_fkey"
   FOREIGN KEY ("organizationId", "requestedByCredentialId") REFERENCES "AgentCredential"("organizationId", "id")
   ON DELETE RESTRICT ON UPDATE CASCADE;
 
@@ -52,7 +52,7 @@ ALTER TABLE "PaymentAuthorizationRequest"
 
 CREATE INDEX "PaymentAuthorizationRequest_organizationId_requestedByAgent_idx"
   ON "PaymentAuthorizationRequest"("organizationId", "requestedByAgentId");
-CREATE INDEX "PaymentAuthorizationRequest_organizationId_requestedByCredentialId_idx"
+CREATE INDEX "PaymentAuthorizationRequest_organizationId_requestedByCrede_idx"
   ON "PaymentAuthorizationRequest"("organizationId", "requestedByCredentialId");
 
 -- Shared per-credential sliding-window rate limit (60 requests per minute).
