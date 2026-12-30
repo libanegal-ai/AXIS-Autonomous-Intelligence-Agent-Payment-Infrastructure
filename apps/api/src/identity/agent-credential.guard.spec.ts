@@ -1,16 +1,35 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { UnauthorizedException } from "@nestjs/common";
+import { TooManyRequestsException, UnauthorizedException } from "@nestjs/common";
 import { AgentCredentialGuard } from "./agent-credential.guard";
-import { hashOpaqueSecret } from "./credential-security";
 
 const token = "aionx_agent_" + "x".repeat(43);
 
 function context(credential: any) {
-  const prisma: any = { agentCredential: { findUnique: async () => credential } };
+  const attempts: Date[] = [];
+  const tx: any = {
+    $executeRaw: async () => 1,
+    agentCredential: {
+      findFirst: async () => credential?.revokedAt === null && credential?.expiresAt > new Date() ? { id: credential.id } : null,
+      update: async () => ({}),
+    },
+    agent: { findFirst: async () => credential?.agent.status === "ACTIVE" ? { id: credential.agentId } : null },
+    agentCredentialRateLimitAttempt: {
+      deleteMany: async ({ where }: any) => {
+        for (let i = attempts.length - 1; i >= 0; i -= 1) if (attempts[i]! < where.createdAt.lt) attempts.splice(i, 1);
+        return { count: 0 };
+      },
+      count: async () => attempts.length,
+      create: async () => { attempts.push(new Date()); return {}; },
+    },
+  };
+  const prisma: any = {
+    agentCredential: { findUnique: async () => credential },
+    $transaction: async (callback: (client: any) => unknown) => callback(tx),
+  };
   const request: any = { headers: { authorization: "Bearer " + token } };
   const execution: any = { switchToHttp: () => ({ getRequest: () => request }) };
-  return { guard: new AgentCredentialGuard(prisma), execution, request };
+  return { guard: new AgentCredentialGuard(prisma), execution, request, attempts };
 }
 
 test("agent credential guard binds a valid credential to its organization and agent", async () => {
@@ -22,7 +41,7 @@ test("agent credential guard binds a valid credential to its organization and ag
   assert.deepEqual(f.request.agentCredentialContext, {
     organizationId: "org-1", agentId: "agent-1", credentialId: "credential-1",
   });
-  assert.equal(hashOpaqueSecret(token).length, 64);
+  assert.equal(f.attempts.length, 1);
 });
 
 test("agent credential guard rejects expired, revoked and inactive credentials", async () => {
@@ -42,4 +61,17 @@ test("agent credential guard rejects user-session tokens and missing bearer head
   await assert.rejects(() => f.guard.canActivate(f.execution), (error: unknown) => error instanceof UnauthorizedException);
   delete f.request.headers.authorization;
   await assert.rejects(() => f.guard.canActivate(f.execution), (error: unknown) => error instanceof UnauthorizedException);
+});
+
+test("agent credential guard enforces 60 requests per minute", async () => {
+  const f = context({
+    id: "credential-1", organizationId: "org-1", agentId: "agent-1",
+    expiresAt: new Date(Date.now() + 60_000), revokedAt: null, agent: { status: "ACTIVE" },
+  });
+  for (let i = 0; i < 60; i += 1) await f.guard.canActivate(f.execution);
+  await assert.rejects(
+    () => f.guard.canActivate(f.execution),
+    (error: unknown) => error instanceof TooManyRequestsException,
+  );
+  assert.equal(f.attempts.length, 60);
 });
