@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { TooManyRequestsException, UnauthorizedException } from "@nestjs/common";
+import { HttpException, HttpStatus, UnauthorizedException } from "@nestjs/common";
 import { AgentCredentialGuard } from "./agent-credential.guard";
 
 const token = "aionx_agent_" + "x".repeat(43);
@@ -71,7 +71,7 @@ test("agent credential guard enforces 60 requests per minute", async () => {
   for (let i = 0; i < 60; i += 1) await f.guard.canActivate(f.execution);
   await assert.rejects(
     () => f.guard.canActivate(f.execution),
-    (error: unknown) => error instanceof TooManyRequestsException,
+    (error: unknown) => error instanceof HttpException && error.getStatus() === HttpStatus.TOO_MANY_REQUESTS,
   );
   assert.equal(f.attempts.length, 60);
 });
