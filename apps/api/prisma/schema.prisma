@@ -99,7 +99,7 @@ model Organization {
   auditChainHead AuditChainHead?
   spendingPolicies AgentSpendingPolicy[]
   paymentAuthorizations PaymentAuthorizationRequest[]
-  paymentControl OrganizationPaymentControl?
+  paymentControl OrganizationPaymentControl?\n  connectedWallets ConnectedWallet[]\n  walletLinkChallenges WalletLinkChallenge[]
 }
 
 model User {
@@ -116,7 +116,7 @@ model User {
   mfaCredential MfaCredential?
   requestedPaymentAuthorizations PaymentAuthorizationRequest[] @relation("PaymentAuthorizationRequester")
   approvedPaymentAuthorizations PaymentAuthorizationRequest[] @relation("PaymentAuthorizationApprover")
-  updatedPaymentControls OrganizationPaymentControl[]
+  updatedPaymentControls OrganizationPaymentControl[]\n  connectedWallets ConnectedWallet[]\n  walletLinkChallenges WalletLinkChallenge[]
 }
 
 model Membership {
