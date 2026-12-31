@@ -122,3 +122,6 @@ Mobile wallet signing and return-to-app compatibility still require witnessed iP
 - Full Orbit static site is live on commit `be6ff9635cabe00a7c34350b382347b098478598`; deploy `dep-dcr7gi2vcj2c73ahu3p0` succeeded. `VITE_AION_X_API_BASE_URL` is set to the hosted Render API.
 
 This confirms deployment and migrations, not a witnessed wallet-link operation. The database is empty, so no authenticated wallet-link or payment journey has yet been exercised against real user records. Mobile signing/return-to-app and a full agent-to-Horizon test remain evidence gates. The static-site build log also reported two moderate npm audit findings; review dependency advisories before a production release.
+
+
+**CORS allowlist check:** `WALLET_LINK_DOMAIN` is configured, but Render's environment-variable listing exposes only names. The existing `CORS_ORIGINS` value was intentionally not read or overwritten. Confirm in the Render dashboard that it contains `https://aion-x-full-orbit-demo.onrender.com`; the wallet-link service rejects challenge creation if it does not.
