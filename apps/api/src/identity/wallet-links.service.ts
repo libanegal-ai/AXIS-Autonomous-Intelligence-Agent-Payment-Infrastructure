@@ -134,6 +134,7 @@ export class WalletLinksService {
       message,
       network: challenge.network,
       address: challenge.address,
+      publicAddress: challenge.address,
       label: challenge.label,
       expiresAt: challenge.expiresAt.toISOString(),
     };
@@ -237,7 +238,7 @@ export class WalletLinksService {
           userAgent: input.userAgent,
         });
         return {
-          id: linked.id, network: linked.network, address: linked.address, label: linked.label,
+          id: linked.id, network: linked.network, address: linked.address, publicAddress: linked.address, label: linked.label,
           status: linked.status, verifiedAt: linked.verifiedAt.toISOString(),
         };
       });
