@@ -197,12 +197,13 @@ This section supersedes the earlier note that wallet-link PostgreSQL coverage wa
 - Shared PostgreSQL rate limits: five challenge creations/minute and ten verification attempts/minute per user/organization. This replaces the process-local limiter for wallet-link requests.
 - Production fails closed unless `WALLET_LINK_DOMAIN` is configured as a canonical public hostname and its HTTPS origin is included in `CORS_ORIGINS`.
 - The payment policy engine now rejects Stellar Testnet payment authorization unless the source address is a verified, non-revoked connected wallet in the same organization.
-- Full Orbit demo branch now calls Varial SDK `signMessage` for SEP-53 and posts the signature to the authenticated API. Demo build passed at commit `4a754fe756a8cdedd241e7b94e905024243daa5f`; a subsequent default-Render-API URL update is awaiting its own build result.
+- Full Orbit demo includes the Varial SDK `signMessage` SEP-53 wallet-link flow and posts the signature to the authenticated API. Demo build passed at commit `d227fc93e7ae99c5c50a94deeda01b7128c81c27` ([run 52991737671](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52991737671)). The default hosted Render API URL update also passed demo CI ([run 52991679620](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52991679620)).
 
 ### Verification
 
 GitHub Actions:
-- [52991557109](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52991557109) — PASS: API typecheck, identity/policy/wallet/stellar tests, PostgreSQL 18 migration/schema drift checks, governed-payment integration, agent credential lifecycle, wallet-link integration/replay and database append-only audit trigger.
+- [52991756977](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52991756977) — PASS: final API typecheck, identity/policy/wallet/stellar tests, PostgreSQL 18 migration/schema drift checks, governed-payment integration, agent credential lifecycle, wallet-link integration/replay and database append-only audit trigger.
+- [52991557109](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52991557109) — PASS: first full API and PostgreSQL verification of wallet-link lifecycle and linked-source policy gate.
 - [52991555095](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52991555095) — PASS: accepts the publicAddress wallet-link request alias.
 - [52991549264](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52991549264) — PASS: returns publicAddress alias in wallet-link responses.
 - [52991418454](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52991418454) — PASS: canonical wallet-link domain configuration tests.
