@@ -1,0 +1,27 @@
+name: Apply demo wallet fix
+on:
+  push:
+    branches: [submission/full-orbit-final-ready]
+    paths: [demo-ci-fix.patch]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    if: "!contains(github.event.head_commit.message, 'Apply demo wallet fix')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: submission/full-orbit-final-ready
+      - name: Apply fix patch
+        run: |
+          test -f demo-ci-fix.patch
+          git apply --check demo-ci-fix.patch
+          git apply demo-ci-fix.patch
+          rm demo-ci-fix.patch
+          git config user.email "actions@users.noreply.github.com"
+          git config user.name "AION X patch bot"
+          git add -A
+          git commit -m "Apply demo wallet fix"
+          git push origin HEAD:submission/full-orbit-final-ready
