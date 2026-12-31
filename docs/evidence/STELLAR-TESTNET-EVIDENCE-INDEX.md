@@ -3,12 +3,12 @@
 **Prepared:** 28 December 2026  
 **Last updated and verified against Horizon Testnet:** `2026-12-29T18:23:00Z`  
 **Network:** Stellar Testnet  
-**Purpose:** Public index of all thirteen reported Stellar Testnet transactions (twelve independently verified and one owner-reported) for AION X.  
+**Purpose:** Public index of all fourteen reported Stellar Testnet transactions (twelve independently verified and two owner-reported) for AION X.  
 **Canonical consolidated table:** [AION-X-TESTNET-EVIDENCE.md](../../AION-X-TESTNET-EVIDENCE.md)
 
 ## Independently verified transaction records (12 / 12)
 
-A further owner-reported record is listed below and is not included in the independently verified count.
+Two further owner-reported records are listed below and are not included in the independently verified count.
 
 All 12 transactions below returned `successful: true` from `https://horizon-testnet.stellar.org/transactions/<hash>` and native XLM `payment` records from `/operations` when checked at `2026-12-29T18:23:00Z`. Total native XLM transferred: **3,143.0000000 XLM**.
 
@@ -35,16 +35,17 @@ All 12 transactions below returned `successful: true` from `https://horizon-test
 
 ## Evidence boundaries
 
-- All entries are Stellar **Testnet** evidence, not mainnet value or proof of real-world commercial settlement. The 13th entry is owner-reported and awaits independent Horizon verification; the known aggregate of 3,143 XLM covers only the first twelve transactions.
+- All entries are Stellar **Testnet** evidence, not mainnet value or proof of real-world commercial settlement. Entries #13 and #14 are owner-reported and await independent Horizon verification; the known aggregate of 3,143 XLM covers only the first twelve transactions.
 - Successful wallet transfers do not by themselves demonstrate that the AION X application or an AI agent originated the payment.
 - They do not prove the full policy → human approval → wallet-owner signing → settlement verification workflow.
 - Do not claim production readiness, independent security approval, certification or regulatory authorization from these records.
 
-## New owner-reported transaction (not yet Horizon-verified)
+## New owner-reported transactions (not yet Horizon-verified)
 
 | # | Amount | Status | Ledger | Processed (UTC) | Transaction hash |
 |---:|---:|---|---:|---|---|
 | 13 | Not supplied | Successful (owner-reported; Horizon re-check pending) | 6542080 | 2026-12-31 16:21:02 | [2dbc0b96…afe848a2](https://horizon-testnet.stellar.org/transactions/2dbc0b96468cf58f8adf4dc7d58d2b30e38a298d93f6631ffabc6ec7afe848a2) |
+| 14 | Not supplied | Successful (owner-reported; Horizon re-check pending) | 6542106 | 2026-12-31 16:23:12 | [38d5ef54…80e7b8b](https://horizon-testnet.stellar.org/transactions/38d5ef54a119650db6b870f2748da93cf94bc882fa7dd3486542c7fef80e7b8b) |
 
 - Source: `GAVZAL…JAUQFL` (abbreviated)
 - Sequence: `27690551805476882`
@@ -53,4 +54,19 @@ All 12 transactions below returned `successful: true` from `https://horizon-test
 - Valid before: 2026-12-31 16:23:51 UTC
 - Amount, destination and operation were not included in the supplied summary; they are not inferred.
 - Detailed record: [STELLAR-TESTNET-TRANSACTION-2DBC0B96.md](STELLAR-TESTNET-TRANSACTION-2DBC0B96.md)
+
+
+### Transaction #14 — 38D5EF54
+
+- Status: Successful (owner-reported; independent Horizon re-check pending)
+- Ledger: 6542106
+- Processed: 2026-12-31 16:23:12 UTC
+- Source: `GAVZAL…JAUQFL` (abbreviated)
+- Sequence: `27690551805476883`
+- Size: 216 bytes
+- Max fee / fee charged: 0.00001 XLM / 0.00001 XLM
+- Valid before: 2026-12-31 16:26:05 UTC
+- Amount, destination and operation: not supplied; not inferred.
+- Transaction hash: [`38d5ef54a119650db6b870f2748da93cf94bc882fa7dd3486542c7fef80e7b8b`](https://horizon-testnet.stellar.org/transactions/38d5ef54a119650db6b870f2748da93cf94bc882fa7dd3486542c7fef80e7b8b)
+- Detailed record: [STELLAR-TESTNET-TRANSACTION-38D5EF54.md](STELLAR-TESTNET-TRANSACTION-38D5EF54.md)
 
