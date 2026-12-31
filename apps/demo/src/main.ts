@@ -1,5 +1,5 @@
 import { Asset, Horizon, Networks, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
-import { isConnected, requestAccess, signTransaction } from "@stellar/varial-sdk";
+import { isConnected, requestAccess, signMessage as varialSignMessage, signTransaction } from "@stellar/varial-sdk";
 import "./style.css";
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
@@ -61,6 +61,8 @@ app.innerHTML = `
         </div>
         <button id="connect" class="btn secondary">Connect Varial wallet</button>
         <div id="wallet" class="wallet-state">Wallet not connected</div>
+        <button id="linkWallet" class="btn secondary" disabled>Verify & link wallet to account</button>
+        <div id="linkStatus" class="wallet-state">Authenticate the API and connect a wallet to link them.</div>
         <button id="execute" class="btn primary" disabled>Run policy checks <span>↗</span></button>
         <p class="fineprint">Demo policy checks run in this browser and are not a production authorization service. Never use real funds.</p>
       </div>
@@ -140,6 +142,8 @@ const resultBox = el<HTMLDivElement>("result");
 const apiStatus = el<HTMLDivElement>("apiStatus");
 const organizationSelect = el<HTMLSelectElement>("organization");
 const apiConnectButton = el<HTMLButtonElement>("connectApi");
+const linkWalletButton = el<HTMLButtonElement>("linkWallet");
+const linkStatus = el<HTMLDivElement>("linkStatus");
 
 function setStep(index: number, state: "done" | "active" | "error", detail: string) {
   const names = ["Wallet identity", "Policy authorization", "Human signature", "Ledger verification"];
@@ -219,6 +223,7 @@ apiConnectButton.addEventListener("click", async () => {
     organizationSelect.disabled = false;
     apiStatus.textContent = "Authenticated · " + organizations.length + " organization(s) available";
     apiStatus.classList.add("connected");
+    linkWalletButton.disabled = !wallet;
     el<HTMLInputElement>("apiPassword").value = "";
     el<HTMLInputElement>("apiMfa").value = "";
   } catch (error) {
@@ -228,8 +233,86 @@ apiConnectButton.addEventListener("click", async () => {
     organizationSelect.innerHTML = '<option value="">Connect API first</option>';
     apiStatus.textContent = error instanceof Error ? error.message : "API connection failed.";
     apiStatus.classList.remove("connected");
+    linkWalletButton.disabled = true;
+    linkStatus.textContent = "Authenticate the API and connect a wallet to link them.";
+    linkStatus.classList.remove("connected");
   } finally {
     apiConnectButton.disabled = false;
+  }
+});
+
+
+function signatureToBase64(signature: string | Uint8Array | null | undefined): string | undefined {
+  if (!signature) return undefined;
+  if (typeof signature === "string") return signature;
+  let binary = "";
+  for (const byte of signature) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+async function signWalletLinkMessage(message: string, address: string): Promise<{ signature?: string; signerAddress?: string }> {
+  const result = await varialSignMessage(message, { address });
+  if (result.error) throw new Error(result.error.message);
+  return {
+    signature: signatureToBase64(result.signedMessage),
+    signerAddress: result.signerAddress,
+  };
+}
+
+organizationSelect.addEventListener("change", () => {
+  linkStatus.textContent = "Wallet link must be verified for the selected organization.";
+  linkStatus.classList.remove("connected");
+  linkWalletButton.disabled = !apiToken || !wallet;
+});
+
+linkWalletButton.addEventListener("click", async () => {
+  if (!apiToken || !wallet || linkWalletButton.disabled) return;
+  linkWalletButton.disabled = true;
+  linkStatus.textContent = "Requesting a one-time account-bound wallet challenge…";
+  linkStatus.classList.remove("connected");
+  try {
+    const organizationId = organizationSelect.value;
+    if (!organizationId || !apiOrganizations.some((org) => org.id === organizationId)) {
+      throw new Error("Select an authenticated AION X organization first.");
+    }
+    const base = apiBaseUrl();
+    const headers = {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + apiToken,
+      "X-Organization-Id": organizationId,
+    };
+    const challengeResponse = await fetch(base + "/wallet-links/challenges", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ publicAddress: wallet.address, network: "stellar-testnet", label: "AION X Testnet wallet" }),
+    });
+    const challenge = await challengeResponse.json() as { message?: string; expiresAt?: string; messageError?: string };
+    if (!challengeResponse.ok || !challenge.message || !challenge.expiresAt) {
+      throw new Error(challenge.messageError ?? "AION X could not create the wallet-link challenge.");
+    }
+    if (Date.parse(challenge.expiresAt) <= Date.now()) throw new Error("Wallet-link challenge expired before signing.");
+    linkStatus.textContent = "Review and sign the wallet-link proof in Varial. This proves address control only; it does not move funds.";
+    const signed = await signWalletLinkMessage(challenge.message, wallet.address);
+    if (!signed.signature || (signed.signerAddress && signed.signerAddress !== wallet.address)) {
+      throw new Error("Wallet message signature identity mismatch.");
+    }
+    const verifyResponse = await fetch(base + "/wallet-links/verify", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ message: challenge.message, signature: signed.signature }),
+    });
+    const linked = await verifyResponse.json() as { status?: string; address?: string; publicAddress?: string; message?: string };
+    const linkedAddress = linked.address ?? linked.publicAddress;
+    if (!verifyResponse.ok || linked.status !== "VERIFIED" || linkedAddress !== wallet.address) {
+      throw new Error(linked.message ?? "AION X did not verify the wallet link.");
+    }
+    linkStatus.textContent = "Verified and linked to the selected AION X organization · " + wallet.address.slice(0, 8) + "…" + wallet.address.slice(-6);
+    linkStatus.classList.add("connected");
+  } catch (error) {
+    linkStatus.textContent = error instanceof Error ? error.message : "Wallet linking failed.";
+    linkStatus.classList.remove("connected");
+  } finally {
+    linkWalletButton.disabled = !apiToken || !wallet;
   }
 });
 
@@ -247,6 +330,7 @@ connectButton.addEventListener("click", async () => {
     walletLabel.textContent = `Connected · ${access.address.slice(0, 8)}…${access.address.slice(-6)} · Testnet`;
     walletLabel.classList.add("connected");
     executeButton.disabled = false;
+    linkWalletButton.disabled = !apiToken;
     setStep(0, "done", "Wallet address confirmed against Stellar Testnet");
   } catch (error) {
     showError(error instanceof Error ? error.message : "Wallet connection failed.");
