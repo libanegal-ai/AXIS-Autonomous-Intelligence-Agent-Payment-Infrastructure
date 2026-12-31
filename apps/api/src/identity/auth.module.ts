@@ -10,6 +10,6 @@ import { AuthRateLimiter } from "./auth-rate-limiter";
 @Module({
   controllers: [AuthController, OrganizationController, AuditController],
   providers: [AuthService, OrganizationAccessGuard, AuditService, AuthRateLimiter],
-  exports: [AuthService],
+  exports: [AuthService, OrganizationAccessGuard, AuditService],
 })
 export class AuthModule {}
