@@ -34,7 +34,7 @@ app.innerHTML = `
         <div class="backend-box">
           <div class="policy-title"><span>AION X POLICY API</span><span class="policy-state">OPTIONAL LIVE BACKEND</span></div>
           <label for="apiBase">API base URL</label>
-          <input id="apiBase" value="http://localhost:3000/v1" spellcheck="false" />
+          <input id="apiBase" value="https://aion-x-api-knbr.onrender.com/v1" spellcheck="false" />
           <div class="credentials-grid">
             <div><label for="apiEmail">Account email</label><input id="apiEmail" type="email" autocomplete="username" placeholder="operator@example.com" /></div>
             <div><label for="apiPassword">Password</label><input id="apiPassword" type="password" autocomplete="current-password" placeholder="API account password" /></div>
