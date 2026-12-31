@@ -1,6 +1,6 @@
 # AION X — Stellar Testnet Transaction Evidence Index
 
-**Prepared:** 28 December 2026  
+**Prepared:** 31 December 2026  
 **Last updated and verified against Horizon Testnet:** `2026-12-29T18:23:00Z`  
 **Network:** Stellar Testnet  
 **Purpose:** Public index of all twenty-three reported Stellar Testnet transactions (twelve independently verified and eleven owner-reported) for AION X.  
@@ -8,7 +8,7 @@
 
 ## Independently verified transaction records (12 / 12)
 
-Nine further owner-reported records are listed below and are not included in the independently verified count.
+Eleven further owner-reported records (#13–#23) are listed below and are not included in the independently verified count.
 
 All 12 transactions below returned `successful: true` from `https://horizon-testnet.stellar.org/transactions/<hash>` and native XLM `payment` records from `/operations` when checked at `2026-12-29T18:23:00Z`. Total native XLM transferred: **3,143.0000000 XLM**.
 
@@ -77,7 +77,7 @@ All 12 transactions below returned `successful: true` from `https://horizon-test
 
 ## Evidence boundaries
 
-- All entries are Stellar **Testnet** evidence, not mainnet value or proof of real-world commercial settlement. Entries #13–#21 are owner-reported and await independent Horizon verification; the known aggregate of 3,143 XLM covers only the first twelve transactions.
+- All entries are Stellar **Testnet** evidence, not mainnet value or proof of real-world commercial settlement. Entries #13–#23 are owner-reported and await independent Horizon verification; the known aggregate of 3,143 XLM covers only the first twelve transactions.
 - Successful wallet transfers do not by themselves demonstrate that the AION X application or an AI agent originated the payment.
 - They do not prove the full policy → human approval → wallet-owner signing → settlement verification workflow.
 - Do not claim production readiness, independent security approval, certification or regulatory authorization from these records.
