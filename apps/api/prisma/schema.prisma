@@ -100,6 +100,7 @@ model Organization {
   spendingPolicies AgentSpendingPolicy[]
   paymentAuthorizations PaymentAuthorizationRequest[]
   paymentControl OrganizationPaymentControl?
+  agentCredentials AgentCredential[]
 }
 
 model User {
@@ -117,6 +118,7 @@ model User {
   requestedPaymentAuthorizations PaymentAuthorizationRequest[] @relation("PaymentAuthorizationRequester")
   approvedPaymentAuthorizations PaymentAuthorizationRequest[] @relation("PaymentAuthorizationApprover")
   updatedPaymentControls OrganizationPaymentControl[]
+  issuedAgentCredentials AgentCredential[] @relation("AgentCredentialIssuer")
 }
 
 model Membership {
@@ -147,6 +149,7 @@ model Agent {
   auditEvents    AuditEvent[]
   spendingPolicies AgentSpendingPolicy[]
   paymentAuthorizations PaymentAuthorizationRequest[]
+  credentials AgentCredential[]
 
   @@index([organizationId, status])
   @@unique([organizationId, id])
@@ -368,4 +371,27 @@ model MfaRecoveryCode {
   credential   MfaCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
 
   @@index([credentialId, usedAt])
+}
+
+
+model AgentCredential {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  agentId        String       @db.Uuid
+  issuedByUserId String       @db.Uuid
+  label          String
+  tokenHash      String       @unique
+  scopes         String[]     @default(["payment_intents:create"])
+  expiresAt      DateTime
+  activatedAt    DateTime?
+  revokedAt      DateTime?
+  lastUsedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  agent          Agent        @relation(fields: [organizationId, agentId], references: [organizationId, id], onDelete: Cascade)
+  issuedBy       User         @relation("AgentCredentialIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, agentId, revokedAt, expiresAt])
+  @@index([issuedByUserId, createdAt])
 }
