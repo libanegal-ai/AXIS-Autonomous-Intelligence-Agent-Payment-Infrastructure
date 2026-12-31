@@ -8,21 +8,15 @@ const DEFAULT_API_BASE_URL = ((import.meta as ImportMeta & { env?: { VITE_AION_X
 const MAX_DEMO_AMOUNT = 1;
 const MAX_FEE_STROOPS = 10_000;
 const WALLETCONNECT_PROJECT_ID = ((import.meta as ImportMeta & { env?: { VITE_WALLETCONNECT_PROJECT_ID?: string } }).env?.VITE_WALLETCONNECT_PROJECT_ID?.trim() || "");
-type WalletKitApi = InstanceType<typeof import("@creit.tech/stellar-wallets-kit")["StellarWalletsKit"]>;
+type WalletKitApi = AionWalletConnectModule;
 let walletKitPromise: Promise<WalletKitApi> | null = null;
 async function getWalletKit(): Promise<WalletKitApi> {
   if (!walletKitPromise) {
-    walletKitPromise = import("@creit.tech/stellar-wallets-kit").then((kit) => new kit.StellarWalletsKit({
-      network: kit.WalletNetwork.TESTNET,
-      modules: [
-        new kit.FreighterModule(),
-        new AionWalletConnectModule(WALLETCONNECT_PROJECT_ID, {
-          name: "AION X",
-          description: "Governed AI agent payments on Stellar Testnet",
-          url: window.location.origin,
-          icons: [],
-        }),
-      ],
+    walletKitPromise = Promise.resolve(new AionWalletConnectModule(WALLETCONNECT_PROJECT_ID, {
+      name: "AION X",
+      description: "Governed AI agent payments on Stellar Testnet",
+      url: window.location.origin,
+      icons: [],
     }));
   }
   return walletKitPromise;
@@ -338,19 +332,7 @@ connectButton.addEventListener("click", async () => {
     // One wallet adapter handles connection and every signing request, including
     // mobile WalletConnect sessions; no wallet secret enters AION X.
     const walletKit = await getWalletKit();
-    const access = await new Promise<{ address: string }>((resolve, reject) => {
-      void walletKit.openModal({
-        onWalletSelected: (option) => {
-          try {
-            walletKit.setWallet(option.id);
-            void walletKit.getAddress().then(resolve, reject);
-          } catch (error) {
-            reject(error);
-          }
-        },
-        onClosed: reject,
-      });
-    });
+    const access = await walletKit.getAddress();
     if (!access.address || !StrKey.isValidEd25519PublicKey(access.address)) {
       throw new Error("Wallet returned an invalid Stellar public address.");
     }
