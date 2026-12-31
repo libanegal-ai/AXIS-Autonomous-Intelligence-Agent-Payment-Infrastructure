@@ -409,7 +409,7 @@ model WalletLinkChallenge {
   network        String
   address        String
   domain         String
-  message        String
+  message        String       @db.Text
   messageHash    String       @unique
   expiresAt      DateTime
   consumedAt     DateTime?
@@ -447,4 +447,5 @@ model WalletLinkRateLimit {
 
   @@id([keyHash, windowStart])
   @@index([windowStart])
+  @@map("wallet_link_rate_limits")
 }
