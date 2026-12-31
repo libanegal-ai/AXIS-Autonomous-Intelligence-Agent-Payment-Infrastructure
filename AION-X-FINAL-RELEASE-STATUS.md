@@ -222,3 +222,34 @@ GitHub Actions:
 9. Independent security review, legal/operational validation and real customer/pilot evidence remain external release gates.
 
 **Updated release decision:** Wallet-link lifecycle, PostgreSQL replay/rollback coverage, Varial demo integration and the linked-source policy guard are implemented and CI-verified. They are not yet verified live on Render, and the complete witnessed agent-to-Horizon flow and external release gates remain open. AION X remains a Stellar Testnet demonstration, not a production financial service.
+
+
+## Render deployment and wallet-revocation hardening — verified live, 31 December 2026
+
+This update supersedes the earlier deployment-pending notes above.
+
+### Final code verification
+
+- Latest API code commit: `1f7c17fd5eb95085489b567a7824b14f88750425`.
+- GitHub Actions [52992672584](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52992672584): PASS — API typecheck, identity/policy/wallet/Stellar unit tests, PostgreSQL 18 migrations and schema-drift checks, governed-payment integration, agent credential lifecycle, wallet-link replay tests, and database-enforced append-only audit trigger.
+- Wallet-link revocation is rechecked before idempotent payment-intent reuse, before distinct human approval, and again before reconciliation commits. A revoked link blocks approval/reconciliation and cannot advance the payment state.
+- Full Orbit demo build with Varial SEP-53 message-signing integration: PASS at `be6ff9635cabe00a7c34350b382347b098478598`.
+
+### Render deployment
+
+- API is LIVE on Render at `https://aion-x-api-knbr.onrender.com`, commit `1f7c17fd5eb95085489b567a7824b14f88750425`, deploy `dep-dcr7fsmgekts7392q87g`.
+- Demo is LIVE at `https://aion-x-full-orbit-demo.onrender.com`, commit `be6ff9635cabe00a7c34350b382347b098478598`, deploy `dep-dcr7gi2vcj2c73ahu3p0`.
+- API `WALLET_LINK_DOMAIN` configured as `aion-x-full-orbit-demo.onrender.com`; demo `VITE_AION_X_API_BASE_URL` configured to the hosted API.
+- Render PostgreSQL: ten migrations applied; `AgentCredential`, `WalletLinkChallenge`, `ConnectedWallet` and `wallet_link_rate_limits` tables verified present.
+- Read-only counts: zero organizations, users, agents, agent credentials, wallet challenges, connected wallets, payment authorizations and audit events. No business records or customer data were created or modified.
+
+### Remaining proof and release gates
+
+1. The live database is empty. Authenticated wallet linking and payment authorization have not been executed against real user/org records on Render.
+2. Witness desktop and iPhone/mobile-wallet SEP-53 signing and return-to-app behavior.
+3. Witness one complete credential → intent → policy → distinct human approval → verified linked wallet → wallet-owner transaction signature → Stellar Testnet broadcast → Horizon verification → persisted reconciliation/audit sequence.
+4. Agent credential rate limiting remains process-local at 60/minute; replace it with a shared atomic limiter before running multiple API instances.
+5. Review the two moderate npm audit findings reported during the static-site build.
+6. Independent security review, legal/operational validation and real customer/pilot evidence remain outstanding.
+
+**Release decision:** Wallet-link code, agent credential runtime, revocation enforcement, PostgreSQL migrations, API and demo deployments are now verified. This is still not production financial-service readiness: no live customer workflow has been witnessed, mobile compatibility is unverified, and the independent security/customer/legal gates remain open. AION X remains a Stellar Testnet demonstration.
