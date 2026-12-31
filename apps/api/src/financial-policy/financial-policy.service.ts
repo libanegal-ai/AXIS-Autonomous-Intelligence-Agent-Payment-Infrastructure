@@ -69,7 +69,7 @@ export class FinancialPolicyService {
     return this.prisma.agentSpendingPolicy.findMany({ where: { organizationId }, orderBy: [{ assetCode: "asc" }, { scopeKey: "asc" }] });
   }
 
-  async requestAuthorization(organizationId: string, actorUserId: string, input: RequestPaymentInput) {
+  async requestAuthorization(organizationId: string, actorUserId: string, input: RequestPaymentInput, actorAgentId?: string) {
     if (!UUID_PATTERN.test(input.agentId)) throw new ConflictException("Invalid agent ID.");
     if (!/^[A-Za-z0-9:_-]{12,128}$/u.test(input.idempotencyKey)) throw new ConflictException("A 12-128 character idempotency key is required.");
     if (!/^[A-Z0-9]{2,12}$/u.test(input.assetCode) || !/^[A-Za-z0-9_-]{2,40}$/u.test(input.network) ||
@@ -128,7 +128,7 @@ export class FinancialPolicyService {
               recipient: input.recipient, sourceAddress: input.sourceAddress, status, expiresAt: new Date(now.getTime() + 15 * 60 * 1000) },
           });
           await this.audit.recordInTransaction(tx, { organizationId, actorUserId,
-            action: createdRequest.status === "AUTHORIZED" ? "PAYMENT_AUTHORIZED" : "PAYMENT_APPROVAL_REQUIRED",
+            actorAgentId, action: actorAgentId ? "AGENT_PAYMENT_INTENT_CREATED" : (createdRequest.status === "AUTHORIZED" ? "PAYMENT_AUTHORIZED" : "PAYMENT_APPROVAL_REQUIRED"),
             resourceType: "PAYMENT_AUTHORIZATION", resourceId: createdRequest.id,
             metadata: { agentId: createdRequest.agentId, amount: createdRequest.amount.toFixed(), assetCode: createdRequest.assetCode, network: createdRequest.network, status: createdRequest.status } });
           return createdRequest;
