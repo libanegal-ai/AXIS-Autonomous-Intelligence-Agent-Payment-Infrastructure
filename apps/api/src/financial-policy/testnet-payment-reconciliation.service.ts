@@ -21,8 +21,9 @@ export class TestnetPaymentReconciliationService {
     if (authorization.status !== "AUTHORIZED") throw new ConflictException("Only an AUTHORIZED payment can be reconciled.");
     if (authorization.network !== "stellar-testnet" || authorization.assetCode !== "XLM" || !authorization.sourceAddress)
       throw new ConflictException("Only source-bound native XLM Stellar Testnet authorizations are supported.");
+    const sourceAddress = authorization.sourceAddress;
     const linkedWallet = await this.prisma.connectedWallet.findFirst({
-      where: { organizationId, network: authorization.network, address: authorization.sourceAddress, status: "VERIFIED", revokedAt: null },
+      where: { organizationId, network: authorization.network, address: sourceAddress, status: "VERIFIED", revokedAt: null },
       select: { id: true },
     });
     if (!linkedWallet) throw new ConflictException("Source wallet link was revoked or is no longer verified; reconciliation is blocked.");
@@ -38,13 +39,13 @@ export class TestnetPaymentReconciliationService {
     }
     const records = Array.isArray(operations?.records) ? operations.records : [];
     if (txRecord?.hash !== hash || txRecord?.successful !== true || !Number.isInteger(txRecord?.ledger_attr) ||
-        txRecord?.source_account !== authorization.sourceAddress || txRecord?.memo_type !== "none" || records.length !== 1)
+        txRecord?.source_account !== sourceAddress || txRecord?.memo_type !== "none" || records.length !== 1)
       throw new ConflictException("Horizon transaction evidence does not match this authorization.");
     const payment = records[0];
     if (authorization.amount.decimalPlaces() > 7) {
       throw new ConflictException("Authorized amount exceeds Stellar's 7-decimal precision.");
     }
-    if (payment?.type !== "payment" || payment?.from !== authorization.sourceAddress ||
+    if (payment?.type !== "payment" || payment?.from !== sourceAddress ||
         payment?.to !== authorization.recipient || payment?.amount !== authorization.amount.toFixed(7) ||
         payment?.asset_type !== "native")
       throw new ConflictException("Confirmed payment differs from the authorized source, destination, asset or amount.");
@@ -52,7 +53,7 @@ export class TestnetPaymentReconciliationService {
     try {
       const outcome = await this.prisma.$transaction(async (tx) => {
         const currentLinkedWallet = await tx.connectedWallet.findFirst({
-          where: { organizationId, network: authorization.network, address: authorization.sourceAddress, status: "VERIFIED", revokedAt: null },
+          where: { organizationId, network: authorization.network, address: sourceAddress, status: "VERIFIED", revokedAt: null },
           select: { id: true },
         });
         if (!currentLinkedWallet) throw new ConflictException("Source wallet link was revoked before reconciliation completed.");
