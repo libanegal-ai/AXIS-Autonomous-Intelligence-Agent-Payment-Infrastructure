@@ -149,6 +149,89 @@ test("PostgreSQL persists governed payment intent, distinct approval, idempotenc
     assert.equal(verification.verified, true);
     assert.equal(verification.complete, true);
     assert.equal(verification.checked, 3);
+
+    // Business-state changes must roll back if their append-only audit event cannot be persisted.
+    const failingAudit = {
+      recordInTransaction: async () => {
+        throw new Error("simulated audit persistence failure");
+      },
+    };
+    const failingService = new FinancialPolicyService(prisma as never, failingAudit as never);
+
+    await assert.rejects(
+      () => failingService.requestAuthorization(organization.id, requester.id, {
+        ...input,
+        idempotencyKey: "audit-failure-create:" + suffix,
+        amount: "3",
+      }),
+      /simulated audit persistence failure/u,
+    );
+    const rolledBackIntent = await prisma.paymentAuthorizationRequest.findUnique({
+      where: { organizationId_idempotencyKey: { organizationId: organization.id, idempotencyKey: "audit-failure-create:" + suffix } },
+    });
+    assert.equal(rolledBackIntent, null, "payment intent creation must roll back if its audit event cannot be written");
+
+    const pendingIntent = await service.requestAuthorization(organization.id, requester.id, {
+      ...input,
+      idempotencyKey: "audit-failure-reconciliation:" + suffix,
+      amount: "4",
+    });
+    assert.equal(pendingIntent.status, "PENDING_APPROVAL");
+
+    await assert.rejects(
+      () => failingService.decide(organization.id, approver.id, pendingIntent.id, "APPROVE", "must roll back"),
+      /simulated audit persistence failure/u,
+    );
+    const rolledBackApproval = await prisma.paymentAuthorizationRequest.findUniqueOrThrow({ where: { id: pendingIntent.id } });
+    assert.equal(rolledBackApproval.status, "PENDING_APPROVAL");
+    assert.equal(rolledBackApproval.approvedByUserId, null, "approval must roll back if its audit event cannot be written");
+
+    const approval = await service.decide(organization.id, approver.id, pendingIntent.id, "APPROVE", "Approval for rollback test");
+    assert.equal(approval.status, "AUTHORIZED");
+
+    const failingReconciliation = new TestnetPaymentReconciliationService(prisma as never, failingAudit as never);
+    const rollbackHash = "b".repeat(64);
+    (failingReconciliation as any).horizon = {
+      transactions: () => ({
+        transaction: () => ({
+          call: async () => ({
+            hash: rollbackHash,
+            successful: true,
+            ledger_attr: 6_470_859,
+            source_account: sourceAddress,
+            memo_type: "none",
+          }),
+        }),
+      }),
+      operations: () => ({
+        forTransaction: () => ({
+          limit: () => ({
+            call: async () => ({
+              records: [{
+                type: "payment",
+                from: sourceAddress,
+                to: recipient,
+                amount: "4.0000000",
+                asset_type: "native",
+              }],
+            }),
+          }),
+        }),
+      }),
+    };
+    await assert.rejects(
+      () => failingReconciliation.verify(organization.id, approver.id, pendingIntent.id, rollbackHash),
+      /simulated audit persistence failure/u,
+    );
+    const rolledBackReconciliation = await prisma.paymentAuthorizationRequest.findUniqueOrThrow({ where: { id: pendingIntent.id } });
+    assert.equal(rolledBackReconciliation.status, "AUTHORIZED");
+    assert.equal(rolledBackReconciliation.stellarTransactionHash, null,
+      "EXECUTED state and transaction hash must roll back if reconciliation audit cannot be written");
+
+    const finalAuditVerification = await audit.verify(organization.id);
+    assert.equal(finalAuditVerification.verified, true);
+    assert.equal(finalAuditVerification.complete, true);
+    assert.equal(finalAuditVerification.checked, 5);
   } finally {
     await prisma.$disconnect();
   }
