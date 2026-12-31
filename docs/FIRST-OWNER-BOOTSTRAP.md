@@ -1,0 +1,50 @@
+# AION X — First Owner Bootstrap
+
+The Render PostgreSQL database was provisioned and migrated, but initially contained no users or organizations. The API intentionally has no public self-registration route. Use this one-time bootstrap only to create the first organization OWNER.
+
+## Security controls
+
+- Endpoint: `POST /v1/bootstrap/owner`.
+- Requires `X-AION-X-BOOTSTRAP-SECRET`.
+- Server-side `AION_X_BOOTSTRAP_SECRET` must be at least 32 characters.
+- Allowed only while both `User` and `Organization` tables are empty.
+- Creates the first active user, organization, OWNER membership and append-only audit event in one serializable transaction.
+- Password is stored using the existing scrypt password-hashing format.
+- Request is rate-limited by source IP.
+- After the first successful creation, any further bootstrap request is rejected even if the secret remains configured.
+
+## One-time setup
+
+1. Generate a random secret of at least 32 characters on your own device. Example on Windows PowerShell:
+
+   ```powershell
+   $secret = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+   $secret
+   ```
+
+2. In Render Dashboard → `aion-x-api` → Environment, add `AION_X_BOOTSTRAP_SECRET` with that value. Do not paste the secret into GitHub or project documentation.
+3. Send one HTTPS request:
+
+   ```bash
+   curl -X POST "https://aion-x-api-knbr.onrender.com/v1/bootstrap/owner" \
+     -H "Content-Type: application/json" \
+     -H "X-AION-X-BOOTSTRAP-SECRET: <YOUR_RANDOM_SECRET>" \
+     -d '{
+       "email": "owner@example.com",
+       "password": "<A_UNIQUE_PASSWORD_OF_AT_LEAST_12_CHARACTERS>",
+       "organizationName": "Axis Ledger Lab",
+       "organizationSlug": "axis-ledger-lab"
+     }'
+   ```
+
+4. Confirm the response returns `success: true`, an owner ID and organization ID.
+5. Immediately remove `AION_X_BOOTSTRAP_SECRET` from Render Environment and redeploy. The empty-database check already makes the endpoint unusable after the first owner exists, but removing the secret reduces exposure.
+6. Sign in through the Full Orbit demo using the owner email and password, then link the Stellar Testnet wallet with SEP-53.
+
+## Important
+
+- Do not use a shared, guessed or short secret.
+- Use a unique password; do not reuse a personal email password.
+- The bootstrap secret is separate from the owner password.
+- This creates the first owner only. It does not create agents, policies, wallets, or payment records.
+- If the database already contains any user or organization, bootstrap is permanently closed. Do not delete existing data to reopen it.
