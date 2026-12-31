@@ -3,6 +3,9 @@ import test from "node:test";
 import { PrismaClient } from "@prisma/client";
 import { Keypair } from "@stellar/stellar-sdk";
 import { AuditService } from "../identity/audit.service";
+import { AgentCredentialService } from "../identity/agent-credential.service";
+import { AuthRateLimiter } from "../identity/auth-rate-limiter";
+import { hashOpaqueSecret } from "../identity/credential-security";
 import { FinancialPolicyService } from "../financial-policy/financial-policy.service";
 import { TestnetPaymentReconciliationService } from "../financial-policy/testnet-payment-reconciliation.service";
 
@@ -232,6 +235,59 @@ test("PostgreSQL persists governed payment intent, distinct approval, idempotenc
     assert.equal(finalAuditVerification.verified, true);
     assert.equal(finalAuditVerification.complete, true);
     assert.equal(finalAuditVerification.checked, 5);
+  } finally {
+    await prisma.$disconnect();
+  }
+});
+
+
+test("PostgreSQL enforces agent credential issue, activation, expiry and revocation lifecycle", {
+  skip: !process.env.DATABASE_URL,
+}, async () => {
+  const prisma = new PrismaClient();
+  await prisma.$connect();
+  try {
+    const suffix = crypto.randomUUID();
+    const organization = await prisma.organization.create({
+      data: { name: "Agent credential integration " + suffix, slug: "agent-cred-it-" + suffix },
+    });
+    const issuer = await prisma.user.create({
+      data: { email: "agent-issuer-" + suffix + "@aionx.invalid", passwordHash: "integration-test-only", status: "ACTIVE" },
+    });
+    await prisma.membership.create({
+      data: { organizationId: organization.id, userId: issuer.id, role: "ADMIN" },
+    });
+    const agent = await prisma.agent.create({
+      data: { organizationId: organization.id, createdById: issuer.id, name: "Credential integration agent", status: "ACTIVE" },
+    });
+    const audit = new AuditService(prisma as never);
+    const credentials = new AgentCredentialService(prisma as never, audit, new AuthRateLimiter());
+
+    const issued = await credentials.issue(organization.id, issuer.id, {
+      agentId: agent.id, label: "integration runtime", ttlDays: 7,
+    });
+    assert.equal(issued.secretShownOnce, true);
+    assert.match(issued.credential, /^aionx_ag_[A-Za-z0-9_-]{43}$/u);
+    const persisted = await prisma.agentCredential.findUniqueOrThrow({ where: { id: issued.id } });
+    assert.equal(persisted.tokenHash, hashOpaqueSecret(issued.credential));
+    assert.equal(persisted.activatedAt, null);
+    assert.equal(persisted.scopes.join(","), "payment_intents:create");
+
+    await assert.rejects(() => credentials.authenticate(issued.credential), /inactive, expired, revoked/u);
+    const activated = await credentials.activate(organization.id, issuer.id, issued.id);
+    assert.ok(activated.activatedAt);
+    const identity = await credentials.authenticate(issued.credential);
+    assert.equal(identity.organizationId, organization.id);
+    assert.equal(identity.agentId, agent.id);
+    assert.equal(identity.issuedByUserId, issuer.id);
+
+    await credentials.revoke(organization.id, issuer.id, issued.id);
+    await assert.rejects(() => credentials.authenticate(issued.credential), /inactive, expired, revoked/u);
+    const finalRecord = await prisma.agentCredential.findUniqueOrThrow({ where: { id: issued.id } });
+    assert.ok(finalRecord.revokedAt);
+    const verification = await audit.verify(organization.id);
+    assert.equal(verification.verified, true);
+    assert.equal(verification.checked, 3);
   } finally {
     await prisma.$disconnect();
   }
