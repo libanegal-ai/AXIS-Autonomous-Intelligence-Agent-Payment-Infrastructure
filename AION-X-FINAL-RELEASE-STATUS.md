@@ -122,7 +122,7 @@ A fresh read-only check of GitHub and the connected Render workspace confirms th
 
 | Item | Verified state | Evidence |
 |---|---|---|
-| Main branch | `main` points to `d9724c7057d3279f045f079517aaad1f0e0c83dd` | GitHub compare metadata |
+| Main branch | The read-back before this documentation update was `d9724c7057d3279f045f079517aaad1f0e0c83dd`; this release-status reconciliation is committed as `f2499fdd75cf1d8c5e0052e5f372528528632b2f` | GitHub commit read-back |
 | Latest tested API code | `55dd24555bbffca0d65a2aa9812b46d558450b0b` | [CI run 52987538927](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52987538927), success |
 | Render API service | `aion-x-api`; branch `main`; current live deploy `dep-dcq1219ksfps73fhvuug`; commit `d23fe396bab222d4f932579a30125fd475f1965b` | Render service/deploy read-back |
 | Render demo | `aion-x-full-orbit-demo`; branch `submission/full-orbit-final-ready` | Render service read-back |
