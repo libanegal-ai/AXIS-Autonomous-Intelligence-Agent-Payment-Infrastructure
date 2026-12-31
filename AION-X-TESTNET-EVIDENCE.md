@@ -8,17 +8,17 @@
 
 ## Summary
 
-There are **18 reported Stellar Testnet transactions** with complete 64-character transaction hashes. **12 / 17** were independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z`; transactions #13–#18 are transcribed from owner-supplied metadata and awaits a fresh Horizon check:
+There are **19 reported Stellar Testnet transactions** with complete 64-character transaction hashes. **12 / 19** were independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z`; transactions #13–#19 are transcribed from owner-supplied metadata and awaits a fresh Horizon check:
 
 - **Independent Horizon verification:** 12 / 12 earlier records returned `successful: true` at the stated verification time.
-- **New records (#13–#18):** owner-reported successful; #13 is ledger 6542080 and #14 is ledger 6542106, both awaiting Horizon re-check.
+- **New records (#13–#19):** owner-reported successful; #13 is ledger 6542080 and #14 is ledger 6542106, both awaiting Horizon re-check.
 - **Previously partial hashes recovered:** Rows `#9` (`71fcafe8…e65b6044`) and `#10` (`706fff46…150036cb`) were recovered directly from the source account's Horizon Testnet transaction history.
 - **Total native XLM transferred across the 12 recorded payments:** **3,143.0000000 XLM** (all native XLM `payment` operations, `memo_type: none`, fee charged `0.00001 XLM` / 100 stroops each).
 - **Source account for all 12 transactions:** `GAVZAL2GD6XSSQ6LCYNACHQDTFSZPAMHOVY6VN7XN4TXE2MD6SJAUQFL`.
 
-## Transaction records (12 independently verified + 6 owner-reported)
+## Transaction records (12 independently verified + 7 owner-reported)
 
-The following first twelve rows are independently Horizon-verified. Rows #13–#18 are owner-reported and must not be counted as independently verified until the live Horizon lookup is completed.
+The following first twelve rows are independently Horizon-verified. Rows #13–#19 are owner-reported and must not be counted as independently verified until the live Horizon lookup is completed.
 
 ## Independently verified transaction records (12 / 12)
 
@@ -43,6 +43,7 @@ The following first twelve rows are independently Horizon-verified. Rows #13–#
 | 16 | Not supplied | Owner-reported successful; Horizon re-check pending | 6542179 | 2026-12-31 16:29:17 | `GAVZAL…JAUQFL` | 27690551805476885 | [8702a155…2d34eec](https://horizon-testnet.stellar.org/transactions/8702a155cee8b4b87262510b016610a2691df2c86ffca5e4296ede30c2d34eec) |
 | 17 | Not supplied | Owner-reported successful; Horizon re-check pending | 6542217 | 2026-12-31 16:32:27 | `GAVZAL…JAUQFL` | 27690551805476886 | [c0ddaf2e…85ca9173](https://horizon-testnet.stellar.org/transactions/c0ddaf2e4056c6608ba3d694fcf986616d2372d73914189257b5f9f985ca9173) |
 | 18 | Not supplied | Owner-reported successful; Horizon re-check pending | 6542240 | 2026-12-31 16:34:22 | `GAVZAL…JAUQFL` | 27690551805476887 | [d3bae431…9e06ed2b](https://horizon-testnet.stellar.org/transactions/d3bae43168ba9f94b9e49712e5ad588492cbe943f8ee1bd97790b36b9e06ed2b) |
+| 19 | Not supplied | Owner-reported successful; Horizon re-check pending | 6542268 | 2026-12-31 16:36:42 | `GAVZAL…JAUQFL` | 27690551805476888 | [ba2235ef…de291d12](https://horizon-testnet.stellar.org/transactions/ba2235effd826be3baff6e5aebb8acc41466e49d2e911bbe658fd948de291d12) |
 
 **Full destination public keys observed on Horizon:**
 - `GAEZFJEZKUGCDRQWXIZGZ4FMLCSYQ2CQDCNDRSH2KBE34X4HHUSAEGCQ` (rows `#1`, `#6`)
@@ -83,6 +84,21 @@ See [docs/evidence/INCOMPLETE-TRANSACTION-09-10.md](docs/evidence/INCOMPLETE-TRA
 - Stellar Expert: [Transaction #18](https://stellar.expert/explorer/testnet/tx/d3bae43168ba9f94b9e49712e5ad588492cbe943f8ee1bd97790b36b9e06ed2b)
 - Detailed record: [STELLAR-TESTNET-TRANSACTION-D3BAE431.md](docs/evidence/STELLAR-TESTNET-TRANSACTION-D3BAE431.md)
 
+### Transaction #19 — BA2235EF
+
+- Status: Successful (owner-reported; independent Horizon re-check pending)
+- Ledger: 6542268
+- Processed: 2026-12-31 16:36:42 UTC
+- Source: `GAVZAL…JAUQFL` (full account: [Stellar Expert](https://stellar.expert/explorer/testnet/account/GAVZAL2GD6XSSQ6LCYNACHQDTFSZPAMHOVY6VN7XN4TXE2MD6SJAUQFL))
+- Sequence: `27690551805476888`
+- Size: 212 bytes
+- Max fee / fee charged: 0.00001 XLM / 0.00001 XLM
+- Valid before: 2026-12-31 16:39:32 UTC
+- Amount, destination and operation: not supplied; not inferred.
+- Transaction hash: [`ba2235effd826be3baff6e5aebb8acc41466e49d2e911bbe658fd948de291d12`](https://horizon-testnet.stellar.org/transactions/ba2235effd826be3baff6e5aebb8acc41466e49d2e911bbe658fd948de291d12)
+- Stellar Expert: [Transaction #19](https://stellar.expert/explorer/testnet/tx/ba2235effd826be3baff6e5aebb8acc41466e49d2e911bbe658fd948de291d12)
+- Detailed record: [STELLAR-TESTNET-TRANSACTION-BA2235EF.md](docs/evidence/STELLAR-TESTNET-TRANSACTION-BA2235EF.md)
+
 ## Live endpoint verification (2026-12-29T18:22Z)
 
 - API health endpoint `https://aion-x-api-knbr.onrender.com/v1/health` → **HTTP 200** `{"status":"ok","service":"aion-x-api"}`
@@ -93,7 +109,7 @@ Note: HTTP 200 confirms the hosted services respond; it does not prove every end
 
 ## What these records prove — and do not prove
 
-The first twelve records independently confirm **12 successful native XLM payments on Stellar Testnet** totalling **3,143.0000000 XLM** at the stated verification time. Six further transactions (#13–#18) have been added from owner-supplied metadata; their amounts are not supplied and are excluded from the aggregate until their operations are independently checked.
+The first twelve records independently confirm **12 successful native XLM payments on Stellar Testnet** totalling **3,143.0000000 XLM** at the stated verification time. Seven further transactions (#13–#19) have been added from owner-supplied metadata; their amounts are not supplied and are excluded from the aggregate until their operations are independently checked.
 
 They do **not**, by themselves, prove that the AION X agent runtime initiated each transfer or that the full governed workflow was executed end-to-end. Do not infer that a payment passed AION X policy evaluation, distinct human approval, wallet-owner signing and internal reconciliation unless separate application-level evidence links the exact agent ID, intent ID, approval record, transaction hash and reconciliation record.
 
