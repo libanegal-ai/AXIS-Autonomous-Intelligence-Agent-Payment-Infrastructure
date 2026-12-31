@@ -6,6 +6,17 @@
 **Purpose:** Public index of all twelve Stellar Testnet transactions independently verified for AION X.  
 **Canonical consolidated table:** [AION-X-TESTNET-EVIDENCE.md](../../AION-X-TESTNET-EVIDENCE.md)
 
+## Reported payment total — reconciliation status
+
+The project owner reports **23 successful payments** in total as of 31 December 2026. This is a founder-reported aggregate, not a claim that all 23 transaction hashes have been independently verified.
+
+This index currently identifies **21 distinct transaction hashes**:
+- **12** earlier transactions independently verified against Horizon at the timestamp recorded below.
+- **9** additional 31 December records (#13–#21) supplied by the project owner; their Horizon transaction and operation-level recheck remains pending.
+- **2** payments in the reported total are not yet matched to distinct transaction hashes in this index. They are not fabricated or duplicated to force the count to 23.
+
+Update this reconciliation only when the two missing unique hashes are located and their transaction details are checked. A successful transaction lookup is not sufficient by itself to verify payment amount and destination; inspect the operations endpoint as well.
+
 ## Previously verified transaction records (12 / 12)
 
 The 12 entries below were independently verified in the earlier Horizon check. Records #13–#21 are separately labelled owner-reported until their operations are rechecked. The repeated hash for the previously indexed transaction #11 is not counted as a new transaction.
@@ -28,7 +39,6 @@ All 12 transactions below returned `successful: true` from `https://horizon-test
 | 12 | 50.0000000 XLM | Verified (`successful: true`) | 6506927 | 2026-12-29 15:31:36 | [51f7234b…769bd296](https://horizon-testnet.stellar.org/transactions/51f7234bd06cb5848f433d8f4a09c65fc1adb07a66637e9b4391de1e769bd296) |
 
 | 13 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542362 | 2026-12-31 16:44:32 | [f3aecb26…c76d99c](https://stellar.expert/explorer/testnet/tx/f3aecb269962053949d1b65b1b49597fec44e5ce41c3967a0562a9027c76d99c) |
-
 | 14 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542339 | 2026-12-31 16:42:37 | [0aa8c8d1…f4aede25](https://stellar.expert/explorer/testnet/tx/0aa8c8d1333c7a35d309c1147769bc2f3250b0a0ec3d83df98c0e7b5f4aede25) |
 | 15 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542317 | 2026-12-31 16:40:47 | [0301a746…f899888bc](https://stellar.expert/explorer/testnet/tx/0301a7466a328a002745691bfb8cbf6e1b5ed66ee2b71f535dd1565f899888bc) |
 | 16 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542288 | 2026-12-31 16:38:22 | [44174d6f…e221b3d2](https://stellar.expert/explorer/testnet/tx/44174d6f383d2f1bc75aa80f90161fbecad4d442498b1b3b8e915258e221b3d2) |
@@ -50,11 +60,10 @@ All 12 transactions below returned `successful: true` from `https://horizon-test
 ## Detailed references for earlier records
 
 - New 31 December transaction (#13): [STELLAR-TESTNET-TRANSACTION-F3AECB26.md](STELLAR-TESTNET-TRANSACTION-F3AECB26.md)
-
 - Detailed 1 XLM record (`#2`): [STELLAR-TESTNET-TRANSACTION-95770F22.md](STELLAR-TESTNET-TRANSACTION-95770F22.md)
 - Recovered full hashes and metadata for `#9` and `#10`: [INCOMPLETE-TRANSACTION-09-10.md](INCOMPLETE-TRANSACTION-09-10.md)
 - All 12 originally verified transactions originate from `GAVZAL2GD6XSSQ6LCYNACHQDTFSZPAMHOVY6VN7XN4TXE2MD6SJAUQFL` with fee charged `100` stroops (`0.00001 XLM`) and `memo_type: none`.
-- The newly supplied hashes `bf2689922fccede7a1c39e73a36f6af434b6ed73b20d94e84119ca8e8a3ce3d3`, `51f7234bd06cb5848f433d8f4a09c65fc1adb07a66637e9b4391de1e769bd296`, and `15f44be0c9379d236b7be316a4a4645239edabbd9c9830710387b47b1ffe67b3` duplicate transactions #11, #12, and #7 respectively, so they are not counted again. Its new summary lists max fee `0.0001 XLM` while the earlier index grouped max fee as `0.00001 XLM`; fee charged remains `0.00001 XLM`. Reconcile this metadata against Horizon before changing the canonical verified record.
+- The newly supplied hashes `bf2689922fccede7a1c39e73a36f6af434b6ed73b20d94e84119ca8e8a3ce3d3`, `51f7234bd06cb5848f433d8f4a09c65fc1adb07a66637e9b4391de1e769bd296`, and `15f44be0c9379d236b7be316a4a4645239edabbd9c9830710387b47b1ffe67b3` duplicate transactions #11, #12, and #7 respectively, so they are not counted again. Their supplied summaries list max fee values that differ from the earlier index; fee charged remains `0.00001 XLM`. Reconcile metadata against Horizon before changing the canonical verified record.
 
 ## Evidence boundaries
 
