@@ -164,3 +164,17 @@ The differentiation is the **combined authority boundary and evidence chain**, n
 - A customer design-partner interview or pilot requirement that validates why issuer-separated approval and independent settlement evidence matter.
 
 Until these artifacts exist, the architecture is a credible differentiated design with implementation evidence, not a proven market-exclusive invention.
+
+
+### Standards comparison: AP2 is complementary, not a claim of novelty
+
+Google's Agent Payments Protocol (AP2) describes user-approved mandate delegation and action authorization, including signed mandate content and trusted-surface consent: https://github.com/google-agentic-commerce/AP2/blob/main/docs/ap2/agent_authorization.md
+
+AION X should not claim to invent delegated mandates, signed user authorization or agent payment governance. Its proposed contribution is a concrete Stellar execution/control implementation around a different operational boundary:
+
+- AP2 is an authorization and agent-commerce protocol model; AION X is an application/payment execution infrastructure prototype scoped to Stellar Testnet.
+- AION X explicitly prevents the human who issued a specific agent credential from approving an intent created with that credential.
+- AION X binds approval to a locally wallet-signed Stellar XDR and reserves the exact transaction hash before submission.
+- AION X correlates the intent, human decision, execution reservation and Horizon settlement result in its own PostgreSQL-backed audit/reconciliation workflow.
+
+These are complementary layers: future interoperability could map an AION X governed payment intent to a verifiable mandate, but no AP2 interoperability is implemented or claimed today.
