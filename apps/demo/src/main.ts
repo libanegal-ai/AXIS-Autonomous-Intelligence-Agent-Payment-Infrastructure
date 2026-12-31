@@ -262,7 +262,8 @@ connectButton.addEventListener("click", async () => {
     walletLabel.textContent = `Connected · ${access.address.slice(0, 8)}…${access.address.slice(-6)} · Testnet`;
     walletLabel.classList.add("connected");
     executeButton.disabled = false;
-    setStep(0, "done", "Wallet address confirmed against Stellar Testnet");\n    refreshWalletLinkAvailability();
+    setStep(0, "done", "Wallet address confirmed against Stellar Testnet");
+    refreshWalletLinkAvailability();
   } catch (error) {
     showError(error instanceof Error ? error.message : "Wallet connection failed.");
   } finally {
