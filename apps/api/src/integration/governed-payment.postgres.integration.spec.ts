@@ -221,7 +221,7 @@ test("PostgreSQL persists governed payment intent, distinct approval, idempotenc
     };
     await assert.rejects(
       () => failingReconciliation.verify(organization.id, approver.id, pendingIntent.id, rollbackHash),
-      /simulated audit persistence failure/u,
+      /Transaction hash is already used or reconciliation failed\./u,
     );
     const rolledBackReconciliation = await prisma.paymentAuthorizationRequest.findUniqueOrThrow({ where: { id: pendingIntent.id } });
     assert.equal(rolledBackReconciliation.status, "AUTHORIZED");
