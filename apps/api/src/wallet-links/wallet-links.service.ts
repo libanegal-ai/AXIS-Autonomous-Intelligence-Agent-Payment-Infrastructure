@@ -1,7 +1,7 @@
 import { ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { createHash, randomBytes } from "node:crypto";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
-import { Prisma, PrismaClient } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../identity/audit.service";
 
@@ -68,7 +68,7 @@ export class WalletLinksService {
     return { challengeId: challenge.id, message, expiresAt: challenge.expiresAt.toISOString(), network: "stellar-testnet", address: input.address };
   }
 
-  async verifyChallenge(input: { organizationId: string; userId: string; message: string; signature: string; ipAddress?: string; userAgent?: string }) {
+  async verifyChallenge(input: { organizationId: string; userId: string; message: string; signature: string; origin?: string; ipAddress?: string; userAgent?: string }) {
     if (typeof input.message !== "string" || input.message.length > 2048 ||
         typeof input.signature !== "string" || input.signature.length > 256) {
       throw new UnauthorizedException("Invalid wallet ownership proof.");
@@ -82,7 +82,7 @@ export class WalletLinksService {
         expiresAt: { gt: new Date() },
       },
     });
-    if (!challenge || challenge.message !== input.message) throw new UnauthorizedException("Wallet-link challenge is invalid, expired or already used.");
+    if (!challenge || challenge.message !== input.message) throw new UnauthorizedException("Wallet-link challenge is invalid, expired or already used.");\n    if (canonicalDomain(input.origin) !== challenge.domain) throw new UnauthorizedException("Wallet-link verification origin does not match the challenge domain.");
     let signature: Buffer;
     try {
       signature = Buffer.from(input.signature, "base64");
@@ -90,7 +90,7 @@ export class WalletLinksService {
         throw new Error("Invalid signature encoding.");
       }
       const keypair = Keypair.fromPublicKey(challenge.address);
-      if (!keypair.verify(Buffer.from(challenge.message, "utf8"), signature)) {
+      if (!keypair.verifyMessage(challenge.message, signature)) {
         throw new Error("Signature verification failed.");
       }
     } catch {
