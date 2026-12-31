@@ -7,7 +7,7 @@ import {
 } from "@nestjs/common";
 import { Keypair } from "@stellar/stellar-sdk";
 import { Prisma } from "@prisma/client";
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../identity/audit.service";
 import { AuthRateLimiter } from "../identity/auth-rate-limiter";
@@ -71,7 +71,7 @@ export class WalletLinkService {
     if (alreadyLinked) throw new ConflictException("This Stellar address is already linked to an AION X workspace.");
 
     const domain = resolveWalletLinkOrigin();
-    const id = crypto.randomUUID();
+    const id = randomUUID();
     const now = new Date();
     const expiresAt = new Date(now.getTime() + CHALLENGE_TTL_MS);
     const nonce = randomBytes(32).toString("base64url");
