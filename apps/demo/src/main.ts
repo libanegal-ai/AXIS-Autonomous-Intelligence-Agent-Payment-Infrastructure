@@ -291,7 +291,7 @@ linkWalletButton.addEventListener("click", async () => {
       body: JSON.stringify({ address: wallet.address, label, network: "stellar-testnet" }),
     });
     const challenge = await challengeResponse.json() as {
-      id?: string; message?: string; expiresAt?: string; signingStandard?: string; message?: string;
+      id?: string; message?: string; expiresAt?: string; signingStandard?: string;
     };
     if (!challengeResponse.ok || !challenge.id || !challenge.message || challenge.signingStandard !== "SEP-53") {
       throw new Error(challenge.message ?? "AION X could not create the wallet-link challenge.");
