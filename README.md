@@ -45,6 +45,7 @@ cd apps/api && npm ci && DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_
 | `MFA_ENCRYPTION_KEY` | Locally generated 32-byte base64 key for encrypting TOTP secrets |
 | `CORS_ORIGINS` | Allowed browser origins; must include the wallet-link origin |
 | `WALLET_LINK_DOMAIN` | Canonical frontend hostname (no scheme/path) used in SEP-53 wallet challenges; required in production and its HTTPS origin must be present in `CORS_ORIGINS` |
+| `AION_X_BOOTSTRAP_SECRET` | Optional 32+ character one-time secret used only to create the first OWNER in an empty database; remove it after bootstrap |
 | `PORT` | HTTP server port (default `3000`) |
 
 See [AGENTS.md](AGENTS.md) for the judge/automation quick reference and [docs/DORAHACKS-SUBMISSION-COPY.md](docs/DORAHACKS-SUBMISSION-COPY.md) for the aligned Full Orbit summary.
@@ -96,6 +97,7 @@ See the concise [AION X project summary](docs/AION-X-PROJECT-SUMMARY.md) for the
 - **Judge walkthrough:** [AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md](AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
 - **Machine-agent credential runtime:** [docs/AGENT-CREDENTIAL-RUNTIME.md](docs/AGENT-CREDENTIAL-RUNTIME.md)
 - **SEP-53 wallet ownership linking:** [docs/WALLET-LINK-SEP53.md](docs/WALLET-LINK-SEP53.md)
+- **First-owner bootstrap:** [docs/FIRST-OWNER-BOOTSTRAP.md](docs/FIRST-OWNER-BOOTSTRAP.md)
 - **Complete end-to-end workflow and Working Product acceptance:** [AION-X-END-TO-END-WORKFLOW-AND-WORKING-PRODUCT-ACCEPTANCE.md](AION-X-END-TO-END-WORKFLOW-AND-WORKING-PRODUCT-ACCEPTANCE.md)
 - **Final release status and acceptance gates:** [AION-X-FINAL-RELEASE-STATUS.md](AION-X-FINAL-RELEASE-STATUS.md)
 - **Technical hardening and wallet-owner acceptance boundary:** [docs/AION-X-TECHNICAL-HARDENING.md](docs/AION-X-TECHNICAL-HARDENING.md)
