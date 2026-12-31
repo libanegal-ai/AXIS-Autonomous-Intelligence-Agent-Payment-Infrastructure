@@ -1,7 +1,7 @@
 import { Body, Controller, Headers, Ip, Post, Req, UseGuards, ConflictException } from "@nestjs/common";
 import { OrganizationAccessGuard } from "../identity/organization-access.guard";
 import { AuthRateLimiter } from "../identity/auth-rate-limiter";
-import { WalletLinksService } from "./wallet-links.service";
+import { WalletLinksService } from "./wallet-links.service";\nimport { MinimumOrganizationRole } from "../identity/organization-role.decorator";
 
 type OrganizationRequest = { organizationContext: { organizationId: string; userId: string } };
 
@@ -10,7 +10,7 @@ type OrganizationRequest = { organizationContext: { organizationId: string; user
 export class WalletLinksController {
   constructor(private readonly wallets: WalletLinksService, private readonly limiter: AuthRateLimiter) {}
 
-  @Post("challenges")
+  @Post("challenges")\n  @MinimumOrganizationRole("ADMIN")
   createChallenge(
     @Req() request: OrganizationRequest,
     @Headers("origin") origin: string | undefined,
@@ -31,11 +31,11 @@ export class WalletLinksController {
     });
   }
 
-  @Post("verify")
+  @Post("verify")\n  @MinimumOrganizationRole("ADMIN")
   verify(
     @Req() request: OrganizationRequest,
     @Ip() ipAddress: string | undefined,
-    @Headers("user-agent") userAgent: string | undefined,
+    @Headers("user-agent") userAgent: string | undefined,\n    @Headers("origin") origin: string | undefined,
     @Body() body: { message?: unknown; signature?: unknown },
   ) {
     this.limiter.consume("wallet-verify:" + (ipAddress ?? "unknown"), 10, 15 * 60 * 1000);
