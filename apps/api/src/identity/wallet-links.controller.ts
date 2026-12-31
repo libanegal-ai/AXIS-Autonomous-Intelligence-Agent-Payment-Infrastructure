@@ -14,17 +14,18 @@ export class WalletLinksController {
   @Post("challenges")
   createChallenge(
     @Req() request: OrganizationRequest,
-    @Body() body: { address?: unknown; network?: unknown; label?: unknown },
+    @Body() body: { address?: unknown; publicAddress?: unknown; network?: unknown; label?: unknown },
     @Ip() ipAddress?: string,
     @Headers("user-agent") userAgent?: string,
   ) {
-    if (typeof body?.address !== "string" || typeof body.network !== "string" ||
+    const address = typeof body?.address === "string" ? body.address : body?.publicAddress;
+    if (typeof address !== "string" || typeof body.network !== "string" ||
         (body.label !== undefined && typeof body.label !== "string")) {
       throw new BadRequestException("address and network are required; label must be a string when supplied.");
     }
     return this.walletLinks.createChallenge({
       ...request.organizationContext,
-      address: body.address,
+      address,
       network: body.network,
       label: body.label as string | undefined,
       ipAddress,
