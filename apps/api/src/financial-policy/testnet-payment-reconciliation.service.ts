@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { Horizon } from "@stellar/stellar-sdk";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { AuditService } from "../identity/audit.service";
 
@@ -20,6 +21,11 @@ export class TestnetPaymentReconciliationService {
     if (authorization.status !== "AUTHORIZED") throw new ConflictException("Only an AUTHORIZED payment can be reconciled.");
     if (authorization.network !== "stellar-testnet" || authorization.assetCode !== "XLM" || !authorization.sourceAddress)
       throw new ConflictException("Only source-bound native XLM Stellar Testnet authorizations are supported.");
+    const linkedWallet = await this.prisma.connectedWallet.findFirst({
+      where: { organizationId, network: authorization.network, address: authorization.sourceAddress, status: "VERIFIED", revokedAt: null },
+      select: { id: true },
+    });
+    if (!linkedWallet) throw new ConflictException("Source wallet link was revoked or is no longer verified; reconciliation is blocked.");
     if (authorization.expiresAt <= new Date()) throw new ConflictException("Payment authorization has expired.");
 
     let txRecord: any;
@@ -45,6 +51,11 @@ export class TestnetPaymentReconciliationService {
 
     try {
       const outcome = await this.prisma.$transaction(async (tx) => {
+        const currentLinkedWallet = await tx.connectedWallet.findFirst({
+          where: { organizationId, network: authorization.network, address: authorization.sourceAddress, status: "VERIFIED", revokedAt: null },
+          select: { id: true },
+        });
+        if (!currentLinkedWallet) throw new ConflictException("Source wallet link was revoked before reconciliation completed.");
         const result = await tx.paymentAuthorizationRequest.updateMany({
           where: { id: authorization.id, organizationId, status: "AUTHORIZED", stellarTransactionHash: null },
           data: { status: "EXECUTED", executedAt: new Date(), stellarTransactionHash: hash,
@@ -55,7 +66,7 @@ export class TestnetPaymentReconciliationService {
           resourceType: "PAYMENT_AUTHORIZATION", resourceId: authorization.id,
           metadata: { transactionHash: hash, ledger: txRecord.ledger_attr, network: "stellar-testnet", assetCode: "XLM" } });
         return { updated: true as const };
-      });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
       if (!outcome.updated) {
         const current = await this.prisma.paymentAuthorizationRequest.findFirst({ where: { id: authorization.id, organizationId } });
         if (current?.status === "EXECUTED" && current.stellarTransactionHash === hash) return current;
