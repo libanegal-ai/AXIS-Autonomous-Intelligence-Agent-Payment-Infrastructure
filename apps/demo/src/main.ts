@@ -43,6 +43,22 @@ app.innerHTML = `
           <label for="apiMfa">MFA code <span>if enabled</span></label>
           <input id="apiMfa" inputmode="numeric" maxlength="6" placeholder="000000" />
           <button id="connectApi" class="btn secondary">Authenticate with AION X API</button>
+          <div class="bootstrap-box">
+            <div class="eyebrow">FIRST-TIME OWNER SETUP</div>
+            <p class="fineprint">Only works once, while the API database is empty, and after the bootstrap secret is configured in Render.</p>
+            <label for="bootstrapSecret">One-time bootstrap secret</label>
+            <input id="bootstrapSecret" type="password" autocomplete="off" placeholder="Secret configured in Render" />
+            <div class="credentials-grid">
+              <div><label for="bootstrapEmail">Owner email</label><input id="bootstrapEmail" type="email" placeholder="owner@example.com" /></div>
+              <div><label for="bootstrapPassword">Owner password</label><input id="bootstrapPassword" type="password" autocomplete="new-password" placeholder="At least 12 characters" /></div>
+            </div>
+            <div class="credentials-grid">
+              <div><label for="bootstrapOrgName">Organization name</label><input id="bootstrapOrgName" value="Axis Ledger Lab" /></div>
+              <div><label for="bootstrapOrgSlug">Organization slug</label><input id="bootstrapOrgSlug" value="axis-ledger-lab" /></div>
+            </div>
+            <button id="bootstrapOwner" class="btn secondary">Create first OWNER account</button>
+            <div id="bootstrapStatus" class="wallet-state">Bootstrap is disabled until a secret is configured on the API.</div>
+          </div>
           <label for="organization">Organization</label>
           <select id="organization" disabled><option value="">Connect API first</option></select>
           <label for="agentId">Active agent UUID</label>
@@ -147,6 +163,8 @@ const organizationSelect = el<HTMLSelectElement>("organization");
 const apiConnectButton = el<HTMLButtonElement>("connectApi");
 const linkWalletButton = el<HTMLButtonElement>("linkWallet");
 const linkStatus = el<HTMLDivElement>("linkStatus");
+const bootstrapButton = el<HTMLButtonElement>("bootstrapOwner");
+const bootstrapStatus = el<HTMLDivElement>("bootstrapStatus");
 
 function refreshWalletLinkAvailability() {
   const selected = apiOrganizations.find((org) => org.id === organizationSelect.value);
@@ -246,6 +264,51 @@ apiConnectButton.addEventListener("click", async () => {
     apiStatus.classList.remove("connected");
   } finally {
     apiConnectButton.disabled = false;
+  }
+});
+
+
+bootstrapButton.addEventListener("click", async () => {
+  bootstrapButton.disabled = true;
+  bootstrapStatus.textContent = "Creating the first organization owner…";
+  try {
+    const secret = el<HTMLInputElement>("bootstrapSecret").value;
+    const email = el<HTMLInputElement>("bootstrapEmail").value.trim();
+    const password = el<HTMLInputElement>("bootstrapPassword").value;
+    const organizationName = el<HTMLInputElement>("bootstrapOrgName").value.trim();
+    const organizationSlug = el<HTMLInputElement>("bootstrapOrgSlug").value.trim();
+    if (secret.length < 32) throw new Error("Enter the 32+ character bootstrap secret configured in Render.");
+    if (!email || password.length < 12 || !organizationName || !organizationSlug) {
+      throw new Error("Enter owner email, a 12+ character password, organization name and slug.");
+    }
+    const response = await fetch(apiBaseUrl() + "/bootstrap/owner", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-AION-X-BOOTSTRAP-SECRET": secret,
+      },
+      body: JSON.stringify({ email, password, organizationName, organizationSlug }),
+    });
+    const result = await response.json() as {
+      success?: boolean;
+      owner?: { email: string };
+      organization?: { name: string };
+      message?: string;
+    };
+    if (!response.ok || !result.success) throw new Error(result.message ?? "First-owner bootstrap failed.");
+    bootstrapStatus.textContent = "First OWNER created for " + result.organization?.name + ". Signing in…";
+    bootstrapStatus.classList.add("connected");
+    el<HTMLInputElement>("apiEmail").value = email;
+    el<HTMLInputElement>("apiPassword").value = password;
+    el<HTMLInputElement>("apiMfa").value = "";
+    el<HTMLInputElement>("bootstrapSecret").value = "";
+    el<HTMLInputElement>("bootstrapPassword").value = "";
+    apiConnectButton.click();
+  } catch (error) {
+    bootstrapStatus.textContent = error instanceof Error ? error.message : "First-owner bootstrap failed.";
+    bootstrapStatus.classList.remove("connected");
+  } finally {
+    bootstrapButton.disabled = false;
   }
 });
 
