@@ -121,10 +121,13 @@ export class AgentCredentialService {
       throw new UnauthorizedException("The credential issuer no longer has active organization access.");
     }
     this.rateLimiter.consume("agent-credential:" + credential.id, 60, 60_000);
-    await this.prisma.agentCredential.updateMany({
-      where: { id: credential.id, revokedAt: null, expiresAt: { gt: now } },
+    const consumed = await this.prisma.agentCredential.updateMany({
+      where: { id: credential.id, activatedAt: { not: null }, revokedAt: null, expiresAt: { gt: now } },
       data: { lastUsedAt: now },
     });
+    if (consumed.count !== 1) {
+      throw new UnauthorizedException("Agent credential was revoked or expired during authentication.");
+    }
     return {
       credentialId: credential.id,
       organizationId: credential.organizationId,
