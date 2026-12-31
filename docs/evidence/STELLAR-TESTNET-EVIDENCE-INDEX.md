@@ -95,6 +95,8 @@ All 12 transactions below returned `successful: true` from `https://horizon-test
 | 19 | Not supplied | Successful (owner-reported; Horizon re-check pending) | 6542268 | 2026-12-31 16:36:42 | [ba2235ef…de291d12](https://horizon-testnet.stellar.org/transactions/ba2235effd826be3baff6e5aebb8acc41466e49d2e911bbe658fd948de291d12) |
 | 20 | Not supplied | Successful (owner-reported; Horizon re-check pending) | 6542288 | 2026-12-31 16:38:22 | [44174d6f…e221b3d2](https://horizon-testnet.stellar.org/transactions/44174d6f383d2f1bc75aa80f90161fbecad4d442498b1b3b8e915258e221b3d2) |
 | 21 | Not supplied | Successful (owner-reported; Horizon re-check pending) | 6542317 | 2026-12-31 16:40:47 | [0301a746…99888bc](https://horizon-testnet.stellar.org/transactions/0301a7466a328a002745691bfb8cbf6e1b5ed66ee2b71f535dd1565f899888bc) |
+| 22 | Not supplied | Successful (owner-reported; Horizon re-check pending) | 6542339 | 2026-12-31 16:42:37 | [0aa8c8d1…f4aede25](https://horizon-testnet.stellar.org/transactions/0aa8c8d1333c7a35d309c1147769bc2f3250b0a0ec3d83df98c0e7b5f4aede25) |
+| 23 | Not supplied | Successful (owner-reported; Horizon re-check pending) | 6542362 | 2026-12-31 16:44:32 | [f3aecb26…7c76d99c](https://horizon-testnet.stellar.org/transactions/f3aecb269962053949d1b65b1b49597fec44e5ce41c3967a0562a9027c76d99c) |
 
 - Source: `GAVZAL…JAUQFL` (abbreviated)
 - Sequence: `27690551805476882`
