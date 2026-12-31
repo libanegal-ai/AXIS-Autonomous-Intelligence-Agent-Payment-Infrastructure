@@ -64,6 +64,36 @@ test("PostgreSQL persists governed payment intent, distinct approval, idempotenc
     assert.equal(repeated.id, intent.id, "retries with the same key must return the persisted intent");
 
     await assert.rejects(
+      () => service.requestAuthorization(organization.id, requester.id, {
+        ...input,
+        idempotencyKey: "integration-limit:" + suffix,
+        amount: "11",
+      }),
+      /POLICY_LIMIT_EXCEEDED/u,
+      "the per-transaction limit must be enforced before approval",
+    );
+
+    await assert.rejects(
+      () => service.requestAuthorization(organization.id, requester.id, {
+        ...input,
+        idempotencyKey: "integration-network:" + suffix,
+        network: "stellar-mainnet",
+      }),
+      /NETWORK_NOT_ALLOWLISTED/u,
+      "a network outside the explicit policy allowlist must be rejected",
+    );
+
+    await assert.rejects(
+      () => service.requestAuthorization(organization.id, requester.id, {
+        ...input,
+        idempotencyKey: "integration-recipient:" + suffix,
+        recipient: Keypair.random().publicKey(),
+      }),
+      /RECIPIENT_NOT_ALLOWLISTED/u,
+      "a recipient outside the explicit policy allowlist must be rejected",
+    );
+
+    await assert.rejects(
       () => service.decide(organization.id, requester.id, intent.id, "APPROVE"),
       /Requester cannot approve their own payment/u,
     );
