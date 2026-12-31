@@ -31,6 +31,17 @@ test("PostgreSQL persists governed payment intent, distinct approval, idempotenc
     });
     const recipient = Keypair.random().publicKey();
     const sourceAddress = Keypair.random().publicKey();
+    await prisma.connectedWallet.create({
+      data: {
+        organizationId: organization.id,
+        userId: requester.id,
+        network: "stellar-testnet",
+        address: sourceAddress,
+        label: "Integration source wallet",
+        status: "VERIFIED",
+        verifiedAt: new Date(),
+      },
+    });
     const policy = await prisma.agentSpendingPolicy.create({
       data: {
         organizationId: organization.id,
