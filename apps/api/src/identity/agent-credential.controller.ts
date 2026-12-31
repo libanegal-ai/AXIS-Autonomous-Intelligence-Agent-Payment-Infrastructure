@@ -1,8 +1,8 @@
-import { Body, ConflictException, Controller, ForbiddenException, Get, Headers, Param, Post, Req, UnauthorizedException, UseGuards } from "@nestjs/common";
+import { Body, ConflictException, Controller, Get, Headers, Param, Post, Req, UnauthorizedException, UseGuards } from "@nestjs/common";
 import { AgentCredentialService } from "./agent-credential.service";
 import { OrganizationAccessGuard } from "./organization-access.guard";
 import { MinimumOrganizationRole } from "./organization-role.decorator";
-import { MembershipRole } from "./role-policy";
+import { FinancialPolicyService } from "../financial-policy/financial-policy.service";
 
 type AdminRequest = { organizationContext: { organizationId: string; userId: string } };
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -55,7 +55,7 @@ type PaymentIntentBody = {
 
 @Controller("agent")
 export class AgentRuntimeController {
-  constructor(private readonly credentials: AgentCredentialService, private readonly policies: import("../financial-policy/financial-policy.service").FinancialPolicyService) {}
+  constructor(private readonly credentials: AgentCredentialService, private readonly policies: FinancialPolicyService) {}
 
   @Post("payment-intents")
   async createPaymentIntent(
