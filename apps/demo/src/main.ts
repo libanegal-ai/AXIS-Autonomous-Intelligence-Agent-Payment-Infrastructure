@@ -1,7 +1,4 @@
 import { Asset, Horizon, Networks, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
-import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
-import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
-import { WalletConnectModule, WalletConnectTargetChain } from "@creit.tech/stellar-wallets-kit/modules/wallet-connect";
 import "./style.css";
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
@@ -10,20 +7,37 @@ const DEFAULT_API_BASE_URL = ((import.meta as ImportMeta & { env?: { VITE_AION_X
 const MAX_DEMO_AMOUNT = 1;
 const MAX_FEE_STROOPS = 10_000;
 const WALLETCONNECT_PROJECT_ID = ((import.meta as ImportMeta & { env?: { VITE_WALLETCONNECT_PROJECT_ID?: string } }).env?.VITE_WALLETCONNECT_PROJECT_ID?.trim() || "");
-const walletModules = defaultModules();
-if (WALLETCONNECT_PROJECT_ID) {
-  walletModules.push(new WalletConnectModule({
-    projectId: WALLETCONNECT_PROJECT_ID,
-    metadata: {
-      name: "AION X",
-      description: "Governed AI agent payments on Stellar Testnet",
-      url: window.location.origin,
-      icons: [],
-    },
-    allowedChains: [WalletConnectTargetChain.TESTNET],
-  }));
+type WalletKitApi = typeof import("@creit.tech/stellar-wallets-kit/sdk")["StellarWalletsKit"];
+let walletKitPromise: Promise<WalletKitApi> | null = null;
+async function getWalletKit(): Promise<WalletKitApi> {
+  if (!walletKitPromise) {
+    walletKitPromise = Promise.all([
+      import("@creit.tech/stellar-wallets-kit/sdk"),
+      import("@creit.tech/stellar-wallets-kit/modules/utils"),
+      import("@creit.tech/stellar-wallets-kit/modules/wallet-connect"),
+    ]).then(([kit, utils, walletConnect]) => {
+      const modules = utils.defaultModules();
+      if (WALLETCONNECT_PROJECT_ID) {
+        modules.push(new walletConnect.WalletConnectModule({
+          projectId: WALLETCONNECT_PROJECT_ID,
+          metadata: {
+            name: "AION X",
+            description: "Governed AI agent payments on Stellar Testnet",
+            url: window.location.origin,
+            icons: [],
+          },
+          allowedChains: [walletConnect.WalletConnectTargetChain.TESTNET],
+        }));
+      }
+      kit.StellarWalletsKit.init({ modules, network: NETWORK_PASSPHRASE });
+      return kit.StellarWalletsKit;
+    }).catch((error: unknown) => {
+      walletKitPromise = null;
+      throw error;
+    });
+  }
+  return walletKitPromise;
 }
-StellarWalletsKit.init({ modules: walletModules, network: NETWORK_PASSPHRASE });
 
 type WalletState = { address: string } | null;
 type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string; apiReconciled?: boolean; apiReconciliationError?: string };
@@ -334,8 +348,9 @@ connectButton.addEventListener("click", async () => {
   try {
     // One wallet adapter handles connection and every signing request, including
     // mobile WalletConnect sessions; no wallet secret enters AION X.
-    StellarWalletsKit.setNetwork(NETWORK_PASSPHRASE);
-    const access = await StellarWalletsKit.authModal();
+    const walletKit = await getWalletKit();
+    walletKit.setNetwork(NETWORK_PASSPHRASE);
+    const access = await walletKit.authModal();
     if (!access.address || !StrKey.isValidEd25519PublicKey(access.address)) {
       throw new Error("Wallet returned an invalid Stellar public address.");
     }
@@ -379,7 +394,8 @@ linkWalletButton.addEventListener("click", async () => {
       throw new Error(challenge.message ?? "AION X could not create the wallet-link challenge.");
     }
     linkStatus.textContent = "Review the AION X ownership message in Varial and approve its signature…";
-    const signed = await StellarWalletsKit.signMessage(challenge.message, {
+    const walletKit = await getWalletKit();
+    const signed = await walletKit.signMessage(challenge.message, {
       networkPassphrase: NETWORK_PASSPHRASE,
       address: wallet.address,
     });
@@ -511,7 +527,8 @@ executeButton.addEventListener("click", async () => {
     if (!apiToken) setStep(1, "done", "Amount, destination, fee and Testnet constraints passed locally");
     currentStep = 2;
     setStep(2, "active", "Waiting for explicit wallet approval");
-    const signed = await StellarWalletsKit.signTransaction(unsignedXdr, { networkPassphrase: NETWORK_PASSPHRASE, address: wallet.address });
+    const walletKit = await getWalletKit();
+    const signed = await walletKit.signTransaction(unsignedXdr, { networkPassphrase: NETWORK_PASSPHRASE, address: wallet.address });
     if (!signed.signedTxXdr || (signed.signerAddress && signed.signerAddress !== wallet.address)) throw new Error("Wallet signature identity mismatch.");
     setStep(2, "done", "Signed by the connected wallet; no secret key exposed");
     const signedTransaction = TransactionBuilder.fromXDR(signed.signedTxXdr, NETWORK_PASSPHRASE);
