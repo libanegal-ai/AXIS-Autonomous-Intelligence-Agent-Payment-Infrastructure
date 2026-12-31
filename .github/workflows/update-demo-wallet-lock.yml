@@ -24,22 +24,23 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: apps/demo/package-lock.json
-      - name: Generate lockfile
+      - name: Refresh compatible dependency fixes
+        working-directory: apps/demo
+        run: npm audit fix --package-lock-only --ignore-scripts
+      - name: Verify clean install and production build
         working-directory: apps/demo
         run: |
-          npm audit fix --package-lock-only --ignore-scripts || true
-          npm install --package-lock-only --ignore-scripts
-      - name: Commit lockfile
+          npm ci
+          npm run build
+      - name: Block high and critical dependency advisories
+        working-directory: apps/demo
+        run: npm audit --audit-level=high
+      - name: Commit validated lockfile
         run: |
           if ! git diff --quiet -- apps/demo/package-lock.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add apps/demo/package-lock.json
             git commit -m "chore(demo): update wallet kit lockfile"
-            git push
+            git push origin HEAD:submission/full-orbit-final-ready
           fi
-      - name: Verify clean install and production build
-        working-directory: apps/demo
-        run: |
-          npm ci
-          npm run build
