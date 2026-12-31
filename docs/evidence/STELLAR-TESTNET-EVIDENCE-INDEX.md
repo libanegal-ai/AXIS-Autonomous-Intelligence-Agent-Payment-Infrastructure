@@ -6,7 +6,9 @@
 **Purpose:** Public index of all twelve Stellar Testnet transactions independently verified for AION X.  
 **Canonical consolidated table:** [AION-X-TESTNET-EVIDENCE.md](../../AION-X-TESTNET-EVIDENCE.md)
 
-## Verified transaction records (12 / 12)
+## Previously verified transaction records (12 / 12)
+
+The 12 entries below were independently verified in the earlier Horizon check. Records #13–#17 are separately labelled owner-reported until their operations are rechecked.
 
 All 12 transactions below returned `successful: true` from `https://horizon-testnet.stellar.org/transactions/<hash>` and native XLM `payment` records from `/operations` when checked at `2026-12-29T18:23:00Z`. Total native XLM transferred: **3,143.0000000 XLM**.
 
@@ -29,9 +31,13 @@ All 12 transactions below returned `successful: true` from `https://horizon-test
 
 | 14 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542339 | 2026-12-31 16:42:37 | [0aa8c8d1…f4aede25](https://stellar.expert/explorer/testnet/tx/0aa8c8d1333c7a35d309c1147769bc2f3250b0a0ec3d83df98c0e7b5f4aede25) |
 | 15 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542317 | 2026-12-31 16:40:47 | [0301a746…f899888bc](https://stellar.expert/explorer/testnet/tx/0301a7466a328a002745691bfb8cbf6e1b5ed66ee2b71f535dd1565f899888bc) |
+| 16 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542288 | 2026-12-31 16:38:22 | [44174d6f…e221b3d2](https://stellar.expert/explorer/testnet/tx/44174d6f383d2f1bc75aa80f90161fbecad4d442498b1b3b8e915258e221b3d2) |
+| 17 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542240 | 2026-12-31 16:34:22 | [d3bae431…9e06ed2b](https://stellar.expert/explorer/testnet/tx/d3bae43168ba9f94b9e49712e5ad588492cbe943f8ee1bd97790b36b9e06ed2b) |
 
 - Transaction #14: [STELLAR-TESTNET-TRANSACTION-0AA8C8D1.md](STELLAR-TESTNET-TRANSACTION-0AA8C8D1.md)
 - Transaction #15: [STELLAR-TESTNET-TRANSACTION-0301A746.md](STELLAR-TESTNET-TRANSACTION-0301A746.md)
+- Transaction #16: [STELLAR-TESTNET-TRANSACTION-44174D6F.md](STELLAR-TESTNET-TRANSACTION-44174D6F.md)
+- Transaction #17: [STELLAR-TESTNET-TRANSACTION-D3BAE431.md](STELLAR-TESTNET-TRANSACTION-D3BAE431.md)
 
 ## Detailed references for earlier records
 
