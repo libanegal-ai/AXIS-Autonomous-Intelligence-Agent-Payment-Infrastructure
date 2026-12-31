@@ -82,11 +82,13 @@ test("rejects non-authorized, expired, and unsupported authorizations before Hor
 test("rejects reconciliation after the source wallet link is revoked", async () => {
   const { service, prisma } = fixture();
   prisma.connectedWallet.findFirst = async () => null;
+  let updates = 0;
+  prisma.paymentAuthorizationRequest.updateMany = async () => { updates += 1; return { count: 1 }; };
   await assert.rejects(
     () => service.verify("org-1", "user-1", "authorization-1", HASH),
     /Source wallet link was revoked or is no longer verified/u,
   );
-  assert.equal(prisma.paymentAuthorizationRequest.updateMany, prisma.paymentAuthorizationRequest.updateMany);
+  assert.equal(updates, 0, "revoked wallet must not advance payment state");
 });
 
 test("rejects mismatched transaction source and memo", async (t) => {
