@@ -15,6 +15,7 @@ const request = {
   assetCode: "XLM",
   network: "stellar-testnet",
   recipient: "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+  sourceAddress: "GAVZAL2GD6XSSQ6LCYNACHQDTFSZPAMHOVY6VN7XN4TXE2MD6SJAUQFL",
   status: "PENDING_APPROVAL",
   expiresAt: future,
 };
