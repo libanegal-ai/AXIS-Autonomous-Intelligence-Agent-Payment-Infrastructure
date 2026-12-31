@@ -16,7 +16,7 @@ CREATE TABLE "WalletLinkChallenge" (
 
 CREATE UNIQUE INDEX "WalletLinkChallenge_messageHash_key" ON "WalletLinkChallenge"("messageHash");
 
-CREATE INDEX "WalletLinkChallenge_organizationId_createdByUserId_expiresAt_idx"
+CREATE INDEX "WalletLinkChallenge_organizationId_createdByUserId_expiresA_idx"
   ON "WalletLinkChallenge"("organizationId", "createdByUserId", "expiresAt");
 CREATE INDEX "WalletLinkChallenge_network_address_expiresAt_idx"
   ON "WalletLinkChallenge"("network", "address", "expiresAt");
