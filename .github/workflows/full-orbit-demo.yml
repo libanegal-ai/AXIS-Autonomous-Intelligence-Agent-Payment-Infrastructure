@@ -1,5 +1,6 @@
 name: Full Orbit Demo CI
 # Builds the browser payment demo, verifies the compressed bundle, and blocks high-risk dependencies.
+# Wallet dependencies are scoped to Stellar Testnet WalletConnect with audited transitive pins.
 
 on:
   workflow_dispatch:
@@ -11,6 +12,7 @@ on:
     branches:
       - "aion-x/full-orbit-wallet-demo"
       - "submission/full-orbit-final-ready"
+      - "security/walletconnect-audit-remediation"
     paths:
       - "apps/demo/**"
       - ".github/workflows/full-orbit-demo.yml"
@@ -65,7 +67,7 @@ jobs:
           const audit = require("./audit.json");
           const findings = Object.entries(audit.vulnerabilities ?? {});
           for (const [name, finding] of findings) {
-            console.log(`${name}: ${finding.severity}; fixAvailable=${JSON.stringify(finding.fixAvailable)}`);
+            console.log(`${name}: ${finding.severity}; fixAvailable=${JSON.stringify(finding.fixAvailable)}; advisories=${JSON.stringify((finding.via ?? []).filter((item) => typeof item === "object").map((item) => ({ title: item.title, url: item.url, range: item.range })))}`);
           }
           const blocking = findings.filter(([, finding]) =>
             finding.severity === "high" || finding.severity === "critical"

@@ -1,5 +1,6 @@
 import { Asset, Horizon, Networks, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
 import "./style.css";
+import { AionWalletConnectModule } from "./aion-walletconnect-module";
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const NETWORK_PASSPHRASE = Networks.TESTNET;
@@ -7,34 +8,16 @@ const DEFAULT_API_BASE_URL = ((import.meta as ImportMeta & { env?: { VITE_AION_X
 const MAX_DEMO_AMOUNT = 1;
 const MAX_FEE_STROOPS = 10_000;
 const WALLETCONNECT_PROJECT_ID = ((import.meta as ImportMeta & { env?: { VITE_WALLETCONNECT_PROJECT_ID?: string } }).env?.VITE_WALLETCONNECT_PROJECT_ID?.trim() || "");
-type WalletKitApi = typeof import("@creit.tech/stellar-wallets-kit/sdk")["StellarWalletsKit"];
+type WalletKitApi = AionWalletConnectModule;
 let walletKitPromise: Promise<WalletKitApi> | null = null;
 async function getWalletKit(): Promise<WalletKitApi> {
   if (!walletKitPromise) {
-    walletKitPromise = Promise.all([
-      import("@creit.tech/stellar-wallets-kit/sdk"),
-      import("@creit.tech/stellar-wallets-kit/modules/utils"),
-      import("@creit.tech/stellar-wallets-kit/modules/wallet-connect"),
-    ]).then(([kit, utils, walletConnect]) => {
-      const modules = utils.defaultModules();
-      if (WALLETCONNECT_PROJECT_ID) {
-        modules.push(new walletConnect.WalletConnectModule({
-          projectId: WALLETCONNECT_PROJECT_ID,
-          metadata: {
-            name: "AION X",
-            description: "Governed AI agent payments on Stellar Testnet",
-            url: window.location.origin,
-            icons: [],
-          },
-          allowedChains: [walletConnect.WalletConnectTargetChain.TESTNET],
-        }));
-      }
-      kit.StellarWalletsKit.init({ modules, network: NETWORK_PASSPHRASE });
-      return kit.StellarWalletsKit;
-    }).catch((error: unknown) => {
-      walletKitPromise = null;
-      throw error;
-    });
+    walletKitPromise = Promise.resolve(new AionWalletConnectModule(WALLETCONNECT_PROJECT_ID, {
+      name: "AION X",
+      description: "Governed AI agent payments on Stellar Testnet",
+      url: window.location.origin,
+      icons: [],
+    }));
   }
   return walletKitPromise;
 }
@@ -349,8 +332,7 @@ connectButton.addEventListener("click", async () => {
     // One wallet adapter handles connection and every signing request, including
     // mobile WalletConnect sessions; no wallet secret enters AION X.
     const walletKit = await getWalletKit();
-    walletKit.setNetwork(NETWORK_PASSPHRASE);
-    const access = await walletKit.authModal();
+    const access = await walletKit.getAddress();
     if (!access.address || !StrKey.isValidEd25519PublicKey(access.address)) {
       throw new Error("Wallet returned an invalid Stellar public address.");
     }
