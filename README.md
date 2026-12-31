@@ -317,3 +317,15 @@ This repository contains both implemented components and proposed roadmap capabi
 ---
 
 <p align="center"><strong>AION X</strong><br/>Intelligence That Acts.<br/>Payments That Verify.<br/>Infrastructure That Scales.</p>
+
+
+### Latest transaction evidence — #22
+
+- Status: Successful (owner-reported; Horizon re-check pending)
+- Ledger: 6542339 · Processed: 2026-12-31 16:42:37 UTC
+- Source: `GAVZAL…JAUQFL` · Sequence: `27690551805476891`
+- Size: 216 bytes · Max fee / fee charged: 0.00001 XLM
+- Valid before: 2026-12-31 16:45:27 UTC
+- Amount/destination/operation not supplied.
+- Hash: [`0aa8c8d1333c7a35d309c1147769bc2f3250b0a0ec3d83df98c0e7b5f4aede25`](https://stellar.expert/explorer/testnet/tx/0aa8c8d1333c7a35d309c1147769bc2f3250b0a0ec3d83df98c0e7b5f4aede25)
+- Detailed evidence: [STELLAR-TESTNET-TRANSACTION-0AA8C8D1.md](docs/evidence/STELLAR-TESTNET-TRANSACTION-0AA8C8D1.md)
