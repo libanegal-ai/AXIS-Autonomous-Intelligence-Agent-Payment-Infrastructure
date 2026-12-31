@@ -8,7 +8,7 @@
 
 ## Previously verified transaction records (12 / 12)
 
-The 12 entries below were independently verified in the earlier Horizon check. Records #13–#17 are separately labelled owner-reported until their operations are rechecked.
+The 12 entries below were independently verified in the earlier Horizon check. Records #13–#19 are separately labelled owner-reported until their operations are rechecked. The repeated hash for the previously indexed transaction #11 is not counted as a new transaction.
 
 All 12 transactions below returned `successful: true` from `https://horizon-testnet.stellar.org/transactions/<hash>` and native XLM `payment` records from `/operations` when checked at `2026-12-29T18:23:00Z`. Total native XLM transferred: **3,143.0000000 XLM**.
 
@@ -33,11 +33,15 @@ All 12 transactions below returned `successful: true` from `https://horizon-test
 | 15 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542317 | 2026-12-31 16:40:47 | [0301a746…f899888bc](https://stellar.expert/explorer/testnet/tx/0301a7466a328a002745691bfb8cbf6e1b5ed66ee2b71f535dd1565f899888bc) |
 | 16 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542288 | 2026-12-31 16:38:22 | [44174d6f…e221b3d2](https://stellar.expert/explorer/testnet/tx/44174d6f383d2f1bc75aa80f90161fbecad4d442498b1b3b8e915258e221b3d2) |
 | 17 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542240 | 2026-12-31 16:34:22 | [d3bae431…9e06ed2b](https://stellar.expert/explorer/testnet/tx/d3bae43168ba9f94b9e49712e5ad588492cbe943f8ee1bd97790b36b9e06ed2b) |
+| 18 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542179 | 2026-12-31 16:29:17 | [8702a155…c2d34eec](https://stellar.expert/explorer/testnet/tx/8702a155cee8b4b87262510b016610a2691df2c86ffca5e4296ede30c2d34eec) |
+| 19 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542134 | 2026-12-31 16:25:32 | [4ae75316…68a84fdb](https://stellar.expert/explorer/testnet/tx/4ae75316c2aa07b61c21db88a98f4b954f903de743b37ec3ed4d506068a84fdb) |
 
 - Transaction #14: [STELLAR-TESTNET-TRANSACTION-0AA8C8D1.md](STELLAR-TESTNET-TRANSACTION-0AA8C8D1.md)
 - Transaction #15: [STELLAR-TESTNET-TRANSACTION-0301A746.md](STELLAR-TESTNET-TRANSACTION-0301A746.md)
 - Transaction #16: [STELLAR-TESTNET-TRANSACTION-44174D6F.md](STELLAR-TESTNET-TRANSACTION-44174D6F.md)
 - Transaction #17: [STELLAR-TESTNET-TRANSACTION-D3BAE431.md](STELLAR-TESTNET-TRANSACTION-D3BAE431.md)
+- Transaction #18: [STELLAR-TESTNET-TRANSACTION-8702A155.md](STELLAR-TESTNET-TRANSACTION-8702A155.md)
+- Transaction #19: [STELLAR-TESTNET-TRANSACTION-4AE75316.md](STELLAR-TESTNET-TRANSACTION-4AE75316.md)
 
 ## Detailed references for earlier records
 
@@ -45,7 +49,8 @@ All 12 transactions below returned `successful: true` from `https://horizon-test
 
 - Detailed 1 XLM record (`#2`): [STELLAR-TESTNET-TRANSACTION-95770F22.md](STELLAR-TESTNET-TRANSACTION-95770F22.md)
 - Recovered full hashes and metadata for `#9` and `#10`: [INCOMPLETE-TRANSACTION-09-10.md](INCOMPLETE-TRANSACTION-09-10.md)
-- All 12 transactions originate from `GAVZAL2GD6XSSQ6LCYNACHQDTFSZPAMHOVY6VN7XN4TXE2MD6SJAUQFL` with fee charged `100` stroops (`0.00001 XLM`) and `memo_type: none`.
+- All 12 originally verified transactions originate from `GAVZAL2GD6XSSQ6LCYNACHQDTFSZPAMHOVY6VN7XN4TXE2MD6SJAUQFL` with fee charged `100` stroops (`0.00001 XLM`) and `memo_type: none`.
+- The newly supplied hash `bf2689922fccede7a1c39e73a36f6af434b6ed73b20d94e84119ca8e8a3ce3d3` duplicates transaction #11, so it is not counted again. Its new summary lists max fee `0.0001 XLM` while the earlier index grouped max fee as `0.00001 XLM`; fee charged remains `0.00001 XLM`. Reconcile this metadata against Horizon before changing the canonical verified record.
 
 ## Evidence boundaries
 
