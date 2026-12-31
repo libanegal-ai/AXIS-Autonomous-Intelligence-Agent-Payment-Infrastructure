@@ -25,7 +25,11 @@ All 12 transactions below returned `successful: true` from `https://horizon-test
 | 11 | 1,000.0000000 XLM | Verified (`successful: true`) | 6506900 | 2026-12-29 15:29:21 | [bf268992…a3ce3d3](https://horizon-testnet.stellar.org/transactions/bf2689922fccede7a1c39e73a36f6af434b6ed73b20d94e84119ca8e8a3ce3d3) |
 | 12 | 50.0000000 XLM | Verified (`successful: true`) | 6506927 | 2026-12-29 15:31:36 | [51f7234b…769bd296](https://horizon-testnet.stellar.org/transactions/51f7234bd06cb5848f433d8f4a09c65fc1adb07a66637e9b4391de1e769bd296) |
 
+| 13 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542362 | 2026-12-31 16:44:32 | [f3aecb26…c76d99c](https://stellar.expert/explorer/testnet/tx/f3aecb269962053949d1b65b1b49597fec44e5ce41c3967a0562a9027c76d99c) |
+
 ## Detailed references for earlier records
+
+- New 31 December transaction (#13): [STELLAR-TESTNET-TRANSACTION-F3AECB26.md](STELLAR-TESTNET-TRANSACTION-F3AECB26.md)
 
 - Detailed 1 XLM record (`#2`): [STELLAR-TESTNET-TRANSACTION-95770F22.md](STELLAR-TESTNET-TRANSACTION-95770F22.md)
 - Recovered full hashes and metadata for `#9` and `#10`: [INCOMPLETE-TRANSACTION-09-10.md](INCOMPLETE-TRANSACTION-09-10.md)
