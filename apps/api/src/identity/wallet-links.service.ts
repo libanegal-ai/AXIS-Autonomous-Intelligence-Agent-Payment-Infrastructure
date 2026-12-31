@@ -162,7 +162,7 @@ export class WalletLinksService {
     });
     if (!challenge || challenge.organizationId !== input.organizationId || challenge.createdByUserId !== input.userId ||
         challenge.network !== NETWORK || challenge.message !== input.message || challenge.messageHash !== messageHash ||
-        challenge.domain !== getWalletLinkDomain(process.env.WALLET_LINK_DOMAIN, process.env.NODE_ENV) ||
+        challenge.domain !== getWalletLinkDomain(process.env.WALLET_LINK_DOMAIN, process.env.NODE_ENV, process.env.CORS_ORIGINS) ||
         challenge.consumedAt || challenge.expiresAt.getTime() <= Date.now()) {
       throw new UnauthorizedException("Wallet challenge is invalid, expired, already used or belongs to another account.");
     }
