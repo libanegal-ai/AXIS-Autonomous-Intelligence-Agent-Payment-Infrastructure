@@ -3,12 +3,12 @@
 **Prepared:** 29 December 2026  
 **Last independently verified against Stellar Horizon Testnet:** `2026-12-29T18:23:00Z`  
 **Network:** Stellar Testnet (`https://horizon-testnet.stellar.org`)  
-**Purpose:** Judge-facing index of the twenty-one reported Stellar Testnet transactions (twelve independently Horizon-verified; eight owner-reported, pending re-check) for AION X.  
+**Purpose:** Judge-facing index of the twenty-two reported Stellar Testnet transactions (twelve independently Horizon-verified; eight owner-reported, pending re-check) for AION X.  
 **Evidence rule:** A transaction is marked Horizon-verified only after its complete 64-character hash and payment operation record are fetched from `horizon-testnet.stellar.org`. No missing hash or metadata is guessed.
 
 ## Summary
 
-There are **20 reported Stellar Testnet transactions** with complete 64-character transaction hashes. **12 / 21** were independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z`; transactions #13–#21 are transcribed from owner-supplied metadata and awaits a fresh Horizon check:
+There are **22 reported Stellar Testnet transactions** with complete 64-character transaction hashes. **12 / 22** were independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z`; transactions #13–#22 are transcribed from owner-supplied metadata and awaits a fresh Horizon check:
 
 - **Independent Horizon verification:** 12 / 12 earlier records returned `successful: true` at the stated verification time.
 - **New records (#13–#21):** owner-reported successful; #13 is ledger 6542080 and #14 is ledger 6542106, both awaiting Horizon re-check.
@@ -16,9 +16,9 @@ There are **20 reported Stellar Testnet transactions** with complete 64-characte
 - **Total native XLM transferred across the 12 recorded payments:** **3,143.0000000 XLM** (all native XLM `payment` operations, `memo_type: none`, fee charged `0.00001 XLM` / 100 stroops each).
 - **Source account for all 12 transactions:** `GAVZAL2GD6XSSQ6LCYNACHQDTFSZPAMHOVY6VN7XN4TXE2MD6SJAUQFL`.
 
-## Transaction records (12 independently verified + 9 owner-reported)
+## Transaction records (12 independently verified + 10 owner-reported)
 
-The following first twelve rows are independently Horizon-verified. Rows #13–#21 are owner-reported and must not be counted as independently verified until the live Horizon lookup is completed.
+The following first twelve rows are independently Horizon-verified. Rows #13–#22 are owner-reported and must not be counted as independently verified until the live Horizon lookup is completed.
 
 ## Independently verified transaction records (12 / 12)
 
@@ -46,6 +46,7 @@ The following first twelve rows are independently Horizon-verified. Rows #13–#
 | 19 | Not supplied | Owner-reported successful; Horizon re-check pending | 6542268 | 2026-12-31 16:36:42 | `GAVZAL…JAUQFL` | 27690551805476888 | [ba2235ef…de291d12](https://horizon-testnet.stellar.org/transactions/ba2235effd826be3baff6e5aebb8acc41466e49d2e911bbe658fd948de291d12) |
 | 20 | Not supplied | Owner-reported successful; Horizon re-check pending | 6542288 | 2026-12-31 16:38:22 | `GAVZAL…JAUQFL` | 27690551805476889 | [44174d6f…e221b3d2](https://horizon-testnet.stellar.org/transactions/44174d6f383d2f1bc75aa80f90161fbecad4d442498b1b3b8e915258e221b3d2) |
 | 21 | Not supplied | Owner-reported successful; Horizon re-check pending | 6542317 | 2026-12-31 16:40:47 | `GAVZAL…JAUQFL` | 27690551805476890 | [0301a746…99888bc](https://horizon-testnet.stellar.org/transactions/0301a7466a328a002745691bfb8cbf6e1b5ed66ee2b71f535dd1565f899888bc) |
+| 22 | Not supplied | Owner-reported successful; Horizon re-check pending | 6542339 | 2026-12-31 16:42:37 | `GAVZAL…JAUQFL` | 27690551805476891 | [0aa8c8d1…f4aede25](https://horizon-testnet.stellar.org/transactions/0aa8c8d1333c7a35d309c1147769bc2f3250b0a0ec3d83df98c0e7b5f4aede25) |
 
 **Full destination public keys observed on Horizon:**
 - `GAEZFJEZKUGCDRQWXIZGZ4FMLCSYQ2CQDCNDRSH2KBE34X4HHUSAEGCQ` (rows `#1`, `#6`)
@@ -190,3 +191,19 @@ See [docs/evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md](docs/evidence/STELLAR-TEST
 - Transaction hash: [`c0ddaf2e4056c6608ba3d694fcf986616d2372d73914189257b5f9f985ca9173`](https://horizon-testnet.stellar.org/transactions/c0ddaf2e4056c6608ba3d694fcf986616d2372d73914189257b5f9f985ca9173)
 - Stellar Expert: [Transaction #17](https://stellar.expert/explorer/testnet/tx/c0ddaf2e4056c6608ba3d694fcf986616d2372d73914189257b5f9f985ca9173)
 - Detailed record: [STELLAR-TESTNET-TRANSACTION-C0DDAF2E.md](docs/evidence/STELLAR-TESTNET-TRANSACTION-C0DDAF2E.md)
+
+
+### Transaction #22 — 0AA8C8D1
+
+- Status: Successful (owner-reported; independent Horizon re-check pending)
+- Ledger: 6542339
+- Processed: 2026-12-31 16:42:37 UTC
+- Source: `GAVZAL…JAUQFL` (abbreviated)
+- Sequence: `27690551805476891`
+- Size: 216 bytes
+- Max fee / fee charged: 0.00001 XLM / 0.00001 XLM
+- Valid before: 2026-12-31 16:45:27 UTC
+- Amount, destination and operation: not supplied; not inferred.
+- Transaction hash: [`0aa8c8d1333c7a35d309c1147769bc2f3250b0a0ec3d83df98c0e7b5f4aede25`](https://horizon-testnet.stellar.org/transactions/0aa8c8d1333c7a35d309c1147769bc2f3250b0a0ec3d83df98c0e7b5f4aede25)
+- Stellar Expert: [Transaction #22](https://stellar.expert/explorer/testnet/tx/0aa8c8d1333c7a35d309c1147769bc2f3250b0a0ec3d83df98c0e7b5f4aede25)
+- Detailed record: [STELLAR-TESTNET-TRANSACTION-0AA8C8D1.md](docs/evidence/STELLAR-TESTNET-TRANSACTION-0AA8C8D1.md)
