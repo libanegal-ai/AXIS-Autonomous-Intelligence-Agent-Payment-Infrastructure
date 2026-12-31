@@ -141,3 +141,17 @@ A fresh read-only check of GitHub and the connected Render workspace confirms th
 5. Attach the independent reviewers' actual findings/sign-offs, dependency advisory disposition, and genuine customer/pilot evidence. These are human/external evidence requirements and cannot be fabricated by code changes.
 
 **Release decision as of this check:** API governance and PostgreSQL rollback integration tests pass in CI. The latest code is not yet live on Render, the complete machine-credential and wallet-link lifecycles are not proven live, and the witnessed full-workflow/external review gates remain open. AION X is still a Stellar Testnet demonstration, not a production financial service.
+
+## Render PostgreSQL live read-only verification — 31 December 2026
+
+Read-only inspection of Render resource `aion-x-postgres` (`dpg-dcptmevb9u1s738l2ig0-a`) confirms:
+
+- Database status: available; PostgreSQL 18; Free plan; expiry currently shown as 28 January 2027.
+- Public schema: 18 tables, including the seven application migrations and `_prisma_migrations`.
+- Applied, non-rolled-back migrations: 7.
+- Current application records: 0 organizations, 0 users, 0 agents, 0 wallets, 0 spending policies, 0 payment authorizations, and 0 audit events.
+- The API service has `DATABASE_URL`, `CORS_ORIGINS`, and `AION_X_RELEASE_SHA` environment variable names configured; values were not read.
+
+**Interpretation:** The Render database is provisioned and migrated, not empty of schema. It is empty of application/business records. This confirms infrastructure readiness for a controlled demo seed/onboarding, but does not prove live authenticated user onboarding, machine-agent runtime, payment approval or audit evidence.
+
+**Important limitation:** The API's deployed commit remains `d23fe396bab222d4f932579a30125fd475f1965b`, while main contains newer API integration tests. No deploy or production data mutation was performed as part of this read-only check.
