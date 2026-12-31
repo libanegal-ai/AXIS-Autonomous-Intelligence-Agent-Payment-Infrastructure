@@ -80,7 +80,7 @@ app.innerHTML = `
             <label for="bootstrapSecret">One-time bootstrap secret</label>
             <input id="bootstrapSecret" type="password" autocomplete="off" placeholder="Secret configured in Render" />
             <div class="credentials-grid">
-              <div><label for="bootstrapEmail">Owner email</label><input id="bootstrapEmail" type="email" placeholder="owner@example.com" /></div>
+              <div><label for="bootstrapEmail">Owner email</label><input id="bootstrapEmail" type="email" value="Egalliban0@gmail.com" placeholder="owner@example.com" /></div>
               <div><label for="bootstrapPassword">Owner password</label><input id="bootstrapPassword" type="password" autocomplete="new-password" placeholder="At least 12 characters" /></div>
             </div>
             <div class="credentials-grid">
