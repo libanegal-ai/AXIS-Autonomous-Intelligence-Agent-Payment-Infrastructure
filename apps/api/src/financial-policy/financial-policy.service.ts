@@ -91,6 +91,15 @@ export class FinancialPolicyService {
         created = await this.prisma.$transaction(async (tx) => {
           const agent = await tx.agent.findFirst({ where: { id: input.agentId, organizationId, status: "ACTIVE" }, select: { id: true } });
           if (!agent) throw new ForbiddenException("Agent is not active in this organization.");
+          if (input.network === "stellar-testnet") {
+            const linkedWallet = await tx.connectedWallet.findFirst({
+              where: { organizationId, network: input.network, address: input.sourceAddress, status: "VERIFIED", revokedAt: null },
+              select: { id: true },
+            });
+            if (!linkedWallet) {
+              throw new ForbiddenException("Source wallet must be SEP-53 verified and linked to this organization before payment authorization.");
+            }
+          }
           const control = await tx.organizationPaymentControl.findUnique({ where: { organizationId } });
           if (control?.frozen) throw new ForbiddenException("Emergency payment freeze is active.");
           const policy = await tx.agentSpendingPolicy.findUnique({
@@ -130,7 +139,7 @@ export class FinancialPolicyService {
           await this.audit.recordInTransaction(tx, { organizationId, actorUserId,
             actorAgentId, action: actorAgentId ? "AGENT_PAYMENT_INTENT_CREATED" : (createdRequest.status === "AUTHORIZED" ? "PAYMENT_AUTHORIZED" : "PAYMENT_APPROVAL_REQUIRED"),
             resourceType: "PAYMENT_AUTHORIZATION", resourceId: createdRequest.id,
-            metadata: { agentId: createdRequest.agentId, amount: createdRequest.amount.toFixed(), assetCode: createdRequest.assetCode, network: createdRequest.network, status: createdRequest.status } });
+            metadata: { agentId: createdRequest.agentId, amount: createdRequest.amount.toFixed(), assetCode: createdRequest.assetCode, network: createdRequest.network, sourceAddress: createdRequest.sourceAddress, status: createdRequest.status } });
           return createdRequest;
         }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
         break;
