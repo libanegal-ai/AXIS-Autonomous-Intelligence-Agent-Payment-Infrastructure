@@ -6,7 +6,7 @@ import { AuditService } from "../identity/audit.service";
 import { AgentCredentialService } from "../identity/agent-credential.service";
 import { AuthRateLimiter } from "../identity/auth-rate-limiter";
 import { hashOpaqueSecret } from "../identity/credential-security";
-import { WalletLinkService } from "../wallet/wallet-link.service";
+import { WalletLinksService } from "../identity/wallet-links.service";
 import { FinancialPolicyService } from "../financial-policy/financial-policy.service";
 import { TestnetPaymentReconciliationService } from "../financial-policy/testnet-payment-reconciliation.service";
 
@@ -314,33 +314,35 @@ test("PostgreSQL consumes a SEP-53 wallet-link challenge once under concurrent v
 
     const pair = Keypair.random();
     const audit = new AuditService(prisma as never);
-    const walletLinks = new WalletLinkService(prisma as never, audit, new AuthRateLimiter());
-    const challenge = await walletLinks.createChallenge(organization.id, owner.id, {
+    const walletLinks = new WalletLinksService(prisma as never, audit);
+    const challenge = await walletLinks.createChallenge({
+      organizationId: organization.id,
+      userId: owner.id,
       address: pair.publicKey(),
       label: "PostgreSQL integration wallet",
       network: "stellar-testnet",
     });
-    assert.equal(challenge.signingStandard, "SEP-53");
+    assert.ok(challenge.challengeId);
+    assert.match(challenge.message, /AION X WALLET LINK PROOF/u);
     const signature = Buffer.from(pair.signMessage(challenge.message)).toString("base64");
 
     const attempts = await Promise.allSettled([
-      walletLinks.verifyChallenge(organization.id, owner.id, challenge.id, signature),
-      walletLinks.verifyChallenge(organization.id, owner.id, challenge.id, signature),
+      walletLinks.verifyChallenge({ organizationId: organization.id, userId: owner.id, message: challenge.message, signature }),
+      walletLinks.verifyChallenge({ organizationId: organization.id, userId: owner.id, message: challenge.message, signature }),
     ]);
     assert.equal(attempts.filter((attempt) => attempt.status === "fulfilled").length, 1,
       "exactly one concurrent verifier may consume the challenge");
     assert.equal(attempts.filter((attempt) => attempt.status === "rejected").length, 1,
       "the competing replay must be rejected");
 
-    const wallets = await prisma.wallet.findMany({
-      where: { organizationId: organization.id, network: "stellar-testnet", address: pair.publicKey() },
+    const wallets = await prisma.connectedWallet.findMany({
+      where: { organizationId: organization.id, userId: owner.id, network: "stellar-testnet", address: pair.publicKey(), status: "VERIFIED" },
     });
     assert.equal(wallets.length, 1);
-    assert.equal(wallets[0]?.status, "ACTIVE");
-    assert.equal(wallets[0]?.custodyMode, "NON_CUSTODIAL");
-
-    const persistedChallenge = await prisma.walletLinkChallenge.findUniqueOrThrow({ where: { id: challenge.id } });
-    assert.ok(persistedChallenge.consumedAt);
+    const persistedChallenge = await prisma.walletLinkChallenge.findFirst({
+      where: { organizationId: organization.id, createdByUserId: owner.id, address: pair.publicKey() },
+    });
+    assert.ok(persistedChallenge?.consumedAt);
     const verification = await audit.verify(organization.id);
     assert.equal(verification.verified, true);
     assert.equal(verification.complete, true);
