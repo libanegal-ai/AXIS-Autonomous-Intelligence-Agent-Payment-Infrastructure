@@ -27,6 +27,12 @@ All 12 transactions below returned `successful: true` from `https://horizon-test
 
 | 13 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542362 | 2026-12-31 16:44:32 | [f3aecb26…c76d99c](https://stellar.expert/explorer/testnet/tx/f3aecb269962053949d1b65b1b49597fec44e5ce41c3967a0562a9027c76d99c) |
 
+| 14 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542339 | 2026-12-31 16:42:37 | [0aa8c8d1…f4aede25](https://stellar.expert/explorer/testnet/tx/0aa8c8d1333c7a35d309c1147769bc2f3250b0a0ec3d83df98c0e7b5f4aede25) |
+| 15 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542317 | 2026-12-31 16:40:47 | [0301a746…f899888bc](https://stellar.expert/explorer/testnet/tx/0301a7466a328a002745691bfb8cbf6e1b5ed66ee2b71f535dd1565f899888bc) |
+
+- Transaction #14: [STELLAR-TESTNET-TRANSACTION-0AA8C8D1.md](STELLAR-TESTNET-TRANSACTION-0AA8C8D1.md)
+- Transaction #15: [STELLAR-TESTNET-TRANSACTION-0301A746.md](STELLAR-TESTNET-TRANSACTION-0301A746.md)
+
 ## Detailed references for earlier records
 
 - New 31 December transaction (#13): [STELLAR-TESTNET-TRANSACTION-F3AECB26.md](STELLAR-TESTNET-TRANSACTION-F3AECB26.md)
