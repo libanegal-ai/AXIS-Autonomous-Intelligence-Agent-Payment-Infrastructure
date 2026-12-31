@@ -1,7 +1,6 @@
 import { SignClient } from "@walletconnect/sign-client";
 import { WalletConnectModal } from "@walletconnect/modal";
 import type { SessionTypes } from "@walletconnect/types";
-import type { ModuleInterface, ModuleType } from "@creit.tech/stellar-wallets-kit";
 
 const TESTNET_CHAIN = "stellar:testnet";
 const PUBLIC_CHAIN = "stellar:pubnet";
@@ -21,12 +20,7 @@ declare global {
  * It deliberately supports only Stellar Testnet signing and message signing.
  * The wallet retains its keys; AION X receives only signatures/XDR.
  */
-export class AionWalletConnectModule implements ModuleInterface {
-  readonly moduleType: ModuleType = "BRIDGE_WALLET" as ModuleType;
-  readonly productId = "wallet_connect";
-  readonly productName = "WalletConnect (Stellar Testnet)";
-  readonly productUrl = "https://walletconnect.com/";
-  readonly productIcon = "https://stellar.creit.tech/wallet-icons/walletconnect.png";
+export class AionWalletConnectModule {
 
   private readonly clientPromise: Promise<SignClientInstance>;
   private readonly modal: WalletConnectModal;
