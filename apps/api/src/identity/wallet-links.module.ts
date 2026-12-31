@@ -1,12 +1,12 @@
 import { Module } from "@nestjs/common";
-import { OrganizationAccessGuard } from "./organization-access.guard";
-import { AuditService } from "./audit.service";
+import { AuthModule } from "./auth.module";
 import { WalletLinksController } from "./wallet-links.controller";
 import { WalletLinksService } from "./wallet-links.service";
 
 @Module({
+  imports: [AuthModule],
   controllers: [WalletLinksController],
-  providers: [WalletLinksService, OrganizationAccessGuard, AuditService],
+  providers: [WalletLinksService],
   exports: [WalletLinksService],
 })
 export class WalletLinksModule {}
