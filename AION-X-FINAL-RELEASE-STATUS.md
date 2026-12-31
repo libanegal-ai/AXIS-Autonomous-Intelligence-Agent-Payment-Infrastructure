@@ -210,12 +210,13 @@ GitHub Actions:
 
 ### Remaining live-release gates
 
-1. Render API is still confirmed at the older commit `d23fe396bab222d4f932579a30125fd475f1965b`; the new wallet-link migrations are not yet confirmed applied to Render PostgreSQL.
-2. Render API environment key `WALLET_LINK_DOMAIN` is not yet configured. Set it to `aion-x-full-orbit-demo.onrender.com` (hostname only) and ensure `CORS_ORIGINS` includes `https://aion-x-full-orbit-demo.onrender.com` before the production challenge endpoint is used. Existing environment values were not read or overwritten.
-3. The demo branch has a passing build with the wallet-link UI, but the later commit defaulting the API URL to Render still needs a CI result and a live deploy confirmation.
-4. Witness iPhone/desktop Varial SEP-53 signing and return-to-app behavior. SEP-53 proves key possession, not a Stellar multisignature threshold.
-5. Witness one full agent credential → payment intent → policy → distinct human approval → linked wallet-owner transaction signing → Stellar Testnet broadcast → Horizon verification → persisted reconciliation/audit workflow.
-6. The agent credential rate limiter remains process-local (60/minute per credential); replace it with a shared atomic limiter before scaling beyond one API process. Wallet-link rate limiting is already database-backed.
-7. Independent security review, legal/operational validation and real customer/pilot evidence remain external release gates.
+1. Render API is now live at commit `70a9ae3a1d76f3c4be5bccb612a856aed9b31ebb` (deploy `dep-dcr7d37lot8c73cp3f50`). Render automatically deployed the `main` commit. PostgreSQL reports all 10 migrations applied, including the agent credential, wallet challenge and connected-wallet migrations.
+2. Render confirms the `WALLET_LINK_DOMAIN` environment key exists. Its value was not read. Verify in the Render dashboard that it is exactly `aion-x-full-orbit-demo.onrender.com` (hostname only) and that `CORS_ORIGINS` contains `https://aion-x-full-orbit-demo.onrender.com`; do not assume key presence proves correct values.
+3. The Render demo service is still live from commit `47df56c55d81e81a630eff7eeb3bea2832b55454`. The configured branch `submission/full-orbit-final-ready` now has wallet-link UI code and its build passed in CI, but no newer Render demo deployment is confirmed. Auto-deploy is enabled; no manual deployment was triggered.
+4. Read-only PostgreSQL checks after the API deployment found zero organizations, users, agents, wallets, spending policies, payment authorizations, agent credentials, wallet-link challenges, connected wallets and audit events. The migration added schema only; no business records were created or changed by this verification.
+5. Witness iPhone/desktop Varial SEP-53 signing and return-to-app behavior. SEP-53 proves key possession, not a Stellar multisignature threshold.
+6. Witness one full agent credential → payment intent → policy → distinct human approval → linked wallet-owner transaction signing → Stellar Testnet broadcast → Horizon verification → persisted reconciliation/audit workflow.
+7. The agent credential rate limiter remains process-local (60/minute per credential); replace it with a shared atomic limiter before scaling beyond one API process. Wallet-link rate limiting is already database-backed.
+8. Independent security review, legal/operational validation and real customer/pilot evidence remain external release gates.
 
 **Updated release decision:** Wallet-link lifecycle, PostgreSQL replay/rollback coverage, Varial demo integration and the linked-source policy guard are implemented and CI-verified. They are not yet verified live on Render, and the complete witnessed agent-to-Horizon flow and external release gates remain open. AION X remains a Stellar Testnet demonstration, not a production financial service.
