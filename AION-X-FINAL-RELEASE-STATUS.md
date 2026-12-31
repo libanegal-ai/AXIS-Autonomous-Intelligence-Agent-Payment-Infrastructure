@@ -92,3 +92,14 @@ The latest API governance hardening commit is `4c7cd6a25bf83cb15ea0d787ab9256be7
 
 **Important boundary:** This CI success proves the checked-in code and disposable PostgreSQL integration scenario pass. It does not prove that this commit is deployed to Render, that the live Render database contains a witnessed governed payment, or that the complete machine-credential agent runtime and wallet-link lifecycle are live. Those acceptance gates remain open until their own evidence is attached.
 
+## Additional PostgreSQL rollback coverage — 31 December 2026
+
+Commit `183f6ad9a3168e26315d5dc90cd2ee8f7ba4c58c` extends the main-branch governed-payment PostgreSQL integration test with explicit failure-path assertions:
+
+- Payment-intent creation rolls back when its audit event cannot be persisted.
+- A distinct human approval rolls back when its audit event cannot be persisted.
+- Reconciliation does not persist `EXECUTED` or a transaction hash when the reconciliation audit event fails.
+- The audit chain remains verifiable after the successful operations; deliberately failed transactions leave no partial business-state writes.
+
+The change is committed to `main`. GitHub Actions has not yet returned a run for this exact commit at the time of this update; therefore these new assertions are **committed but CI-pending**, not yet reported as passing.
+
