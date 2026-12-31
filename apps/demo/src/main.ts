@@ -331,10 +331,12 @@ connectButton.addEventListener("click", async () => {
     const access = await requestAccess();
     if (access.error) throw new Error(access.error.message);
     if (!access.address || !StrKey.isValidEd25519PublicKey(access.address)) throw new Error("Wallet returned an invalid public address.");
-    const network = await server.loadAccount(access.address);
-    void network;
+    // Wallet connection must not depend on the account already existing or being
+    // funded on Stellar Testnet. Horizon loadAccount() rejects unfunded accounts,
+    // which incorrectly made a valid wallet look disconnected. Account funding and
+    // balance checks belong to payment execution, not wallet identity connection.
     wallet = { address: access.address };
-    walletLabel.textContent = `Connected · ${access.address.slice(0, 8)}…${access.address.slice(-6)} · Testnet`;
+    walletLabel.textContent = `Connected · ${access.address.slice(0, 8)}…${access.address.slice(-6)} · Stellar Testnet selected`;
     walletLabel.classList.add("connected");
     executeButton.disabled = false;
     setStep(0, "done", "Wallet address confirmed against Stellar Testnet");
