@@ -44,7 +44,7 @@ cd apps/api && npm ci && DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_
 | `DATABASE_URL` | Disposable PostgreSQL connection string (`postgresql://USER:PASSWORD@HOST:5432/aion_x?schema=public`) |
 | `MFA_ENCRYPTION_KEY` | Locally generated 32-byte base64 key for encrypting TOTP secrets |
 | `CORS_ORIGINS` | Allowed browser origins; must include the wallet-link origin |
-| `WALLET_LINK_DOMAIN` | Canonical frontend origin used in SEP-53 wallet ownership challenges; required in production and must be HTTPS + present in `CORS_ORIGINS` |
+| `WALLET_LINK_DOMAIN` | Canonical frontend hostname (no scheme/path) used in SEP-53 wallet challenges; required in production and its HTTPS origin must be present in `CORS_ORIGINS` |
 | `PORT` | HTTP server port (default `3000`) |
 
 See [AGENTS.md](AGENTS.md) for the judge/automation quick reference and [docs/DORAHACKS-SUBMISSION-COPY.md](docs/DORAHACKS-SUBMISSION-COPY.md) for the aligned Full Orbit summary.
