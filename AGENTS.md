@@ -49,14 +49,16 @@ All 12 full 64-character hashes are listed in `AION-X-TESTNET-EVIDENCE.md`. Exam
 curl -s https://horizon-testnet.stellar.org/transactions/cb325c84f4f0e5ced6cefbb6896a8a2a634e59d989162376b7a008e3a88137be | jq '{hash, successful, ledger, source_account, created_at}'
 ```
 
-## Live endpoints (HTTP 200 checked `2026-12-29T18:22Z`)
+## Live Render endpoints
 
-- Full Orbit Demo: `https://aion-x-full-orbit.onrender.com`
-- Demo: `https://aion-x-demo.onrender.com`
-- API Health: `https://aion-x-api-knbr.onrender.com/v1/health`
+Render deployment metadata checked `2026-12-31T19:37Z`: API and demo services both reported a latest deployment status of `live`. This is deployment-state evidence, not proof that the authenticated agent-to-Horizon workflow has completed.
+
+- Full Orbit Demo: https://aion-x-full-orbit-demo.onrender.com
+- API Health: https://aion-x-api-knbr.onrender.com/v1/health
 
 ## Honest scope & non-goals
 
 - **Implemented & tested:** Identity/MFA/RBAC, rate limiting, atomic hash-chained audit trail, spending policy engine, distinct human approval, XDR verifier, custody-adapter boundary, 7-decimal Horizon reconciliation, Vite + Varial SDK demo UI, and 12/12 Horizon-verified Testnet transfers.
 - **Not yet implemented / not claimed:** x402 or MPP live settlement, Soroban smart-account execution, USDC/Mainnet support, cross-chain treasury execution, customer/pilot traction, desktop/mobile WalletConnect compatibility matrix, witnessed single-intent agent-to-Horizon live video, or a signed independent security audit.
+- **Current release gate:** First-owner bootstrap must be completed by the account owner, then a single authenticated agent intent must be witnessed through policy validation, distinct human approval, wallet-owner signing, Testnet execution, Horizon verification, reconciliation, and correlated audit evidence. Historical Testnet transfers do not substitute for this workflow proof.
 - **Security boundary:** Agents never hold private keys and cannot approve, sign, broadcast, or reconcile their own requests.

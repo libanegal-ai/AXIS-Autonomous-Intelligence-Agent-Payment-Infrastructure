@@ -22,8 +22,8 @@ The Render PostgreSQL database was provisioned and migrated, but initially conta
    $secret
    ```
 
-2. In Render Dashboard → `aion-x-api` → Environment, add `AION_X_BOOTSTRAP_SECRET` with that value. Do not paste the secret into GitHub or project documentation.
-3. Or use the Full Orbit demo’s **First-time Owner Setup** panel: enter the same secret, owner email, unique password, organization name and slug. The demo posts to the same endpoint and signs in after a successful bootstrap. The secret is cleared from the input on success.
+2. In Render, add `AION_X_BOOTSTRAP_SECRET` either to the `aion-x-api` service Environment or to an Environment Group that is **linked to that API service**. If using the group, confirm the API service is attached to the group and redeploy the API after the variable is added. Do not paste the secret into GitHub, chat, or project documentation.
+3. Open the Full Orbit demo’s **First-time Owner Setup** panel and enter the same secret, owner email, unique password, organization name and slug. The demo posts to the same endpoint and signs in after a successful bootstrap. The secret is cleared from the input on success.
 4. Send one HTTPS request instead if you prefer a terminal:
 
    ```bash
@@ -39,7 +39,7 @@ The Render PostgreSQL database was provisioned and migrated, but initially conta
    ```
 
 5. Confirm the response returns `success: true`, an owner ID and organization ID.
-6. Immediately remove `AION_X_BOOTSTRAP_SECRET` from Render Environment and redeploy. The empty-database check already makes the endpoint unusable after the first owner exists, but removing the secret reduces exposure.
+6. Immediately remove `AION_X_BOOTSTRAP_SECRET` from the API service or linked Environment Group and redeploy. The empty-database check already makes the endpoint unusable after the first owner exists, but removing the secret reduces exposure.
 7. Sign in through the Full Orbit demo using the owner email and password, then link the Stellar Testnet wallet with SEP-53.
 
 ## Important
