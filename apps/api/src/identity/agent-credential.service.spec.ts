@@ -13,6 +13,8 @@ const TOKEN = "aionx_ag_" + "A".repeat(43);
 function serviceWith(overrides: Record<string, unknown> = {}) {
   const prisma = {
     agent: { findFirst: async () => ({ id: AGENT }) },
+    membership: { findUnique: async () => ({ userId: USER }) },
+    user: { findUnique: async () => ({ status: "ACTIVE" }) },
     agentCredential: {
       findUnique: async () => ({
         id: "44444444-4444-4444-8444-444444444444",
