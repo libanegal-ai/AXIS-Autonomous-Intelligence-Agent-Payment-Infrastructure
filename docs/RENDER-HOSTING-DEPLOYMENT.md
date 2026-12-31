@@ -93,3 +93,20 @@ Until these gates pass, describe AION X as a hosted Testnet development/demo pro
 - Never change the database allowlist to `0.0.0.0/0`.
 - Never deploy an unreviewed integration branch to the live API.
 - Preserve the audit-chain migration guard. If legacy AuditEvent rows are found, stop and design a separately reviewed deterministic backfill.
+
+
+## SEP-53 wallet-link deployment configuration — 31 December 2026
+
+The API now contains a SEP-53 wallet ownership challenge flow, a PostgreSQL-backed shared rate limiter, a connected-wallet registry and a policy gate that rejects Testnet payment authorizations from wallets that are not verified and linked to the organization.
+
+Before enabling this flow on Render, configure the API service environment:
+
+- `WALLET_LINK_DOMAIN=aion-x-full-orbit-demo.onrender.com` (hostname only; no scheme or path).
+- `CORS_ORIGINS` must include the exact browser origin `https://aion-x-full-orbit-demo.onrender.com`.
+- Keep the existing `DATABASE_URL`, release and other service variables unchanged.
+
+The application fails closed if production `WALLET_LINK_DOMAIN` is absent, malformed, localhost, or not allowlisted by `CORS_ORIGINS`.
+
+**Deployment evidence boundary:** the latest previously confirmed live API commit remains `d23fe396bab222d4f932579a30125fd475f1965b`, and the latest previously confirmed live demo commit remains `47df56c55d81e81a630eff7eeb3bea2832b55454`. The new GitHub CI runs validate source changes but do not prove those commits are live on Render. No Render environment values were changed as part of this code work. Recheck the actual deploy records after CI and configuration are complete.
+
+Mobile wallet signing and return-to-app compatibility still require witnessed iPhone/desktop tests. SEP-53 proves key possession for the public key; it does not establish a Stellar multisignature account threshold.
