@@ -88,6 +88,7 @@ Challenge creation is limited to five requests per minute per user and organizat
 - The demo uses Varial SDK message signing, but desktop and iPhone/mobile-wallet compatibility, including return-to-app behavior, still require witnessed device testing.
 - Wallet linking is not payment approval. Human approval, wallet-owner transaction signing, Stellar broadcast and Horizon reconciliation remain distinct controls.
 - The connected-wallet registry is a user-owned link record; it does not grant an AI agent permission to sign or broadcast payments.
+- A verified link is rechecked before payment-intent idempotency reuse, distinct human approval and final reconciliation. Revocation blocks these subsequent stages; an already executed payment remains recorded as executed.
 
 
 ## CI evidence — 31 December 2026
