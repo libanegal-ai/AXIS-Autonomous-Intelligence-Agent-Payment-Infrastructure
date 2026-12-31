@@ -1,0 +1,106 @@
+name: AION X Code Quality
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aion-x-code-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API validation, migrations and tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: aion_x_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d aion_x_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/aion_x_ci?schema=public
+      MFA_ENCRYPTION_KEY: YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=
+      NODE_ENV: test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Validate Prisma schema
+        run: npx prisma validate
+      - name: Generate Prisma client
+        run: npx prisma generate
+      - name: Apply migrations to disposable CI database
+        run: npx prisma migrate deploy
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+      - name: Identity and authorization tests
+        run: npm run test:identity
+      - name: Agent credential tests
+        run: npm run test:agent-credentials
+      - name: Wallet-link tests
+        run: npm run test:wallet-links
+      - name: Financial policy tests
+        run: npm run test:policy
+      - name: Wallet tests
+        run: npm run test:wallet
+      - name: Stellar gateway tests
+        run: npm run test:stellar
+      - name: Signing tests
+        run: npm run test:signing
+      - name: XDR verification tests
+        run: npm run test:xdr
+      - name: Testnet execution boundary tests
+        run: npm run test:custody
+      - name: PostgreSQL integration tests
+        run: npm run test:integration
+      - name: Dependency vulnerability audit
+        run: npm audit --audit-level=high
+
+  demo:
+    name: Demo build and dependency audit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/demo
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/demo/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Build demo
+        run: npm run build
+      - name: Dependency vulnerability audit
+        run: npm audit --audit-level=high
