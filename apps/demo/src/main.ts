@@ -4,7 +4,7 @@ import "./style.css";
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const NETWORK_PASSPHRASE = Networks.TESTNET;
-const DEFAULT_API_BASE_URL = ((import.meta as ImportMeta & { env?: { VITE_AION_X_API_BASE_URL?: string } }).env?.VITE_AION_X_API_BASE_URL?.trim() || "https://aion-x-api-knbr.onrender.com/v1").replace(/\\/+$/u, "");
+const DEFAULT_API_BASE_URL = ((import.meta as ImportMeta & { env?: { VITE_AION_X_API_BASE_URL?: string } }).env?.VITE_AION_X_API_BASE_URL?.trim() || "https://aion-x-api-knbr.onrender.com/v1").replace(/\/+$/u, "");
 const MAX_DEMO_AMOUNT = 1;
 const MAX_FEE_STROOPS = 10_000;
 
