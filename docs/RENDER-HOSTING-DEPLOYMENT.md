@@ -125,3 +125,12 @@ This confirms deployment and migrations, not a witnessed wallet-link operation. 
 
 
 **CORS allowlist check:** `WALLET_LINK_DOMAIN` is configured, but Render's environment-variable listing exposes only names. The existing `CORS_ORIGINS` value was intentionally not read or overwritten. Confirm in the Render dashboard that it contains `https://aion-x-full-orbit-demo.onrender.com`; the wallet-link service rejects challenge creation if it does not.
+
+
+## First-owner bootstrap — deployed, secret not yet configured
+
+The API now exposes `POST /v1/bootstrap/owner` and the Full Orbit demo includes a first-owner setup panel. The route is intentionally disabled unless Render API environment variable `AION_X_BOOTSTRAP_SECRET` is set to a random value of at least 32 characters. It can run only once while both users and organizations are empty.
+
+Current Render API environment key listing does **not** include `AION_X_BOOTSTRAP_SECRET`; no secret was generated or stored on the user's behalf. The owner must set it in Render, use the demo's first-owner panel, and remove the secret immediately after creating the first owner. See `docs/FIRST-OWNER-BOOTSTRAP.md`.
+
+The Render PostgreSQL database was checked read-only after deployment and remains empty. Do not claim a live wallet-link or payment workflow until the first owner is created and the authenticated journey is witnessed.
