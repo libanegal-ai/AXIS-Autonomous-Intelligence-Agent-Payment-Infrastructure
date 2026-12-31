@@ -50,8 +50,7 @@ export class WalletLinksService {
       "Nonce: " + nonce,
       "Expires: " + expiresAt.toISOString(),
       "Purpose: Link this public wallet to the organization. This message does not authorize a payment.",
-    ].join("
-");
+    ].join("\n");
     const challenge = await this.prisma.walletLinkChallenge.create({
       data: {
         organizationId: input.organizationId,
