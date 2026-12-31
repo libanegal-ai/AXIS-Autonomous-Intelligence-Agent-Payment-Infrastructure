@@ -1,5 +1,6 @@
 name: Full Orbit Demo CI
 # Builds the browser payment demo, verifies the compressed bundle, and blocks high-risk dependencies.
+# Wallet dependencies are scoped to Varial/Freighter and Stellar Testnet WalletConnect.
 
 on:
   workflow_dispatch:
