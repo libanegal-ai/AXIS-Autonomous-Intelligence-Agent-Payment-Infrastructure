@@ -266,3 +266,22 @@ The follow-up revocation-hardening commit is now CI-verified and deployed.
 - Read-only database verification after deployment: ten migrations applied; all four new tables present; all application record counts remain zero.
 
 The deployment is live, but this does not establish that a wallet-link transaction or payment has been executed against production user records. The live database remains empty. The static-site build reported two moderate npm audit findings that need dependency review.
+
+
+## First-owner onboarding deployed — 31 December 2026
+
+The API had no registration endpoint and the Render database contained zero users and organizations, so the live demo could not authenticate an owner. A secure, one-time bootstrap was added and deployed.
+
+- API endpoint: `POST /v1/bootstrap/owner`, mapped in Render startup logs.
+- It is enabled only when `AION_X_BOOTSTRAP_SECRET` is configured with at least 32 random characters and both User and Organization tables are empty.
+- It creates the first active user, organization, OWNER membership and audit event in one serializable transaction; password uses the existing scrypt hash.
+- It is rate-limited, constant-time secret checked, and permanently closes once any user or organization exists.
+- Full Orbit demo now includes a First-time Owner Setup panel and automatically attempts login after successful bootstrap.
+- API CI [52993553578](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52993553578): PASS.
+- Demo CI [52993529465](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52993529465): PASS.
+- API Render deploy `dep-dcr7ikjl550s73ecuc2g`: LIVE.
+- Demo Render deploy `dep-dcr7ilnlot8c73cpjjk0`: LIVE.
+
+**User action still required:** `AION_X_BOOTSTRAP_SECRET` is not yet configured in Render. The first-owner panel will remain disabled until the owner sets a random secret of at least 32 characters in the API service's Render Environment, creates the first owner once, then removes the secret. The exact steps are in [docs/FIRST-OWNER-BOOTSTRAP.md](docs/FIRST-OWNER-BOOTSTRAP.md).
+
+Read-only production database counts after deployment remain zero for organizations, users, agents, agent credentials, wallet challenges, connected wallets, payment authorizations and audit events. No production business records were created.
