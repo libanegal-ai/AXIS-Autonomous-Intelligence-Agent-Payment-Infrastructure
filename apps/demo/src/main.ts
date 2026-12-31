@@ -1,5 +1,5 @@
 import { Asset, Horizon, Networks, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
-import { isConnected, requestAccess, signTransaction } from "@stellar/varial-sdk";
+import { isConnected, requestAccess, signMessage, signTransaction } from "@stellar/varial-sdk";
 import "./style.css";
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
@@ -61,6 +61,10 @@ app.innerHTML = `
         </div>
         <button id="connect" class="btn secondary">Connect Varial wallet</button>
         <div id="wallet" class="wallet-state">Wallet not connected</div>
+        <label for="walletLabel">Wallet label <span>for this organization</span></label>
+        <input id="walletLabel" value="Primary Stellar Wallet" maxlength="80" />
+        <button id="linkWallet" class="btn secondary" disabled>Verify ownership & link wallet</button>
+        <div id="linkStatus" class="wallet-state">Connect the API, select an organization and connect your wallet.</div>
         <button id="execute" class="btn primary" disabled>Run policy checks <span>↗</span></button>
         <p class="fineprint">Demo policy checks run in this browser and are not a production authorization service. Never use real funds.</p>
       </div>
@@ -140,6 +144,17 @@ const resultBox = el<HTMLDivElement>("result");
 const apiStatus = el<HTMLDivElement>("apiStatus");
 const organizationSelect = el<HTMLSelectElement>("organization");
 const apiConnectButton = el<HTMLButtonElement>("connectApi");
+const linkWalletButton = el<HTMLButtonElement>("linkWallet");
+const linkStatus = el<HTMLDivElement>("linkStatus");
+
+function refreshWalletLinkAvailability() {
+  const selected = apiOrganizations.find((org) => org.id === organizationSelect.value);
+  const canAdminister = selected?.role === "OWNER" || selected?.role === "ADMIN";
+  linkWalletButton.disabled = !apiToken || !wallet || !canAdminister || busy;
+  if (apiToken && wallet && !canAdminister) {
+    linkStatus.textContent = "Wallet linking requires OWNER or ADMIN organization access.";
+  }
+}
 
 function setStep(index: number, state: "done" | "active" | "error", detail: string) {
   const names = ["Wallet identity", "Policy authorization", "Human signature", "Ledger verification"];
@@ -247,11 +262,73 @@ connectButton.addEventListener("click", async () => {
     walletLabel.textContent = `Connected · ${access.address.slice(0, 8)}…${access.address.slice(-6)} · Testnet`;
     walletLabel.classList.add("connected");
     executeButton.disabled = false;
-    setStep(0, "done", "Wallet address confirmed against Stellar Testnet");
+    setStep(0, "done", "Wallet address confirmed against Stellar Testnet");\n    refreshWalletLinkAvailability();
   } catch (error) {
     showError(error instanceof Error ? error.message : "Wallet connection failed.");
   } finally {
     connectButton.disabled = false;
+  }
+});
+
+
+linkWalletButton.addEventListener("click", async () => {
+  if (!apiToken || !wallet || linkWalletButton.disabled) return;
+  linkWalletButton.disabled = true;
+  linkStatus.textContent = "Creating a one-time SEP-53 ownership challenge…";
+  try {
+    const organizationId = organizationSelect.value;
+    const base = apiBaseUrl();
+    const label = el<HTMLInputElement>("walletLabel").value.trim();
+    if (!label || label.length > 80) throw new Error("Wallet label must contain 1-80 characters.");
+    const headers = {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + apiToken,
+      "X-Organization-Id": organizationId,
+    };
+    const challengeResponse = await fetch(base + "/organizations/current/wallet-link-challenges", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ address: wallet.address, label, network: "stellar-testnet" }),
+    });
+    const challenge = await challengeResponse.json() as {
+      id?: string; message?: string; expiresAt?: string; signingStandard?: string; message?: string;
+    };
+    if (!challengeResponse.ok || !challenge.id || !challenge.message || challenge.signingStandard !== "SEP-53") {
+      throw new Error(challenge.message ?? "AION X could not create the wallet-link challenge.");
+    }
+    linkStatus.textContent = "Review the AION X ownership message in Varial and approve its signature…";
+    const signed = await signMessage(challenge.message, {
+      networkPassphrase: NETWORK_PASSPHRASE,
+      address: wallet.address,
+    });
+    if (signed.error) throw new Error(signed.error.message);
+    if (!signed.signedMessage || signed.signerAddress !== wallet.address) {
+      throw new Error("Wallet signature identity mismatch. No wallet was linked.");
+    }
+    const signature = typeof signed.signedMessage === "string"
+      ? signed.signedMessage
+      : btoa(String.fromCharCode(...Array.from(signed.signedMessage)));
+    linkStatus.textContent = "Verifying the signature and consuming the one-time challenge…";
+    const verifyResponse = await fetch(base + "/organizations/current/wallet-link-challenges/" + encodeURIComponent(challenge.id) + "/verify", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ signature }),
+    });
+    const verification = await verifyResponse.json() as {
+      ownershipVerified?: boolean;
+      wallet?: { id: string; address: string; status: string };
+      message?: string;
+    };
+    if (!verifyResponse.ok || !verification.ownershipVerified || verification.wallet?.address !== wallet.address) {
+      throw new Error(verification.message ?? "AION X could not verify wallet ownership.");
+    }
+    linkStatus.textContent = "Wallet linked · SEP-53 ownership verified · Stellar Testnet · Non-custodial";
+    linkStatus.classList.add("connected");
+  } catch (error) {
+    linkStatus.textContent = error instanceof Error ? error.message : "Wallet-link verification failed.";
+    linkStatus.classList.remove("connected");
+  } finally {
+    refreshWalletLinkAvailability();
   }
 });
 
