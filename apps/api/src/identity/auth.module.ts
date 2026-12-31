@@ -6,12 +6,10 @@ import { OrganizationController } from "./organization.controller";
 import { AuditService } from "./audit.service";
 import { AuditController } from "./audit.controller";
 import { AuthRateLimiter } from "./auth-rate-limiter";
-import { WalletLinksController } from "./wallet-links.controller";
-import { WalletLinksService } from "./wallet-links.service";
 
 @Module({
-  controllers: [AuthController, OrganizationController, AuditController, WalletLinksController],
-  providers: [AuthService, OrganizationAccessGuard, AuditService, AuthRateLimiter, WalletLinksService],
+  controllers: [AuthController, OrganizationController, AuditController],
+  providers: [AuthService, OrganizationAccessGuard, AuditService, AuthRateLimiter],
   exports: [AuthService, OrganizationAccessGuard, AuditService],
 })
 export class AuthModule {}
