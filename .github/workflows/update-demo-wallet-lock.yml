@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - submission/full-orbit-final-ready
+      - security/walletconnect-audit-remediation
     paths:
       - "apps/demo/package.json"
       - "apps/demo/package-lock.json"
@@ -18,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: submission/full-orbit-final-ready
+          ref: ${{ github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
