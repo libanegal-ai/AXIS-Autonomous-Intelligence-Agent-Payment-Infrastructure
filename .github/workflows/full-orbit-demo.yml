@@ -1,7 +1,8 @@
 name: Full Orbit Demo CI
-# Builds the browser payment demo on every relevant PR/push change.
+# Builds the browser payment demo on relevant changes and supports manual verification.
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "apps/demo/**"
