@@ -8,12 +8,10 @@ import { AuditService } from "../identity/audit.service";
 import { AgentCredentialService } from "../identity/agent-credential.service";
 import { AgentCredentialController, AgentRuntimeController } from "../identity/agent-credential.controller";
 import { AuthRateLimiter } from "../identity/auth-rate-limiter";
-import { WalletLinkController } from "../wallet/wallet-link.controller";
-import { WalletLinkService } from "../wallet/wallet-link.service";
 
 @Module({
   imports: [AuthModule],
-  controllers: [FinancialPolicyController, AgentCredentialController, AgentRuntimeController, WalletLinkController],
-  providers: [FinancialPolicyService, TestnetPaymentReconciliationService, AuditService, OrganizationAccessGuard, AgentCredentialService, AuthRateLimiter, WalletLinkService],
+  controllers: [FinancialPolicyController, AgentCredentialController, AgentRuntimeController],
+  providers: [FinancialPolicyService, TestnetPaymentReconciliationService, AuditService, OrganizationAccessGuard, AgentCredentialService, AuthRateLimiter],
 })
 export class FinancialPolicyModule {}
