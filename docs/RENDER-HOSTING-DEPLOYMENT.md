@@ -110,3 +110,15 @@ The application fails closed if production `WALLET_LINK_DOMAIN` is absent, malfo
 **Deployment evidence boundary:** the latest previously confirmed live API commit remains `d23fe396bab222d4f932579a30125fd475f1965b`, and the latest previously confirmed live demo commit remains `47df56c55d81e81a630eff7eeb3bea2832b55454`. The new GitHub CI runs validate source changes but do not prove those commits are live on Render. No Render environment values were changed as part of this code work. Recheck the actual deploy records after CI and configuration are complete.
 
 Mobile wallet signing and return-to-app compatibility still require witnessed iPhone/desktop tests. SEP-53 proves key possession for the public key; it does not establish a Stellar multisignature account threshold.
+
+
+## Live Render verification — 31 December 2026
+
+- API service `aion-x-api` is live on commit `1f7c17fd5eb95085489b567a7824b14f88750425`; deploy `dep-dcr7fsmgekts7392q87g` succeeded.
+- API startup logs confirm Nest started successfully and mapped `/v1/wallet-links/challenges`, `/v1/wallet-links/verify`, `/v1/wallet-links` (GET/DELETE), and `/v1/agent/payment-intents`.
+- `WALLET_LINK_DOMAIN=aion-x-full-orbit-demo.onrender.com` is configured. Existing `CORS_ORIGINS` was not overwritten.
+- Render PostgreSQL now reports ten applied Prisma migrations, including the agent credential, wallet-link challenge, connected-wallet and shared wallet-link rate-limit migrations. The four new tables are present.
+- Read-only production database counts remain zero for organizations, users, agents, agent credentials, wallet challenges, connected wallets, payment authorizations and audit events. No business records were written.
+- Full Orbit static site is live on commit `be6ff9635cabe00a7c34350b382347b098478598`; deploy `dep-dcr7gi2vcj2c73ahu3p0` succeeded. `VITE_AION_X_API_BASE_URL` is set to the hosted Render API.
+
+This confirms deployment and migrations, not a witnessed wallet-link operation. The database is empty, so no authenticated wallet-link or payment journey has yet been exercised against real user records. Mobile signing/return-to-app and a full agent-to-Horizon test remain evidence gates. The static-site build log also reported two moderate npm audit findings; review dependency advisories before a production release.
