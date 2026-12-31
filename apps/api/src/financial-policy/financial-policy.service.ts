@@ -186,6 +186,7 @@ export class FinancialPolicyService {
         const agent = await tx.agent.findFirst({ where: { id: request.agentId, organizationId, status: "ACTIVE" }, select: { id: true } });
         if (!agent) throw new ForbiddenException("Agent is no longer active in this organization.");
         if (request.network === "stellar-testnet") {
+          if (!request.sourceAddress) throw new ForbiddenException("Source wallet address is missing; payment approval is blocked.");
           const linkedWallet = await tx.connectedWallet.findFirst({
             where: { organizationId, network: request.network, address: request.sourceAddress, status: "VERIFIED", revokedAt: null },
             select: { id: true },
