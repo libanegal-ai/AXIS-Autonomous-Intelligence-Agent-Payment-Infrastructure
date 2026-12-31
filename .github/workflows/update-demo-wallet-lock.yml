@@ -6,6 +6,7 @@ on:
       - submission/full-orbit-final-ready
     paths:
       - "apps/demo/package.json"
+      - "apps/demo/package-lock.json"
       - ".github/workflows/update-demo-wallet-lock.yml"
 
 permissions:
@@ -25,7 +26,9 @@ jobs:
           cache-dependency-path: apps/demo/package-lock.json
       - name: Generate lockfile
         working-directory: apps/demo
-        run: npm install --package-lock-only --ignore-scripts
+        run: |
+          npm audit fix --package-lock-only --ignore-scripts || true
+          npm install --package-lock-only --ignore-scripts
       - name: Commit lockfile
         run: |
           if ! git diff --quiet -- apps/demo/package-lock.json; then
