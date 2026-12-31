@@ -1,55 +1,143 @@
-# AION X — Human-Approved Payments for AI Agents on Stellar
+# AION X — Governed AI Agent Payments & Financial Infrastructure
 
-## Problem
+> **Intelligence That Acts. Payments That Verify. Infrastructure That Scales.**
 
-Allowing an AI agent to spend money without enforceable limits, authorization, or accountability creates financial and security risks.
+**Developer:** Axis Ledger Lab Ltd  
+**Primary product thesis:** Agent Wallet with Real Limits  
+**Initial network:** Stellar Testnet  
+**Current demonstrated asset:** Native XLM  
+**Project:** [DoraHacks — AION X](https://dorahacks.io/build/56947)  
+**Repository:** [GitHub](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure)
 
-## Approach
+---
 
-AION X is governed payment infrastructure for AI agents:
+## 1. Executive summary
 
-`Agent Payment Request → Policy Validation → Distinct Human Approval → Wallet-Owner Signing → Stellar Execution → Horizon Verification → Reconciliation`
+AION X is building a governed financial execution layer for AI agents. It allows an agent to prepare a payment request while keeping authorization, wallet signing and settlement verification outside the agent's authority.
 
-An agent may initiate a payment request, but its credential does not grant authority to approve payments, sign transactions, broadcast transactions, reconcile ledger entries, or access wallet keys.
+The central product idea is **Agent Wallet with Real Limits**: least-privilege agent credentials, deterministic policy enforcement, distinct human approval, wallet-owner signing and independently verifiable payment reconciliation.
 
-## For
+**Core principle**
 
-Finance and treasury teams at businesses experimenting with AI agents that need controlled, auditable payment operations.
+> AI may initiate. Policies must authorize. Secure infrastructure must execute. Independent evidence must verify.
 
-## Working and evidenced
+## 2. Problem and market need
 
-- NestJS API with Prisma/PostgreSQL persistence, identity and organization access controls, MFA support, payment policy enforcement, distinct-approver checks, idempotent payment authorization and append-only audit evidence.
-- PostgreSQL CI integration test covers persisted payment intent, same-key idempotency, requester self-approval rejection, distinct human approval and audit-chain verification.
-- Reconciliation service validates the Stellar Testnet transaction against the authorization: transaction hash, success flag, source account, destination, native XLM asset, exact amount, operation count and expiry; it then records execution and an audit event atomically.
-- Unit tests cover reconciliation mismatches, expired/unauthorized requests, replay/idempotency and conditional execution.
-- GitHub Actions evidence previously recorded successful API identity/policy/security tests, PostgreSQL integration/migration checks, demo build and Render live health/demo/CORS smoke checks. See the linked Actions runs in the root README.
-- Render API and Full Orbit demo are recorded as live in the deployment runbook. The API startup applied seven Prisma migrations; direct SQL inspection recorded 17 application tables and no incomplete migrations.
-- **12 / 12** Stellar Testnet native XLM payments have complete hashes and are reported Horizon-verified as successful, totalling **3,143.0000000 XLM**. See [canonical evidence](../AION-X-TESTNET-EVIDENCE.md) and the [12-payment index](../docs/evidence/AION-X-12-TESTNET-TRANSACTIONS.md).
+Businesses are exploring AI agents for procurement, operations, treasury and digital commerce. Yet granting an autonomous system direct access to private keys or unrestricted payment authority creates material risks:
 
-## Not yet demonstrated / remaining release gates
+- Unauthorized or excessive spending.
+- Compromised agent credentials and key exposure.
+- Duplicate or replayed payment requests.
+- Requester self-approval and weak separation of duties.
+- Incomplete audit trails and unreliable reconciliation.
 
-- A witnessed, current, single-session run linking a real agent ID and payment intent to policy evaluation, a distinct human approval, wallet-owner signature, Testnet broadcast, Horizon verification and application reconciliation.
-- A clean-clone, clean-browser judge walkthrough against the currently deployed build, including proof that the UI uses the authenticated backend rather than its explicitly labelled local-demo policy path.
-- Desktop and mobile wallet compatibility evidence on the current deployment, including a complete WalletConnect return-to-app flow.
-- Signed findings from the four independent reviewers the project owner reports have completed review. Their findings are not yet attached as formal GitHub review submissions in the release evidence.
-- Customer interviews or a pilot with documented feedback and consent.
+AION X addresses the control layer between an AI agent's request and the movement of funds.
 
-## Demo and evidence
+## 3. Target users
 
-- **Full Orbit Render demo:** https://aion-x-full-orbit-demo.onrender.com
-- **API health:** https://aion-x-api-knbr.onrender.com/v1/health
-- **Code:** https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure
-- **DoraHacks:** https://dorahacks.io/build/56947
-- **Testnet evidence:** [12 verified transactions](../AION-X-TESTNET-EVIDENCE.md)
-- **Judge walkthrough:** [AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md](../AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
+- Finance and treasury teams evaluating agent-assisted workflows.
+- Developers integrating AI agents with payment systems.
+- Platforms that need scoped machine identities and enforceable payment permissions.
+- Businesses seeking traceable, human-governed automation.
 
-## Network and security scope
+These are target segments, not evidence of signed customers or completed pilots.
 
-- Stellar Testnet and native XLM only for the current demonstrated payment path.
-- Testnet transfers do not by themselves prove that the AION X application or an AI agent initiated them, nor do they prove the complete governed workflow.
-- The demo UI labels its browser-local policy path as a local demo and not a production authorization service.
-- No Mainnet production capability, customer validation, independent security certification, regulatory approval or production readiness is claimed.
+## 4. Governed payment lifecycle
 
-## Core principle
+```text
+Agent ID and scoped credential
+        ↓
+Payment intent creation
+        ↓
+Identity and permission validation
+        ↓
+Deterministic policy evaluation
+        ↓
+Distinct human approval
+        ↓
+Wallet-owner authorization
+        ↓
+Wallet signing and Stellar submission
+        ↓
+Horizon transaction + operation verification
+        ↓
+Application reconciliation and audit evidence
+```
+
+### Security boundary
+
+An agent credential can create a payment intent only. It cannot approve a payment, link a wallet, reserve a transaction hash, sign, broadcast, reconcile or access wallet keys. Where distinct approval is required, the requester cannot approve their own request. Wallet-owner signing remains separate from agent identity and policy approval.
+
+## 5. Product pillars
+
+1. **AION Agent Wallet** — agent identity, scoped credentials, wallet connectivity and spending controls.
+2. **AION Payment Infrastructure** — payment intent lifecycle, policy orchestration and network execution boundaries.
+3. **AION Payments Intelligence** — transaction visibility, audit evidence, monitoring and reconciliation.
+4. **AION Treasury & Cross-chain** — treasury workflows and future validated asset/network expansion.
+5. **AION Trust & Security** — identity, least privilege, approval separation, key isolation and governance.
+
+## 6. What is implemented and recorded
+
+- NestJS API with Prisma/PostgreSQL persistence.
+- Identity and organization access controls, MFA support and role-based permissions.
+- Scoped agent-credential and payment-intent API path.
+- Payment policy and distinct-approver checks.
+- Idempotent payment authorization and append-only audit evidence.
+- Reconciliation logic designed to validate transaction hash, success status, source, destination, native XLM asset, exact amount, operation count and expiry before recording execution.
+- Automated unit and integration coverage for identity, agent credentials, policy, wallet, Stellar, signing, XDR and custody boundaries.
+- PostgreSQL CI integration coverage for persisted payment intent, same-key idempotency, requester self-approval rejection, distinct human approval and audit-chain verification.
+- Demo application using `@stellar/varial-sdk` `7.0.0`; API uses `@stellar/stellar-sdk` `17.5.0`.
+- Prior recorded Render deployment, health, CORS and demo smoke checks. The latest deployment details in the runbook are historical observations from 29 December 2026, not a fresh live check.
+
+Implementation and test claims should be checked against the referenced code, workflow runs and evidence records. A module test is not equivalent to a witnessed end-to-end payment.
+
+## 7. Stellar Testnet payment evidence — reconciled 31 December 2026
+
+The project owner reports **23 successful payments** in total:
+
+| Evidence category | Count | Qualification |
+|---|---:|---|
+| Earlier transactions | 12 | Independently verified against Horizon at `2026-12-29T18:23:00Z` |
+| Additional payments reported on 31 Dec | 11 | Owner-reported |
+| Distinct new hashes documented | 9 | Transaction and payment-operation recheck pending |
+| Further hashes to recover | 2 | Not yet located |
+| **Reported aggregate** | **23** | **Not all independently verified** |
+
+The 12 earlier verified transactions total **3,143.0000000 XLM**. The nine documented newer hashes are listed as #13–#21 in the [transaction evidence index](evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md). The two missing hashes have not been invented or counted as distinct evidence.
+
+**Interpretation:** these records support Testnet payment activity. They do not, by themselves, prove that AION X or an AI agent initiated the transfers, nor do they establish that every transaction passed through the complete governed application workflow.
+
+- [Consolidated 12-transaction evidence](../AION-X-TESTNET-EVIDENCE.md)
+- [Full 23-payment reconciliation and 21 known hashes](evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md)
+- [Judge walkthrough](../AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
+
+## 8. Demo and hosting
+
+- **Demo:** https://aion-x-full-orbit-demo.onrender.com
+- **API:** https://aion-x-api-knbr.onrender.com
+- **Health:** https://aion-x-api-knbr.onrender.com/v1/health
+- **Hosting record:** [Render deployment documentation](RENDER-HOSTING-DEPLOYMENT.md)
+
+The deployment URLs and status records are retained as project references. Do not treat dated deployment observations as proof of current live availability.
+
+## 9. Open release-evidence gates
+
+1. **Full governed live run:** one witnessed session connecting a real agent ID and payment intent to policy evaluation, distinct human approval, wallet-owner signing, Testnet broadcast, Horizon verification and application reconciliation.
+2. **Judge reproducibility:** clean-clone and clean-browser walkthrough against the current deployed build, with the backend/local-demo policy boundary made explicit.
+3. **Device evidence:** the project owner reports ten successful iPhone WalletConnect connection attempts. Full current-deployment desktop/mobile compatibility and return-to-app evidence remain to be documented.
+4. **Payment evidence completion:** recover the two missing 31 December hashes and recheck transaction plus payment-operation details for all nine newer records.
+5. **Customer validation:** documented interviews or a pilot with feedback and consent.
+6. **Independent security review:** attach formal findings, remediation status and signed release approval. The project owner reports four independent reviewers are available; this summary does not treat that as completed certification or signed review evidence.
+
+## 10. Network and roadmap boundaries
+
+- Current demonstrated payment scope: Stellar Testnet and native XLM.
+- USDC: future direction, subject to issuer, network, legal and technical validation.
+- Soroban smart accounts, x402/MPP settlement, cross-chain treasury, Ethereum, Solana and Confidential Tokens: roadmap or research only.
+- No Mainnet production capability, customer validation, regulatory approval, custody authorization, independent security certification or production readiness is claimed.
+
+## 11. Core trust commitment
+
+AION X is designed so that the AI agent is a requester, not a custodian or unilateral payment authority. Trusted policy services, a distinct human approver, the wallet owner and independent network evidence each retain separate responsibilities.
 
 **AI may initiate. Policies must authorize. Secure infrastructure must execute. Independent evidence must verify.**
