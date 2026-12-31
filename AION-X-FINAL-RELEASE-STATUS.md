@@ -115,3 +115,29 @@ The follow-up fix is committed as `55dd24555bbffca0d65a2aa9812b46d558450b0b`. Gi
 
 This supersedes the earlier CI-pending note for commit `183f6ad9a3168e26315d5dc90cd2ee8f7ba4c58c`. The verified follow-up commit is `55dd24555bbffca0d65a2aa9812b46d558450b0b`.
 
+
+## Live repository and Render reconciliation — 31 December 2026
+
+A fresh read-only check of GitHub and the connected Render workspace confirms the following:
+
+| Item | Verified state | Evidence |
+|---|---|---|
+| Main branch | `main` points to `d9724c7057d3279f045f079517aaad1f0e0c83dd` | GitHub compare metadata |
+| Latest tested API code | `55dd24555bbffca0d65a2aa9812b46d558450b0b` | [CI run 52987538927](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52987538927), success |
+| Render API service | `aion-x-api`; branch `main`; current live deploy `dep-dcq1219ksfps73fhvuug`; commit `d23fe396bab222d4f932579a30125fd475f1965b` | Render service/deploy read-back |
+| Render demo | `aion-x-full-orbit-demo`; branch `submission/full-orbit-final-ready` | Render service read-back |
+| Auto-deploy | Enabled for both services on commits to their configured branches | Render service configuration |
+
+**Deployment gap:** The currently live API deploy is still on `d23fe396...`, not the latest main commit `d9724c7...` or the tested code commit `55dd245...`. The demo remains on its separate submission branch. Therefore the latest API rollback tests are verified in CI but are **not yet verified as deployed**. No manual production deploy was triggered during this audit.
+
+**PR #71 reconciliation:** Current comparison reports `integration/aion-x-full-orbit-into-main` as diverged from `main` (31 commits ahead, 34 behind). Its diff contains a mixture of older feature implementation and deployment/docs changes; it is not safe to merge wholesale. Port only individually reviewed missing changes, resolve migration/history differences, then rerun the full CI suite before any merge.
+
+### Remaining work — hard release blockers
+
+1. Reconcile and implement the machine-agent credential lifecycle on `main` (issue, activate, expire/revoke, scope, hash-at-rest, rotation and rate limiting) with PostgreSQL integration tests. Preserve the rule that an agent credential can create intents only and cannot approve, link wallets, sign or broadcast.
+2. Complete the wallet-link challenge lifecycle on `main`: canonical-host/domain validation, nonce/challenge expiry and one-time consumption, signature verification, replay protection, and persisted wallet ownership proof. Cover concurrency and rollback in PostgreSQL tests.
+3. Produce one redacted, witnessed end-to-end governed payment linking agent credential and agent ID → intent ID → policy decision → distinct human approver → wallet-owner signature → Stellar Testnet transaction → Horizon verification → persisted `EXECUTED` state and audit evidence. The previously reported seven (and other documented transfers) are transaction evidence, not by themselves proof of this entire governed workflow.
+4. Reconcile the Render demo branch with the reviewed `main` implementation, then verify the public demo and API against the exact deployed commit. Do not call the latest CI commit deployed until Render reports it live and smoke tests pass.
+5. Attach the independent reviewers' actual findings/sign-offs, dependency advisory disposition, and genuine customer/pilot evidence. These are human/external evidence requirements and cannot be fabricated by code changes.
+
+**Release decision as of this check:** API governance and PostgreSQL rollback integration tests pass in CI. The latest code is not yet live on Render, the complete machine-credential and wallet-link lifecycles are not proven live, and the witnessed full-workflow/external review gates remain open. AION X is still a Stellar Testnet demonstration, not a production financial service.
