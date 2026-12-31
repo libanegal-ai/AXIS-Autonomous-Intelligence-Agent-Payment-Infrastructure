@@ -1,7 +1,7 @@
 import { SignClient } from "@walletconnect/sign-client";
 import { WalletConnectModal } from "@walletconnect/modal";
 import type { SessionTypes } from "@walletconnect/types";
-import type { ModuleInterface, ModuleType, WalletNetwork } from "@creit.tech/stellar-wallets-kit";
+import type { ModuleInterface, ModuleType } from "@creit.tech/stellar-wallets-kit";
 
 const TESTNET_CHAIN = "stellar:testnet";
 const PUBLIC_CHAIN = "stellar:pubnet";
