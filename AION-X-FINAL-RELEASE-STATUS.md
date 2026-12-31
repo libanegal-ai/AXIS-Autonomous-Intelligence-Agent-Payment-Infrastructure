@@ -155,3 +155,32 @@ Read-only inspection of Render resource `aion-x-postgres` (`dpg-dcptmevb9u1s738l
 **Interpretation:** The Render database is provisioned and migrated, not empty of schema. It is empty of application/business records. This confirms infrastructure readiness for a controlled demo seed/onboarding, but does not prove live authenticated user onboarding, machine-agent runtime, payment approval or audit evidence.
 
 **Important limitation:** The API's deployed commit remains `d23fe396bab222d4f932579a30125fd475f1965b`, while main contains newer API integration tests. No deploy or production data mutation was performed as part of this read-only check.
+
+## Machine-agent credential runtime — implemented and CI-verified, 31 December 2026
+
+Machine-agent credential runtime has now been added to `main`.
+
+- Database model and migration: `AgentCredential`, migration `20261231100000_agent_credentials`.
+- Lifecycle: human ADMIN issues an inactive credential (1–90 day expiry), separately activates it, lists metadata, and can revoke it.
+- Secret handling: 256-bit random credential with `aionx_ag_` prefix; only SHA-256 digest is stored. Raw secret is returned once at issuance; list and later reads never return it.
+- Scope: `payment_intents:create` only. Authentication denies inactive, expired, revoked, paused-agent, issuer-disabled, issuer-removed-from-organization, or insufficient-scope credentials.
+- Runtime: `POST /v1/agent/payment-intents`; organization and agent identity are derived from the credential, not caller-supplied agent ID. The existing financial policy engine is applied. Audit event includes the agent identity.
+- Authority boundary: no credential permission to approve/reject, configure policies, link wallets, sign XDR, broadcast, reconcile, or access wallet keys. Human approval and wallet-owner signing remain separate.
+- Rate limiting: 60 requests/minute per credential in the current API process. This is process-local and must be replaced with shared atomic rate limiting before multi-instance/production scaling.
+- Documentation: `docs/AGENT-CREDENTIAL-RUNTIME.md`; README now links the guide and the dedicated test command.
+
+### Verification
+
+Code commit `0db235bb2f6a24f2129615fdad0bb74a41b56de7` passed GitHub Actions run [52989485848](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52989485848):
+
+- `identity`: PASS — Prisma client generation, TypeScript typecheck, identity tests and dedicated agent credential unit tests.
+- `postgres-integration`: PASS — PostgreSQL 18 migration deploy, schema-to-migration diff, migration status, typecheck, governed-payment integration, agent credential issue → activate → authenticate → revoke lifecycle, and append-only audit trigger.
+
+### Remaining release gates after this implementation
+
+1. Wallet-link challenge lifecycle still needs full PostgreSQL coverage for one-time nonce consumption, signature verification, expiry, replay prevention, concurrency and rollback.
+2. One witnessed end-to-end payment must prove credential → intent → policy → distinct human approval → wallet-owner signature → Stellar Testnet broadcast → Horizon verification → persisted reconciliation/audit evidence.
+3. The API is not yet deployed at this tested code revision. Render's last confirmed live API deploy remains `d23fe396bab222d4f932579a30125fd475f1965b`; do not infer deployment from CI success.
+4. The process-local rate limiter must be replaced before scaling beyond one API process. Independent security review and real customer/pilot validation remain external evidence gates.
+
+**Updated release decision:** The machine-agent credential lifecycle and payment-intent-only API path are implemented and CI-verified on `main`. This does not close the wallet-link, witnessed end-to-end, Render deployment, distributed rate-limiting, independent review, or customer validation gates. AION X remains a Stellar Testnet demonstration, not a production financial service.
