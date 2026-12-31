@@ -253,3 +253,16 @@ This update supersedes the earlier deployment-pending notes above.
 6. Independent security review, legal/operational validation and real customer/pilot evidence remain outstanding.
 
 **Release decision:** Wallet-link code, agent credential runtime, revocation enforcement, PostgreSQL migrations, API and demo deployments are now verified. This is still not production financial-service readiness: no live customer workflow has been witnessed, mobile compatibility is unverified, and the independent security/customer/legal gates remain open. AION X remains a Stellar Testnet demonstration.
+
+
+## Final deployment read-back — 31 December 2026
+
+The follow-up revocation-hardening commit is now CI-verified and deployed.
+
+- Latest API commit `1f7c17fd5eb95085489b567a7824b14f88750425`: GitHub Actions [52992672584](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52992672584) completed successfully.
+- Render API deploy `dep-dcr7fsmgekts7392q87g`: LIVE. Startup logs show Nest started successfully, ten migrations present with no pending migrations, and the wallet-link routes mapped exactly once.
+- Render demo deploy `dep-dcr7gi2vcj2c73ahu3p0`: LIVE. It uses `VITE_AION_X_API_BASE_URL=https://aion-x-api-knbr.onrender.com/v1`.
+- API `WALLET_LINK_DOMAIN` is configured. Render's environment-variable listing exposes key names only; the existing `CORS_ORIGINS` value was deliberately not read or overwritten. The runtime fails closed if the demo's HTTPS origin is not in that allowlist, so the allowlist must be confirmed in the Render dashboard before relying on live wallet-link requests.
+- Read-only database verification after deployment: ten migrations applied; all four new tables present; all application record counts remain zero.
+
+The deployment is live, but this does not establish that a wallet-link transaction or payment has been executed against production user records. The live database remains empty. The static-site build reported two moderate npm audit findings that need dependency review.
