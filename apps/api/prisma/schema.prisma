@@ -418,3 +418,52 @@ model WalletLinkChallenge {
   @@index([organizationId, createdByUserId, expiresAt])
   @@index([network, address, expiresAt])
 }
+
+
+model WalletLinkChallenge {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  createdByUserId String      @db.Uuid
+  label          String
+  network        String
+  address        String
+  domain         String
+  message        String
+  messageHash    String       @unique
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User         @relation("WalletLinkChallengeCreator", fields: [createdByUserId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdByUserId, expiresAt])
+  @@index([network, address, expiresAt])
+}
+
+model ConnectedWallet {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  userId         String       @db.Uuid
+  network        String
+  address        String
+  label          String
+  status         String       @default("VERIFIED")
+  verifiedAt     DateTime
+  revokedAt      DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation("ConnectedWalletOwner", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([network, address])
+  @@index([organizationId, userId, status])
+}
+
+model WalletLinkRateLimit {
+  keyHash      String   @db.VarChar(64)
+  windowStart  DateTime @db.Timestamptz(6)
+  requestCount Int      @default(0)
+
+  @@id([keyHash, windowStart])
+  @@index([windowStart])
+}
