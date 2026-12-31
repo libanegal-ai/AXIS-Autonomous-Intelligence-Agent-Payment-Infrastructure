@@ -103,3 +103,15 @@ Commit `183f6ad9a3168e26315d5dc90cd2ee8f7ba4c58c` extends the main-branch govern
 
 The change is committed to `main`. GitHub Actions has not yet returned a run for this exact commit at the time of this update; therefore these new assertions are **committed but CI-pending**, not yet reported as passing.
 
+### CI result for the rollback coverage
+
+The follow-up fix is committed as `55dd24555bbffca0d65a2aa9812b46d558450b0b`. GitHub Actions run [52987538927](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52987538927) completed successfully:
+
+- `identity`: PASS.
+- `postgres-integration`: PASS.
+- PostgreSQL 18 migration/schema checks: PASS.
+- Governed-payment integration test, including audit-failure rollback checks for intent creation, distinct approval and reconciliation: PASS.
+- Database-enforced append-only audit trigger: PASS.
+
+This supersedes the earlier CI-pending note for commit `183f6ad9a3168e26315d5dc90cd2ee8f7ba4c58c`. The verified follow-up commit is `55dd24555bbffca0d65a2aa9812b46d558450b0b`.
+
