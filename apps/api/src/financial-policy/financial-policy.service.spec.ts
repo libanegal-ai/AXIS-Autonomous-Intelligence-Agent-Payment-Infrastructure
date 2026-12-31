@@ -31,6 +31,7 @@ function fixture(overrides: Record<string, unknown> = {}, frozen = false) {
       },
     },
     organizationPaymentControl: { findUnique: async () => frozen ? { frozen: true } : null },
+    connectedWallet: { findFirst: async () => ({ id: "wallet-1" }) },
     agent: { findFirst: async () => ({ id: "agent-1" }) },
     agentSpendingPolicy: {
       findFirst: async () => ({
@@ -55,6 +56,7 @@ function fixture(overrides: Record<string, unknown> = {}, frozen = false) {
     service: new FinancialPolicyService(prisma as never, audit as never),
     get updated() { return updated; },
     get auditEvent() { return auditEvent; },
+    prisma,
   };
 }
 
@@ -93,6 +95,20 @@ test("a distinct approver can authorize a valid pending Testnet payment", async 
   assert.equal(result.status, "AUTHORIZED");
   assert.equal((f.updated as any).data.approvedByUserId, "approver-2");
   assert.equal((f.auditEvent as any).action, "PAYMENT_APPROVAL_GRANTED");
+});
+
+test("revoked source wallet blocks human payment approval", async () => {
+  const f = fixture();
+  f.prisma.$transaction = async (callback: (value: any) => unknown) => {
+    f.prisma.connectedWallet.findFirst = async () => null;
+    return callback(f.prisma);
+  };
+  await assert.rejects(
+    () => f.service.decide("org-1", "approver-2", "authorization-1", PaymentAuthorizationDecision.APPROVE),
+    (error: unknown) => error instanceof ForbiddenException && /Source wallet link was revoked/u.test(error.message),
+  );
+  assert.equal(f.updated, undefined);
+  assert.equal(f.auditEvent, undefined);
 });
 
 test("emergency payment freeze blocks a distinct approver", async () => {
