@@ -67,7 +67,7 @@ jobs:
           const audit = require("./audit.json");
           const findings = Object.entries(audit.vulnerabilities ?? {});
           for (const [name, finding] of findings) {
-            console.log(`${name}: ${finding.severity}; fixAvailable=${JSON.stringify(finding.fixAvailable)}`);
+            console.log(`${name}: ${finding.severity}; fixAvailable=${JSON.stringify(finding.fixAvailable)}; advisories=${JSON.stringify((finding.via ?? []).filter((item) => typeof item === "object").map((item) => ({ title: item.title, url: item.url, range: item.range })))}`);
           }
           const blocking = findings.filter(([, finding]) =>
             finding.severity === "high" || finding.severity === "critical"
