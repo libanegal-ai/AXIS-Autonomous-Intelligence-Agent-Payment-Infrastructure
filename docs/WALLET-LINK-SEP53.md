@@ -1,6 +1,6 @@
 # AION X — Stellar Wallet Ownership Linking (SEP-53)
 
-Status: backend lifecycle and Varial demo integration implemented; CI verification and live-device checks pending. Stellar Testnet only.
+Status: backend lifecycle and Varial demo integration implemented; API PostgreSQL/security CI and demo build passed. Live-device checks and Render deployment remain pending. Stellar Testnet only.
 
 ## Trust boundary
 
@@ -88,3 +88,10 @@ Challenge creation is limited to five requests per minute per user and organizat
 - The demo uses Varial SDK message signing, but desktop and iPhone/mobile-wallet compatibility, including return-to-app behavior, still require witnessed device testing.
 - Wallet linking is not payment approval. Human approval, wallet-owner transaction signing, Stellar broadcast and Horizon reconciliation remain distinct controls.
 - The connected-wallet registry is a user-owned link record; it does not grant an AI agent permission to sign or broadcast payments.
+
+
+## CI evidence — 31 December 2026
+
+- API checks: [GitHub Actions 52991756977](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52991756977) — PASS. Includes Prisma generation, TypeScript typecheck, identity and wallet-link unit tests, PostgreSQL 18 migration/schema parity, SEP-53 challenge verification, concurrent replay protection, atomic audit rollback, and append-only audit trigger.
+- Demo build: [GitHub Actions 52991737671](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52991737671) — PASS. Varial SEP-53 message-signing UI type-checks and builds.
+- The API and demo changes are not yet confirmed deployed together on Render. Production `WALLET_LINK_DOMAIN` and exact `CORS_ORIGINS` alignment remain required before the hosted challenge flow can work.
