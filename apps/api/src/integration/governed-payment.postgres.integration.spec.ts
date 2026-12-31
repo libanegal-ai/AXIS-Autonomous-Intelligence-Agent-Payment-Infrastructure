@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { Keypair } from "@stellar/stellar-sdk";
 import { AuditService } from "../identity/audit.service";
 import { FinancialPolicyService } from "../financial-policy/financial-policy.service";
+import { TestnetPaymentReconciliationService } from "../financial-policy/testnet-payment-reconciliation.service";
 
 test("PostgreSQL persists governed payment intent, distinct approval, idempotency and audit chain", {
   skip: !process.env.DATABASE_URL,
@@ -105,10 +106,49 @@ test("PostgreSQL persists governed payment intent, distinct approval, idempotenc
     assert.equal(approved.approvedByUserId, approver.id);
     assert.equal(approved.decision, "APPROVE");
 
+    // Exercise the real PostgreSQL reconciliation write while stubbing only the external Horizon boundary.
+    const transactionHash = "a".repeat(64);
+    const reconciliation = new TestnetPaymentReconciliationService(prisma as never, audit);
+    (reconciliation as any).horizon = {
+      transactions: () => ({
+        transaction: () => ({
+          call: async () => ({
+            hash: transactionHash,
+            successful: true,
+            ledger_attr: 6_470_858,
+            source_account: sourceAddress,
+            memo_type: "none",
+          }),
+        }),
+      }),
+      operations: () => ({
+        forTransaction: () => ({
+          limit: () => ({
+            call: async () => ({
+              records: [{
+                type: "payment",
+                from: sourceAddress,
+                to: recipient,
+                amount: "2.0000000",
+                asset_type: "native",
+              }],
+            }),
+          }),
+        }),
+      }),
+    };
+    const executed = await reconciliation.verify(organization.id, approver.id, intent.id, transactionHash);
+    assert.equal(executed?.status, "EXECUTED");
+    assert.equal(executed?.stellarTransactionHash, transactionHash);
+    assert.equal(executed?.stellarLedger, 6_470_858);
+
+    const duplicateVerification = await reconciliation.verify(organization.id, approver.id, intent.id, transactionHash);
+    assert.equal(duplicateVerification?.status, "EXECUTED", "reconciling the same transaction must be idempotent");
+
     const verification = await audit.verify(organization.id);
     assert.equal(verification.verified, true);
     assert.equal(verification.complete, true);
-    assert.equal(verification.checked, 2);
+    assert.equal(verification.checked, 3);
   } finally {
     await prisma.$disconnect();
   }
