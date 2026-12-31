@@ -79,3 +79,16 @@ The currently deployed schema does not contain an `AgentCredential` or `AgentCre
 [PR #73](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/pull/73) passed API and PostgreSQL 18 checks in [run 52644271126](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52644271126), then was squash-merged into the Full Orbit integration branch. It makes policy/payment/approval/freeze/reconciliation writes atomic with their audit events and adds rollback tests. It has **not** been merged to `main` or deployed to Render.
 
 PR #71 remains Draft and currently not mergeable against the latest `main`. It must be reconciled with current main and the remaining agent-credential/wallet-link implementation before release. The live Render database has no payment authorization or audit-event records, so a witnessed API-governed payment is still outstanding.
+
+## Verification update — 31 December 2026
+
+The latest API governance hardening commit is `4c7cd6a25bf83cb15ea0d787ab9256be783a014c`.
+
+- [GitHub Actions run 52986870859](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52986870859) completed with **success**.
+- The `identity` job passed, including API type-check and identity, financial-policy, wallet and Stellar-boundary tests.
+- The `postgres-integration` job passed against disposable PostgreSQL 18: Prisma schema validation, migration application/history checks, API type-check, governed-payment integration test and database-enforced append-only audit-trigger checks.
+- The governed-payment integration test now exercises the approval-to-reconciliation path against PostgreSQL, stubbing only the external Horizon HTTP boundary. It checks persisted `EXECUTED` status, transaction hash and ledger, duplicate reconciliation idempotency, and the resulting three-event audit chain.
+- The same integration test includes rejection assertions for transaction-limit, network-allowlist and recipient-allowlist violations, as well as requester self-approval rejection.
+
+**Important boundary:** This CI success proves the checked-in code and disposable PostgreSQL integration scenario pass. It does not prove that this commit is deployed to Render, that the live Render database contains a witnessed governed payment, or that the complete machine-credential agent runtime and wallet-link lifecycle are live. Those acceptance gates remain open until their own evidence is attached.
+
