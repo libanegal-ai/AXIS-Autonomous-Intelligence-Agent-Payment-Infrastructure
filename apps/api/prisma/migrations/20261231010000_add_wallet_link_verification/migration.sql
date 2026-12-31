@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS "ConnectedWallet" (
   "updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "ConnectedWallet_pkey" PRIMARY KEY ("id")
 );
+CREATE UNIQUE INDEX IF NOT EXISTS "ConnectedWallet_organizationId_network_address_key"
+  ON "ConnectedWallet"("organizationId", "network", "address");
 CREATE INDEX IF NOT EXISTS "ConnectedWallet_organizationId_network_status_idx"
   ON "ConnectedWallet"("organizationId", "network", "status");
 CREATE INDEX IF NOT EXISTS "ConnectedWallet_userId_status_idx"
