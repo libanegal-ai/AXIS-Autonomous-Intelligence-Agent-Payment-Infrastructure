@@ -86,7 +86,7 @@ export class AionWalletConnectModule {
     return { address };
   }
 
-  async signTransaction(xdr: string, opts?: { networkPassphrase?: string; address?: string }): Promise<{ signedTxXdr: string }> {
+  async signTransaction(xdr: string, opts?: { networkPassphrase?: string; address?: string }): Promise<{ signedTxXdr: string; signerAddress?: string }> {
     if (opts?.networkPassphrase && opts.networkPassphrase !== "Test SDF Network ; September 2015") {
       throw new Error("AION X demo accepts Stellar Testnet signing only.");
     }
@@ -97,10 +97,10 @@ export class AionWalletConnectModule {
       request: { method: SIGN_XDR, params: { xdr } },
     });
     if (!result?.signedXDR) throw new Error("WalletConnect returned no signed transaction.");
-    return { signedTxXdr: result.signedXDR };
+    return { signedTxXdr: result.signedXDR, signerAddress: opts?.address };
   }
 
-  async signMessage(message: string, opts?: { networkPassphrase?: string; address?: string }): Promise<{ signedMessage: string }> {
+  async signMessage(message: string, opts?: { networkPassphrase?: string; address?: string }): Promise<{ signedMessage: string; signerAddress?: string }> {
     if (opts?.networkPassphrase && opts.networkPassphrase !== "Test SDF Network ; September 2015") {
       throw new Error("AION X demo accepts Stellar Testnet message signing only.");
     }
@@ -111,7 +111,7 @@ export class AionWalletConnectModule {
       request: { method: SIGN_MESSAGE, params: { message } },
     });
     if (!result?.signature) throw new Error("WalletConnect returned no message signature.");
-    return { signedMessage: result.signature };
+    return { signedMessage: result.signature, signerAddress: opts?.address };
   }
 
   async signAuthEntry(): Promise<{ signedAuthEntry: string }> {
