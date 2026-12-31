@@ -1,0 +1,97 @@
+name: AION X Security and Quality Gates
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/api/**"
+      - "apps/demo/**"
+      - ".github/workflows/security-quality-gates.yml"
+      - "SECURITY.md"
+      - "docs/SECURITY-REVIEW-READINESS.md"
+  push:
+    branches: [main]
+    paths:
+      - "apps/api/**"
+      - "apps/demo/**"
+      - ".github/workflows/security-quality-gates.yml"
+      - "SECURITY.md"
+      - "docs/SECURITY-REVIEW-READINESS.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aion-x-security-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API typecheck, build, tests and dependency audit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/aion_x_ci?schema=public
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Validate Prisma schema
+        run: npx prisma validate
+      - name: Generate Prisma client
+        run: npx prisma generate
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+      - name: Identity and authentication tests
+        run: npm run test:identity
+      - name: Agent credential tests
+        run: npm run test:agent-credentials
+      - name: Wallet-link tests
+        run: npm run test:wallet-links
+      - name: Financial policy tests
+        run: npm run test:policy
+      - name: Wallet and Stellar tests
+        run: |
+          npm run test:wallet
+          npm run test:stellar
+      - name: Signing, XDR and custody-boundary tests
+        run: |
+          npm run test:signing
+          npm run test:xdr
+          npm run test:custody
+      - name: Fail on high or critical dependency advisories
+        run: npm audit --audit-level=high
+
+  demo:
+    name: Demo typecheck, production build and dependency audit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/demo
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/demo/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Production build (includes TypeScript project checks)
+        run: npm run build
+      - name: Fail on high or critical dependency advisories
+        run: npm audit --audit-level=high
