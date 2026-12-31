@@ -3,7 +3,7 @@
 **Prepared:** 28 December 2026  
 **Last updated and verified against Horizon Testnet:** `2026-12-29T18:23:00Z`  
 **Network:** Stellar Testnet  
-**Purpose:** Public index of all twenty-two reported Stellar Testnet transactions (twelve independently verified and nine owner-reported) for AION X.  
+**Purpose:** Public index of all twenty-three reported Stellar Testnet transactions (twelve independently verified and eleven owner-reported) for AION X.  
 **Canonical consolidated table:** [AION-X-TESTNET-EVIDENCE.md](../../AION-X-TESTNET-EVIDENCE.md)
 
 ## Independently verified transaction records (12 / 12)
@@ -183,3 +183,19 @@ All 12 transactions below returned `successful: true` from `https://horizon-test
 - Transaction hash: [`0aa8c8d1333c7a35d309c1147769bc2f3250b0a0ec3d83df98c0e7b5f4aede25`](https://horizon-testnet.stellar.org/transactions/0aa8c8d1333c7a35d309c1147769bc2f3250b0a0ec3d83df98c0e7b5f4aede25)
 - Stellar Expert: [Transaction #22](https://stellar.expert/explorer/testnet/tx/0aa8c8d1333c7a35d309c1147769bc2f3250b0a0ec3d83df98c0e7b5f4aede25)
 - Detailed record: [STELLAR-TESTNET-TRANSACTION-0AA8C8D1.md](STELLAR-TESTNET-TRANSACTION-0AA8C8D1.md)
+
+
+### Transaction #23 — F3AECB26
+
+- Status: Successful (owner-reported; independent Horizon re-check pending)
+- Ledger: 6542362
+- Processed: 2026-12-31 16:44:32 UTC
+- Source: `GAVZAL…JAUQFL`
+- Sequence: `27690551805476892`
+- Size: 216 bytes
+- Max fee / fee charged: 0.00001 XLM / 0.00001 XLM
+- Valid before: 2026-12-31 16:47:24 UTC
+- Amount, destination and operation: not supplied; not inferred.
+- Hash: [`f3aecb269962053949d1b65b1b49597fec44e5ce41c3967a0562a9027c76d99c`](https://horizon-testnet.stellar.org/transactions/f3aecb269962053949d1b65b1b49597fec44e5ce41c3967a0562a9027c76d99c)
+- Stellar Expert: [Transaction #23](https://stellar.expert/explorer/testnet/tx/f3aecb269962053949d1b65b1b49597fec44e5ce41c3967a0562a9027c76d99c)
+- Detailed record: [STELLAR-TESTNET-TRANSACTION-F3AECB26.md](STELLAR-TESTNET-TRANSACTION-F3AECB26.md)
