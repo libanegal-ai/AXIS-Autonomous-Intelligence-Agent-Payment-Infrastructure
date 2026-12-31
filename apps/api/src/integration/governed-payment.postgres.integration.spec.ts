@@ -136,6 +136,11 @@ test("PostgreSQL persists governed payment intent, distinct approval, idempotenc
       data: { status: "REVOKED", revokedAt: new Date() },
     });
     await assert.rejects(
+      () => service.requestAuthorization(organization.id, requester.id, input),
+      /Source wallet must be SEP-53 verified and linked/u,
+      "idempotent retry must not bypass a revoked source wallet link",
+    );
+    await assert.rejects(
       () => service.decide(organization.id, approver.id, intent.id, "APPROVE", "wallet link revoked"),
       /Source wallet link was revoked/u,
       "revoking the linked source wallet must block human approval",
