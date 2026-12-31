@@ -1,5 +1,5 @@
 name: Full Orbit Demo CI
-# Builds the browser payment demo on relevant changes and supports manual verification.
+# Builds the browser payment demo, verifies the compressed bundle, and blocks high-risk dependencies.
 
 on:
   workflow_dispatch:
