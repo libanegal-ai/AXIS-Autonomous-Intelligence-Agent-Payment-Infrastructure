@@ -87,7 +87,7 @@ test("creates a short-lived domain, user, organization, network and address-boun
   assert.match(result.message, new RegExp("Organization: " + ORG, "u"));
   assert.match(result.message, /Purpose: Prove control of this wallet address/u);
   assert.ok(Date.parse(result.expiresAt) > Date.now());
-  assert.equal(h.savedChallenge?.messageHash, undefined); // Challenge persistence is performed inside the transaction mock below.
+  assert.match(String(h.savedChallenge?.messageHash), /^[a-f0-9]{64}$/u);
 });
 
 test("verifies a SEP-53 signature and persists a verified wallet", async () => {
