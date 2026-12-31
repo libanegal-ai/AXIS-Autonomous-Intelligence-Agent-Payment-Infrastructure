@@ -1,62 +1,84 @@
 # AGENTS.md — AION X Judge & Automation Guide
 
 **Project:** AION X — Governed AI Agent Payments & Financial Infrastructure (`Axis Ledger Lab Ltd`)  
-**Hackathon:** Stellar Hacks: Full Orbit 2026 (`🟡 Medium — Agent Wallet with Real Limits` + `Wider reach: @stellar/varial-sdk 7.0.0`)  
-**Note on naming:** *AION X* is developed by Axis Ledger Lab Ltd and is **not** the separate Stellar ecosystem DeFi protocol named `AXIS`.
+**Hackathon:** Stellar Hacks: Full Orbit 2026  
+**Hosting decision:** Render is the sole supported hosting platform for this repository. Vercel is not an approved deployment target.
 
-## What this repository contains
+## Repository structure
 
-- `apps/api/` — NestJS + Prisma + PostgreSQL backend implementing:
-  - `src/identity/` — session auth, MFA (TOTP + encrypted secrets + recovery codes), RBAC (`OrganizationAccessGuard`), sliding-window `AuthRateLimiter`, append-only hash-chained `AuditService` (`recordInTransaction`).
-  - `src/financial-policy/` — deterministic spending policy engine (per-tx/daily/monthly limits, allowlists, emergency freeze/unfreeze), sponsor non-self-approval, 7-decimal Stellar precision validation, and atomic Horizon Testnet reconciliation (`testnet-payment-reconciliation.service.ts`).
-  - `src/wallet/` & `src/stellar/` — wallet boundary checks and Stellar Testnet SDK gateway (`@stellar/stellar-sdk` `17.5.0`).
-  - `src/signing/` — fail-closed envelope binding, independent XDR verification (`stellar-xdr-verifier.ts`), and custody-adapter interface (no API-process private keys).
-  - `prisma/` — schema and ordered PostgreSQL migrations including an append-only `AuditEvent` trigger.
-- `apps/demo/` — Vite + TypeScript web interface using `@stellar/stellar-sdk` `17.5.0` and `@stellar/varial-sdk` `7.0.0`.
-- `AION-X-TESTNET-EVIDENCE.md` — **12 / 12** Horizon-verified Stellar Testnet native XLM payments (**3,143.0000000 XLM** total, checked `2026-12-29T18:23:00Z`).
-- `docs/DORAHACKS-SUBMISSION-COPY.md` — judge-facing copy matching the verified repository scope.
+- `apps/api/` — NestJS + Prisma + PostgreSQL backend.
+- `apps/demo/` — Vite + TypeScript browser demo using Stellar SDK and Varial wallet SDK.
+- `.github/workflows/` — CI checks and Render public-endpoint smoke tests.
+- `docs/RENDER-HOSTING-DEPLOYMENT.md` — authoritative Render service and release record.
+- `AION-X-TESTNET-EVIDENCE.md` — Stellar Testnet transaction evidence.
 
-## How to run
-
-### 1. Start the demo UI (one command after clone)
+## Run the demo
 
 ```bash
-cd apps/demo && npm ci && npm run dev
+cd apps/demo
+npm ci
+npm run dev
 ```
 
-No secrets are required for the demo UI. Optional env vars live in `apps/demo/.env.example` (if present) or defaults to the public API / local dev URL.
+## Validate the API
 
-### 2. Validate, build, and test the API
+Use a disposable PostgreSQL database. Never point local tests at the Render production database.
 
 ```bash
-cd apps/api && npm ci && DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_ci?schema=public" npx prisma validate && DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_ci?schema=public" npx prisma generate && npm run typecheck && npm run build && npm run test:identity && npm run test:policy && npm run test:wallet && npm run test:stellar && npm run test:signing && npm run test:xdr && npm run test:custody
+cd apps/api
+npm ci
+export DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_ci?schema=public"
+npx prisma validate
+npx prisma generate
+npm run typecheck
+npm run build
+npm run test:identity
+npm run test:agent-credentials
+npm run test:policy
+npm run test:wallet
+npm run test:stellar
+npm run test:signing
+npm run test:xdr
+npm run test:custody
 ```
 
-To run the API locally against a **disposable** PostgreSQL database, copy `apps/api/.env.example` to `apps/api/.env`, set `DATABASE_URL`, generate a local `MFA_ENCRYPTION_KEY`, apply migrations only to that disposable database, and run `npm run start:dev`. Never commit `.env` or run migrations against an unverified shared/production database.
+## Render deployment
 
-### Environment variables (no secrets)
+- **Demo:** https://aion-x-full-orbit-demo.onrender.com
+- **API:** https://aion-x-api-knbr.onrender.com
+- **API health:** https://aion-x-api-knbr.onrender.com/v1/health
+- **Render deployment record:** [docs/RENDER-HOSTING-DEPLOYMENT.md](docs/RENDER-HOSTING-DEPLOYMENT.md)
 
-- `DATABASE_URL` — disposable PostgreSQL connection string (`postgresql://USER:PASSWORD@HOST:5432/aion_x?schema=public`)
-- `MFA_ENCRYPTION_KEY` — 32-byte base64 key generated locally for encrypting TOTP secrets
-- `CORS_ORIGINS` — comma-separated allowed origins (defaults to `http://localhost:5173`)
-- `PORT` — HTTP port (defaults to `3000`)
+Render service configuration, current deployed commits, environment-variable names and release gates must be checked against the Render dashboard before claiming a deployment is current. A successful build or HTTP health check is not proof of a complete governed payment journey.
 
-## Verify on-chain Stellar Testnet evidence
+## API environment variables
 
-All 12 full 64-character hashes are listed in `AION-X-TESTNET-EVIDENCE.md`. Example check:
+Configure secrets only in the Render API service environment or a trusted local secret store. Never commit actual values.
 
-```bash
-curl -s https://horizon-testnet.stellar.org/transactions/cb325c84f4f0e5ced6cefbb6896a8a2a634e59d989162376b7a008e3a88137be | jq '{hash, successful, ledger, source_account, created_at}'
-```
+- `DATABASE_URL` — PostgreSQL connection string.
+- `MFA_ENCRYPTION_KEY` — base64-encoded 32-byte encryption key.
+- `CORS_ORIGINS` — exact comma-separated browser origins, including `https://aion-x-full-orbit-demo.onrender.com`.
+- `WALLET_LINK_DOMAIN` — canonical frontend hostname only: `aion-x-full-orbit-demo.onrender.com`.
+- `AION_X_BOOTSTRAP_SECRET` — optional one-time secret (minimum 32 characters); remove immediately after first-owner bootstrap.
+- `PORT` — HTTP port; Render supplies this at runtime.
 
-## Live endpoints (HTTP 200 checked `2026-12-29T18:22Z`)
+Do not print or paste secret values into issues, pull requests, chat, CI logs or documentation.
 
-- Full Orbit Demo: `https://aion-x-full-orbit.onrender.com`
-- Demo: `https://aion-x-demo.onrender.com`
-- API Health: `https://aion-x-api-knbr.onrender.com/v1/health`
+## Hosting and deployment guardrails
 
-## Honest scope & non-goals
+1. Render is the only supported host for the demo, API and database.
+2. GitHub Actions may run tests and read-only Render smoke checks; they must not deploy this repository to Vercel.
+3. Do not add `vercel.json`, `.vercel/project.json`, Vercel CLI deployment commands or Vercel deployment actions.
+4. Do not remove or alter Render service configuration, database migrations, wallet signing boundaries or Stellar Testnet evidence as part of hosting cleanup.
+5. Do not run destructive Prisma commands against shared or production databases.
+6. Keep the API and demo deployment branches aligned with [docs/RENDER-HOSTING-DEPLOYMENT.md](docs/RENDER-HOSTING-DEPLOYMENT.md).
 
-- **Implemented & tested:** Identity/MFA/RBAC, rate limiting, atomic hash-chained audit trail, spending policy engine, distinct human approval, XDR verifier, custody-adapter boundary, 7-decimal Horizon reconciliation, Vite + Varial SDK demo UI, and 12/12 Horizon-verified Testnet transfers.
-- **Not yet implemented / not claimed:** x402 or MPP live settlement, Soroban smart-account execution, USDC/Mainnet support, cross-chain treasury execution, customer/pilot traction, desktop/mobile WalletConnect compatibility matrix, witnessed single-intent agent-to-Horizon live video, or a signed independent security audit.
-- **Security boundary:** Agents never hold private keys and cannot approve, sign, broadcast, or reconcile their own requests.
+Vercel currently has historical Git-linked projects for this repository. Repository changes alone cannot disconnect those external Vercel project integrations. They must be disconnected or deleted in the Vercel dashboard by an account administrator; do not delete unrelated Vercel projects.
+
+## Security and evidence boundaries
+
+- Agents may create payment intents but must not approve, sign, broadcast, reconcile or access wallet keys.
+- Human approval and wallet-owner signing remain separate authorization boundaries.
+- Testnet transaction evidence does not prove autonomous agent execution or production readiness.
+- Do not claim Mainnet support, customer validation, regulatory approval or independent security certification without corresponding evidence.
+- Preserve the release gates documented in `docs/RENDER-HOSTING-DEPLOYMENT.md`.
