@@ -3,12 +3,12 @@
 **Prepared:** 28 December 2026  
 **Last updated and verified against Horizon Testnet:** `2026-12-29T18:23:00Z`  
 **Network:** Stellar Testnet  
-**Purpose:** Public index of all nineteen reported Stellar Testnet transactions (twelve independently verified and seven owner-reported) for AION X.  
+**Purpose:** Public index of all twenty reported Stellar Testnet transactions (twelve independently verified and eight owner-reported) for AION X.  
 **Canonical consolidated table:** [AION-X-TESTNET-EVIDENCE.md](../../AION-X-TESTNET-EVIDENCE.md)
 
 ## Independently verified transaction records (12 / 12)
 
-Seven further owner-reported records are listed below and are not included in the independently verified count.
+Eight further owner-reported records are listed below and are not included in the independently verified count.
 
 All 12 transactions below returned `successful: true` from `https://horizon-testnet.stellar.org/transactions/<hash>` and native XLM `payment` records from `/operations` when checked at `2026-12-29T18:23:00Z`. Total native XLM transferred: **3,143.0000000 XLM**.
 
@@ -61,9 +61,23 @@ All 12 transactions below returned `successful: true` from `https://horizon-test
 - Transaction hash: [`ba2235effd826be3baff6e5aebb8acc41466e49d2e911bbe658fd948de291d12`](https://horizon-testnet.stellar.org/transactions/ba2235effd826be3baff6e5aebb8acc41466e49d2e911bbe658fd948de291d12)
 - Stellar Expert: [Transaction #19](https://stellar.expert/explorer/testnet/tx/ba2235effd826be3baff6e5aebb8acc41466e49d2e911bbe658fd948de291d12)
 
+### Transaction #20 — 44174D6F
+
+- Status: Successful (owner-reported; independent Horizon re-check pending)
+- Ledger: 6542288
+- Processed: 2026-12-31 16:38:22 UTC
+- Source: `GAVZAL…JAUQFL`
+- Sequence: `27690551805476889`
+- Size: 216 bytes
+- Max fee / fee charged: 0.00001 XLM / 0.00001 XLM
+- Valid before: 2026-12-31 16:41:17 UTC
+- Amount, destination and operation: not supplied; not inferred.
+- Transaction hash: [`44174d6f383d2f1bc75aa80f90161fbecad4d442498b1b3b8e915258e221b3d2`](https://horizon-testnet.stellar.org/transactions/44174d6f383d2f1bc75aa80f90161fbecad4d442498b1b3b8e915258e221b3d2)
+- Stellar Expert: [Transaction #20](https://stellar.expert/explorer/testnet/tx/44174d6f383d2f1bc75aa80f90161fbecad4d442498b1b3b8e915258e221b3d2)
+
 ## Evidence boundaries
 
-- All entries are Stellar **Testnet** evidence, not mainnet value or proof of real-world commercial settlement. Entries #13–#19 are owner-reported and await independent Horizon verification; the known aggregate of 3,143 XLM covers only the first twelve transactions.
+- All entries are Stellar **Testnet** evidence, not mainnet value or proof of real-world commercial settlement. Entries #13–#20 are owner-reported and await independent Horizon verification; the known aggregate of 3,143 XLM covers only the first twelve transactions.
 - Successful wallet transfers do not by themselves demonstrate that the AION X application or an AI agent originated the payment.
 - They do not prove the full policy → human approval → wallet-owner signing → settlement verification workflow.
 - Do not claim production readiness, independent security approval, certification or regulatory authorization from these records.
@@ -79,6 +93,7 @@ All 12 transactions below returned `successful: true` from `https://horizon-test
 | 17 | Not supplied | Successful (owner-reported; Horizon re-check pending) | 6542217 | 2026-12-31 16:32:27 | [c0ddaf2e…85ca9173](https://horizon-testnet.stellar.org/transactions/c0ddaf2e4056c6608ba3d694fcf986616d2372d73914189257b5f9f985ca9173) |
 | 18 | Not supplied | Successful (owner-reported; Horizon re-check pending) | 6542240 | 2026-12-31 16:34:22 | [d3bae431…9e06ed2b](https://horizon-testnet.stellar.org/transactions/d3bae43168ba9f94b9e49712e5ad588492cbe943f8ee1bd97790b36b9e06ed2b) |
 | 19 | Not supplied | Successful (owner-reported; Horizon re-check pending) | 6542268 | 2026-12-31 16:36:42 | [ba2235ef…de291d12](https://horizon-testnet.stellar.org/transactions/ba2235effd826be3baff6e5aebb8acc41466e49d2e911bbe658fd948de291d12) |
+| 20 | Not supplied | Successful (owner-reported; Horizon re-check pending) | 6542288 | 2026-12-31 16:38:22 | [44174d6f…e221b3d2](https://horizon-testnet.stellar.org/transactions/44174d6f383d2f1bc75aa80f90161fbecad4d442498b1b3b8e915258e221b3d2) |
 
 - Source: `GAVZAL…JAUQFL` (abbreviated)
 - Sequence: `27690551805476882`
