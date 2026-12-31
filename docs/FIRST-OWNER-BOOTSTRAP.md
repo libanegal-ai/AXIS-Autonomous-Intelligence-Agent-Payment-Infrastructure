@@ -23,7 +23,8 @@ The Render PostgreSQL database was provisioned and migrated, but initially conta
    ```
 
 2. In Render Dashboard → `aion-x-api` → Environment, add `AION_X_BOOTSTRAP_SECRET` with that value. Do not paste the secret into GitHub or project documentation.
-3. Send one HTTPS request:
+3. Or use the Full Orbit demo’s **First-time Owner Setup** panel: enter the same secret, owner email, unique password, organization name and slug. The demo posts to the same endpoint and signs in after a successful bootstrap. The secret is cleared from the input on success.
+4. Send one HTTPS request instead if you prefer a terminal:
 
    ```bash
    curl -X POST "https://aion-x-api-knbr.onrender.com/v1/bootstrap/owner" \
@@ -37,9 +38,9 @@ The Render PostgreSQL database was provisioned and migrated, but initially conta
      }'
    ```
 
-4. Confirm the response returns `success: true`, an owner ID and organization ID.
-5. Immediately remove `AION_X_BOOTSTRAP_SECRET` from Render Environment and redeploy. The empty-database check already makes the endpoint unusable after the first owner exists, but removing the secret reduces exposure.
-6. Sign in through the Full Orbit demo using the owner email and password, then link the Stellar Testnet wallet with SEP-53.
+5. Confirm the response returns `success: true`, an owner ID and organization ID.
+6. Immediately remove `AION_X_BOOTSTRAP_SECRET` from Render Environment and redeploy. The empty-database check already makes the endpoint unusable after the first owner exists, but removing the secret reduces exposure.
+7. Sign in through the Full Orbit demo using the owner email and password, then link the Stellar Testnet wallet with SEP-53.
 
 ## Important
 
