@@ -68,6 +68,20 @@ test("PostgreSQL persists governed payment intent, distinct approval, idempotenc
       sourceAddress,
     };
 
+    const unlinkedSourceAddress = Keypair.random().publicKey();
+    await assert.rejects(
+      () => service.requestAuthorization(organization.id, requester.id, {
+        ...input,
+        idempotencyKey: "unlinked-wallet:" + suffix,
+        sourceAddress: unlinkedSourceAddress,
+      }),
+      /must be SEP-53 verified and linked/u,
+    );
+    const unlinkedIntent = await prisma.paymentAuthorizationRequest.findUnique({
+      where: { organizationId_idempotencyKey: { organizationId: organization.id, idempotencyKey: "unlinked-wallet:" + suffix } },
+    });
+    assert.equal(unlinkedIntent, null, "unlinked wallet must not create a payment authorization");
+
     const intent = await service.requestAuthorization(organization.id, requester.id, input);
     assert.equal(intent.status, "PENDING_APPROVAL");
     const persisted = await prisma.paymentAuthorizationRequest.findUniqueOrThrow({
