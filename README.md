@@ -50,7 +50,9 @@ cd apps/api && npm ci && DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_
 
 See [AGENTS.md](AGENTS.md) for the judge/automation quick reference and [docs/DORAHACKS-SUBMISSION-COPY.md](docs/DORAHACKS-SUBMISSION-COPY.md) for the aligned Full Orbit summary.
 
-### Render deployment status (updated `2026-12-29T20:16Z`)
+### Render deployment status (last recorded `2026-12-29T20:16Z`)
+
+These deployment details are historical observations from the recorded timestamp, not a claim of a fresh live check.
 
 - **Full Orbit demo (`apps/demo`):** https://aion-x-full-orbit-demo.onrender.com — Render reports `live` from `submission/full-orbit-final-ready`, commit `47df56c55d81e81a630eff7eeb3bea2832b55454` (deploy `dep-dcq19k2jnfac73dt03vg`).
 - **API:** https://aion-x-api-knbr.onrender.com — Render reports `live` from `main`, commit `d23fe396bab222d4f932579a30125fd475f1965b` (deploy `dep-dcq1219ksfps73fhvuug`).
@@ -73,14 +75,14 @@ See [AGENTS.md](AGENTS.md) for the judge/automation quick reference and [docs/DO
 | Policy engine, approval separation & 7-decimal Horizon reconciliation | Implemented & unit-tested | `apps/api/src/financial-policy/` (`test:policy` PASS) |
 | Wallet, Stellar SDK, XDR verifier & custody boundary | Implemented & unit-tested | `apps/api/src/wallet/`, `src/stellar/`, `src/signing/` |
 | Demo UI (`@stellar/varial-sdk` `7.0.0`) | Build PASS; Render deployment reported live; browser smoke test pending | `apps/demo/` (`npm run build` PASS) |
-| Stellar Testnet payment hashes | **12 / 12 Horizon-verified (`3,143 XLM`)** | [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) |
+| Stellar Testnet payment evidence | **23 reported total:** 12 earlier Horizon-verified; 9 additional Dec 31 hashes documented (operation recheck pending); 2 Dec 31 hashes still to recover | [Evidence index](docs/evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md) · [PR #92](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/pull/92) |
 | Dependency audit | `apps/api`: **`0 vulnerabilities`** · `apps/demo`: **`0 high`** | `npm audit` (2 moderate in `semver` via `@stellar/varial-sdk`) |
 | Single witnessed agent-to-Horizon live run, wallet device matrix, 5 user interviews/pilot & signed security review | **Open release gates** | Not yet claimed |
 
 ### Limitations
 
 - Stellar Testnet and native XLM only.
-- The 12 verified Testnet transfers prove on-chain settlement, not by themselves autonomous agent initiation or end-to-end governed execution.
+- The 12 earlier Horizon-verified Testnet transfers prove on-chain settlement, not by themselves autonomous agent initiation or end-to-end governed execution. Nine additional 31 December hashes are documented as owner-reported pending transaction/operation recheck; two further hashes remain to be recovered.
 - No production readiness, Mainnet custody, customer validation, regulatory approval, or independent security certification is claimed.
 
 ---
@@ -103,7 +105,7 @@ See the concise [AION X project summary](docs/AION-X-PROJECT-SUMMARY.md) for the
 - **Technical hardening and wallet-owner acceptance boundary:** [docs/AION-X-TECHNICAL-HARDENING.md](docs/AION-X-TECHNICAL-HARDENING.md)
 - **Consolidated Testnet evidence:** [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md)
 
-All **12 reported Stellar Testnet payments** have complete 64-character hashes and returned `successful: true` when independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z` (**3,143.0000000 XLM** total). The Full Orbit static demo's latest recovery build was deployed to Render at `2026-12-29T20:15:37Z`; see [docs/RENDER-HOSTING-DEPLOYMENT.md](docs/RENDER-HOSTING-DEPLOYMENT.md) for the current service record and verification boundaries. See [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) for the exact transaction evidence.
+The project owner reports **23 successful payments** in total: **12 earlier transactions** were independently verified against Stellar Horizon Testnet at `2026-12-29T18:23:00Z` (3,143.0000000 XLM); **11 additional payments** are reported for 31 December 2026. Of those 11, **9 distinct transaction hashes (#13–#21)** are documented in [the evidence index](docs/evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md), with transaction/operation-level Horizon recheck still pending, and **2 further hashes remain to be recovered**. Accordingly, 23 is the owner-reported aggregate, not a claim that all 23 have been independently verified. Historical Render observations are recorded in [docs/RENDER-HOSTING-DEPLOYMENT.md](docs/RENDER-HOSTING-DEPLOYMENT.md); do not treat them as a fresh live check. See [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) for the 12 earlier verified transactions.
 
 ## Overview
 
@@ -168,7 +170,7 @@ The design groups capabilities into logical modules. It does not require a separ
 
 ## Recorded Stellar Testnet payment demonstrations
 
-**Current evidence count:** **12 / 12** reported Stellar Testnet native XLM payments have complete 64-character hashes and returned `successful: true` when independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z` (**3,143.0000000 XLM** total). Previously partial hashes `#9` and `#10` were recovered directly from Horizon. See the full table and verification caveats in [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md).
+**Current evidence reconciliation (31 December 2026):** **23 payments are owner-reported in total** — 12 earlier payments are independently Horizon-verified (3,143.0000000 XLM); 11 further payments are reported on 31 December. Nine unique hashes (#13–#21) are documented but still require a fresh Horizon transaction and operation-level recheck; two additional hashes are not yet located. No amount is inferred for the nine new records. See [the transaction evidence index](docs/evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md) for the reconciliation and [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) for the 12 earlier verified payments.
 
 ### 10 XLM native payment
 
