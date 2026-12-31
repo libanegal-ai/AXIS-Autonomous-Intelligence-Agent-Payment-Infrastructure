@@ -34,7 +34,7 @@ No secrets are required for the demo UI. Open the local URL printed by Vite.
 ### Run API validation, build, and tests
 
 ```bash
-cd apps/api && npm ci && DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_ci?schema=public" npx prisma validate && DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_ci?schema=public" npx prisma generate && npm run typecheck && npm run build && npm run test:identity && npm run test:policy && npm run test:wallet && npm run test:stellar && npm run test:signing && npm run test:xdr && npm run test:custody
+cd apps/api && npm ci && DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_ci?schema=public" npx prisma validate && DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_ci?schema=public" npx prisma generate && npm run typecheck && npm run build && npm run test:identity && npm run test:agent-credentials && npm run test:policy && npm run test:wallet && npm run test:stellar && npm run test:signing && npm run test:xdr && npm run test:custody
 ```
 
 ### Environment variables (API only, no secrets committed)
@@ -93,6 +93,7 @@ See the concise [AION X project summary](docs/AION-X-PROJECT-SUMMARY.md) for the
 - **Live Render demo:** https://aion-x-full-orbit-demo.onrender.com
 - **Render API health endpoint:** https://aion-x-api-knbr.onrender.com/v1/health
 - **Judge walkthrough:** [AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md](AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
+- **Machine-agent credential runtime:** [docs/AGENT-CREDENTIAL-RUNTIME.md](docs/AGENT-CREDENTIAL-RUNTIME.md)
 - **Complete end-to-end workflow and Working Product acceptance:** [AION-X-END-TO-END-WORKFLOW-AND-WORKING-PRODUCT-ACCEPTANCE.md](AION-X-END-TO-END-WORKFLOW-AND-WORKING-PRODUCT-ACCEPTANCE.md)
 - **Final release status and acceptance gates:** [AION-X-FINAL-RELEASE-STATUS.md](AION-X-FINAL-RELEASE-STATUS.md)
 - **Technical hardening and wallet-owner acceptance boundary:** [docs/AION-X-TECHNICAL-HARDENING.md](docs/AION-X-TECHNICAL-HARDENING.md)
