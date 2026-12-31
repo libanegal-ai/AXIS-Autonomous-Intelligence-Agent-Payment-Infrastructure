@@ -110,6 +110,16 @@ export class AgentCredentialService {
         !credential.scopes.includes(CREDENTIAL_SCOPE)) {
       throw new UnauthorizedException("Agent credential is inactive, expired, revoked or insufficiently scoped.");
     }
+    const [membership, issuer] = await Promise.all([
+      this.prisma.membership.findUnique({
+        where: { organizationId_userId: { organizationId: credential.organizationId, userId: credential.issuedByUserId } },
+        select: { userId: true },
+      }),
+      this.prisma.user.findUnique({ where: { id: credential.issuedByUserId }, select: { status: true } }),
+    ]);
+    if (!membership || issuer?.status !== "ACTIVE") {
+      throw new UnauthorizedException("The credential issuer no longer has active organization access.");
+    }
     this.rateLimiter.consume("agent-credential:" + credential.id, 60, 60_000);
     await this.prisma.agentCredential.updateMany({
       where: { id: credential.id, revokedAt: null, expiresAt: { gt: now } },
