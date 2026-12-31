@@ -1,9 +1,10 @@
 # AION X — Stellar Testnet Transaction Evidence Index
 
 **Prepared:** 28 December 2026  
-**Last updated and verified against Horizon Testnet:** `2026-12-29T18:23:00Z`  
+**Index updated:** 31 December 2026  
+**Last independent Horizon verification of the original 12 records:** `2026-12-29T18:23:00Z`  
 **Network:** Stellar Testnet  
-**Purpose:** Public index of all twelve Stellar Testnet transactions independently verified for AION X.  
+**Purpose:** Reconciled public index of 23 owner-reported payments, including 12 earlier Horizon-verified transactions and nine additional hashes awaiting recheck.  
 **Canonical consolidated table:** [AION-X-TESTNET-EVIDENCE.md](../../AION-X-TESTNET-EVIDENCE.md)
 
 ## Reported payment total — reconciliation status
