@@ -128,6 +128,23 @@ test("PostgreSQL persists governed payment intent, distinct approval, idempotenc
       /Requester cannot approve their own payment/u,
     );
 
+    const linkedSourceWallet = await prisma.connectedWallet.findFirstOrThrow({
+      where: { organizationId: organization.id, network: "stellar-testnet", address: sourceAddress },
+    });
+    await prisma.connectedWallet.update({
+      where: { id: linkedSourceWallet.id },
+      data: { status: "REVOKED", revokedAt: new Date() },
+    });
+    await assert.rejects(
+      () => service.decide(organization.id, approver.id, intent.id, "APPROVE", "wallet link revoked"),
+      /Source wallet link was revoked/u,
+      "revoking the linked source wallet must block human approval",
+    );
+    await prisma.connectedWallet.update({
+      where: { id: linkedSourceWallet.id },
+      data: { status: "VERIFIED", revokedAt: null },
+    });
+
     const decision = await service.decide(organization.id, approver.id, intent.id, "APPROVE", "Independent integration approval");
     assert.equal(decision.status, "AUTHORIZED");
     const approved = await prisma.paymentAuthorizationRequest.findUniqueOrThrow({ where: { id: intent.id } });
@@ -166,6 +183,23 @@ test("PostgreSQL persists governed payment intent, distinct approval, idempotenc
         }),
       }),
     };
+    await prisma.connectedWallet.update({
+      where: { id: linkedSourceWallet.id },
+      data: { status: "REVOKED", revokedAt: new Date() },
+    });
+    await assert.rejects(
+      () => reconciliation.verify(organization.id, approver.id, intent.id, transactionHash),
+      /Source wallet link was revoked or is no longer verified/u,
+      "revoking the linked source wallet must block reconciliation",
+    );
+    const stillAuthorized = await prisma.paymentAuthorizationRequest.findUniqueOrThrow({ where: { id: intent.id } });
+    assert.equal(stillAuthorized.status, "AUTHORIZED");
+    assert.equal(stillAuthorized.stellarTransactionHash, null);
+    await prisma.connectedWallet.update({
+      where: { id: linkedSourceWallet.id },
+      data: { status: "VERIFIED", revokedAt: null },
+    });
+
     const executed = await reconciliation.verify(organization.id, approver.id, intent.id, transactionHash);
     assert.equal(executed?.status, "EXECUTED");
     assert.equal(executed?.stellarTransactionHash, transactionHash);
