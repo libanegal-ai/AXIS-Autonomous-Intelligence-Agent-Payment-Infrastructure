@@ -50,7 +50,8 @@ export class WalletLinksService {
       "Nonce: " + nonce,
       "Expires: " + expiresAt.toISOString(),
       "Purpose: Link this public wallet to the organization. This message does not authorize a payment.",
-    ].join("\n");
+    ].join("
+");
     const challenge = await this.prisma.walletLinkChallenge.create({
       data: {
         organizationId: input.organizationId,
@@ -82,7 +83,8 @@ export class WalletLinksService {
         expiresAt: { gt: new Date() },
       },
     });
-    if (!challenge || challenge.message !== input.message) throw new UnauthorizedException("Wallet-link challenge is invalid, expired or already used.");\n    if (canonicalDomain(input.origin) !== challenge.domain) throw new UnauthorizedException("Wallet-link verification origin does not match the challenge domain.");
+    if (!challenge || challenge.message !== input.message) throw new UnauthorizedException("Wallet-link challenge is invalid, expired or already used.");
+    if (canonicalDomain(input.origin) !== challenge.domain) throw new UnauthorizedException("Wallet-link verification origin does not match the challenge domain.");
     let signature: Buffer;
     try {
       signature = Buffer.from(input.signature, "base64");
