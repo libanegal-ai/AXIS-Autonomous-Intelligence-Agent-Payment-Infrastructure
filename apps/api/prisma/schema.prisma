@@ -99,7 +99,9 @@ model Organization {
   auditChainHead AuditChainHead?
   spendingPolicies AgentSpendingPolicy[]
   paymentAuthorizations PaymentAuthorizationRequest[]
-  paymentControl OrganizationPaymentControl?\n  connectedWallets ConnectedWallet[]\n  walletLinkChallenges WalletLinkChallenge[]
+  paymentControl OrganizationPaymentControl?
+  connectedWallets ConnectedWallet[]
+  walletLinkChallenges WalletLinkChallenge[]
 }
 
 model User {
@@ -116,7 +118,9 @@ model User {
   mfaCredential MfaCredential?
   requestedPaymentAuthorizations PaymentAuthorizationRequest[] @relation("PaymentAuthorizationRequester")
   approvedPaymentAuthorizations PaymentAuthorizationRequest[] @relation("PaymentAuthorizationApprover")
-  updatedPaymentControls OrganizationPaymentControl[]\n  connectedWallets ConnectedWallet[]\n  walletLinkChallenges WalletLinkChallenge[]
+  updatedPaymentControls OrganizationPaymentControl[]
+  connectedWallets ConnectedWallet[]
+  walletLinkChallenges WalletLinkChallenge[]
 }
 
 model Membership {
@@ -369,7 +373,9 @@ model MfaRecoveryCode {
 
   @@index([credentialId, usedAt])
 }
-\n\nmodel ConnectedWallet {
+
+
+model ConnectedWallet {
   id             String       @id @default(uuid()) @db.Uuid
   organizationId String       @db.Uuid
   userId         String       @db.Uuid
