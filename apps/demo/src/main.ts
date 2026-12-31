@@ -388,7 +388,7 @@ linkWalletButton.addEventListener("click", async () => {
     }
     const signature = typeof signed.signedMessage === "string"
       ? signed.signedMessage
-      : btoa(String.fromCharCode(...Array.from(signed.signedMessage)));
+      : btoa(String.fromCharCode(...Array.from(signed.signedMessage as Uint8Array)));
     linkStatus.textContent = "Verifying the signature and consuming the one-time challenge…";
     const verifyResponse = await fetch(base + "/wallet-links/verify", {
       method: "POST",
