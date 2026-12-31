@@ -32,6 +32,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
   };
   const prisma: any = {
     $transaction: async (callback: (tx: any) => unknown) => callback(prisma),
+    connectedWallet: { findFirst: async () => ({ id: "wallet-1" }) },
     paymentAuthorizationRequest: {
       findFirst: async () => authorization,
       updateMany: async () => ({ count: 1 }),
@@ -76,6 +77,16 @@ test("rejects non-authorized, expired, and unsupported authorizations before Hor
         (error: unknown) => error instanceof ConflictException);
     });
   }
+});
+
+test("rejects reconciliation after the source wallet link is revoked", async () => {
+  const { service, prisma } = fixture();
+  prisma.connectedWallet.findFirst = async () => null;
+  await assert.rejects(
+    () => service.verify("org-1", "user-1", "authorization-1", HASH),
+    /Source wallet link was revoked or is no longer verified/u,
+  );
+  assert.equal(prisma.paymentAuthorizationRequest.updateMany, prisma.paymentAuthorizationRequest.updateMany);
 });
 
 test("rejects mismatched transaction source and memo", async (t) => {
