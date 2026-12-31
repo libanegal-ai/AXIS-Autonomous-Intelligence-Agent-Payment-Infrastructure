@@ -149,10 +149,10 @@ const linkStatus = el<HTMLDivElement>("linkStatus");
 
 function refreshWalletLinkAvailability() {
   const selected = apiOrganizations.find((org) => org.id === organizationSelect.value);
-  const canAdminister = selected?.role === "OWNER" || selected?.role === "ADMIN";
-  linkWalletButton.disabled = !apiToken || !wallet || !canAdminister || busy;
-  if (apiToken && wallet && !canAdminister) {
-    linkStatus.textContent = "Wallet linking requires OWNER or ADMIN organization access.";
+  const hasMembership = Boolean(selected);
+  linkWalletButton.disabled = !apiToken || !wallet || !hasMembership || busy;
+  if (apiToken && wallet && !hasMembership) {
+    linkStatus.textContent = "Select an organization where your account is a member.";
   }
 }
 
@@ -285,15 +285,15 @@ linkWalletButton.addEventListener("click", async () => {
       Authorization: "Bearer " + apiToken,
       "X-Organization-Id": organizationId,
     };
-    const challengeResponse = await fetch(base + "/organizations/current/wallet-link-challenges", {
+    const challengeResponse = await fetch(base + "/wallet-links/challenges", {
       method: "POST",
       headers,
       body: JSON.stringify({ address: wallet.address, label, network: "stellar-testnet" }),
     });
     const challenge = await challengeResponse.json() as {
-      id?: string; message?: string; expiresAt?: string; signingStandard?: string;
+      challengeId?: string; message?: string; expiresAt?: string; network?: string; address?: string;
     };
-    if (!challengeResponse.ok || !challenge.id || !challenge.message || challenge.signingStandard !== "SEP-53") {
+    if (!challengeResponse.ok || !challenge.challengeId || !challenge.message || challenge.network !== "stellar-testnet" || challenge.address !== wallet.address) {
       throw new Error(challenge.message ?? "AION X could not create the wallet-link challenge.");
     }
     linkStatus.textContent = "Review the AION X ownership message in Varial and approve its signature…";
@@ -309,17 +309,18 @@ linkWalletButton.addEventListener("click", async () => {
       ? signed.signedMessage
       : btoa(String.fromCharCode(...Array.from(signed.signedMessage)));
     linkStatus.textContent = "Verifying the signature and consuming the one-time challenge…";
-    const verifyResponse = await fetch(base + "/organizations/current/wallet-link-challenges/" + encodeURIComponent(challenge.id) + "/verify", {
+    const verifyResponse = await fetch(base + "/wallet-links/verify", {
       method: "POST",
       headers,
-      body: JSON.stringify({ signature }),
+      body: JSON.stringify({ message: challenge.message, signature }),
     });
     const verification = await verifyResponse.json() as {
-      ownershipVerified?: boolean;
-      wallet?: { id: string; address: string; status: string };
+      id?: string;
+      address?: string;
+      status?: string;
       message?: string;
     };
-    if (!verifyResponse.ok || !verification.ownershipVerified || verification.wallet?.address !== wallet.address) {
+    if (!verifyResponse.ok || verification.address !== wallet.address || verification.status !== "VERIFIED") {
       throw new Error(verification.message ?? "AION X could not verify wallet ownership.");
     }
     linkStatus.textContent = "Wallet linked · SEP-53 ownership verified · Stellar Testnet · Non-custodial";
