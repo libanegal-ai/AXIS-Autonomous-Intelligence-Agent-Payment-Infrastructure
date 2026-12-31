@@ -1,0 +1,42 @@
+name: Update demo wallet dependency lock
+
+on:
+  push:
+    branches:
+      - submission/full-orbit-final-ready
+    paths:
+      - "apps/demo/package.json"
+      - ".github/workflows/update-demo-wallet-lock.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  lock-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: submission/full-orbit-final-ready
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/demo/package-lock.json
+      - name: Generate lockfile
+        working-directory: apps/demo
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Commit lockfile
+        run: |
+          if ! git diff --quiet -- apps/demo/package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add apps/demo/package-lock.json
+            git commit -m "chore(demo): update wallet kit lockfile"
+            git push
+          fi
+      - name: Verify clean install and production build
+        working-directory: apps/demo
+        run: |
+          npm ci
+          npm run build
