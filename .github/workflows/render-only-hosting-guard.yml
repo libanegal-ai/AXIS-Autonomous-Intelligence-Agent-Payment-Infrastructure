@@ -33,9 +33,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if find . -path './.git' -prune -o \\( -name 'vercel.json' -o -path '*/.vercel/project.json' \\) -print | grep -q .; then
+          if find . -path './.git' -prune -o \( -name 'vercel.json' -o -path '*/.vercel/project.json' \) -print | grep -q .; then
             echo "::error::Vercel project configuration is not allowed. Render is the only supported host."
-            find . -path './.git' -prune -o \\( -name 'vercel.json' -o -path '*/.vercel/project.json' \\) -print
+            find . -path './.git' -prune -o \( -name 'vercel.json' -o -path '*/.vercel/project.json' \) -print
             exit 1
           fi
 
@@ -43,7 +43,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if grep -RInE 'uses:[[:space:]]*[^[:space:]]*vercel|(^|[[:space:]])vercel[[:space:]]+(deploy|build|pull|link)' .github/workflows apps/*/package.json 2>/dev/null; then
+          if grep -RInE 'uses:[[:space:]]*[^[:space:]]*vercel|(^|[[:space:]])vercel[[:space:]]+(deploy|build|pull|link)' .github/workflows apps/*/package.json --exclude='render-only-hosting-guard.yml' 2>/dev/null; then
             echo "::error::Vercel deployment tooling is not allowed in this repository."
             exit 1
           fi
