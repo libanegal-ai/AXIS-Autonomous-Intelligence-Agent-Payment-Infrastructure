@@ -102,6 +102,7 @@ model Organization {
   paymentControl OrganizationPaymentControl?
   agentCredentials AgentCredential[]
   walletLinkChallenges WalletLinkChallenge[]
+  connectedWallets ConnectedWallet[]
 }
 
 model User {
@@ -121,6 +122,7 @@ model User {
   updatedPaymentControls OrganizationPaymentControl[]
   issuedAgentCredentials AgentCredential[] @relation("AgentCredentialIssuer")
   walletLinkChallenges WalletLinkChallenge[] @relation("WalletLinkChallengeCreator")
+  connectedWallets ConnectedWallet[] @relation("ConnectedWalletOwner")
 }
 
 model Membership {
@@ -396,27 +398,6 @@ model AgentCredential {
 
   @@index([organizationId, agentId, revokedAt, expiresAt])
   @@index([issuedByUserId, createdAt])
-}
-
-
-model WalletLinkChallenge {
-  id             String       @id @default(uuid()) @db.Uuid
-  organizationId String       @db.Uuid
-  createdByUserId String      @db.Uuid
-  label          String
-  network        String
-  address        String
-  domain         String
-  message        String       @db.Text
-  messageHash    String
-  expiresAt      DateTime
-  consumedAt     DateTime?
-  createdAt      DateTime     @default(now())
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  createdBy      User         @relation("WalletLinkChallengeCreator", fields: [createdByUserId], references: [id], onDelete: Cascade)
-
-  @@index([organizationId, createdByUserId, expiresAt])
-  @@index([network, address, expiresAt])
 }
 
 
