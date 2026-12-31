@@ -47,7 +47,7 @@ function fixture(overrides: Record<string, unknown> = {}, frozen = false) {
     },
   };
   tx.paymentAuthorizationRequest.aggregate = async () => ({ _sum: { amount: new Prisma.Decimal("0") } });
-  const prisma: any = { $transaction: async (callback: (value: any) => unknown) => callback(tx) };
+  const prisma: any = { $transaction: async (callback: (value: any) => unknown) => callback(tx), connectedWallet: tx.connectedWallet };
   const audit: any = {
     record: async (event: unknown) => { auditEvent = event; },
     recordInTransaction: async (_tx: unknown, event: unknown) => { auditEvent = event; },
@@ -99,10 +99,7 @@ test("a distinct approver can authorize a valid pending Testnet payment", async 
 
 test("revoked source wallet blocks human payment approval", async () => {
   const f = fixture();
-  f.prisma.$transaction = async (callback: (value: any) => unknown) => {
-    f.prisma.connectedWallet.findFirst = async () => null;
-    return callback(f.prisma);
-  };
+  f.prisma.connectedWallet.findFirst = async () => null;
   await assert.rejects(
     () => f.service.decide("org-1", "approver-2", "authorization-1", PaymentAuthorizationDecision.APPROVE),
     (error: unknown) => error instanceof ForbiddenException && /Source wallet link was revoked/u.test(error.message),
