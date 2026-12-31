@@ -11,6 +11,7 @@ on:
     branches:
       - "aion-x/full-orbit-wallet-demo"
       - "submission/full-orbit-final-ready"
+      - "security/walletconnect-audit-remediation"
     paths:
       - "apps/demo/**"
       - ".github/workflows/full-orbit-demo.yml"
