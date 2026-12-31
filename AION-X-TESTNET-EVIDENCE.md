@@ -3,15 +3,15 @@
 **Prepared:** 29 December 2026  
 **Last independently verified against Stellar Horizon Testnet:** `2026-12-29T18:23:00Z`  
 **Network:** Stellar Testnet (`https://horizon-testnet.stellar.org`)  
-**Purpose:** Judge-facing index of the thirteen reported Stellar Testnet payment transactions (twelve independently Horizon-verified; one owner-reported, pending re-check) for AION X.  
+**Purpose:** Judge-facing index of the fourteen reported Stellar Testnet transactions (twelve independently Horizon-verified; two owner-reported, pending re-check) for AION X.  
 **Evidence rule:** A transaction is marked Horizon-verified only after its complete 64-character hash and payment operation record are fetched from `horizon-testnet.stellar.org`. No missing hash or metadata is guessed.
 
 ## Summary
 
-There are **13 reported Stellar Testnet payments** with complete 64-character transaction hashes. **12 / 13** were independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z`; the 13th is transcribed from owner-supplied metadata and awaits a fresh Horizon check:
+There are **14 reported Stellar Testnet transactions** with complete 64-character transaction hashes. **12 / 14** were independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z`; transactions #13 and #14 are transcribed from owner-supplied metadata and awaits a fresh Horizon check:
 
 - **Independent Horizon verification:** 12 / 12 earlier records returned `successful: true` at the stated verification time.
-- **New record (#13):** owner-reported successful; transaction details supplied for ledger 6542080, with Horizon re-check pending.
+- **New records (#13–#14):** owner-reported successful; #13 is ledger 6542080 and #14 is ledger 6542106, both awaiting Horizon re-check.
 - **Previously partial hashes recovered:** Rows `#9` (`71fcafe8…e65b6044`) and `#10` (`706fff46…150036cb`) were recovered directly from the source account's Horizon Testnet transaction history.
 - **Total native XLM transferred across the 12 recorded payments:** **3,143.0000000 XLM** (all native XLM `payment` operations, `memo_type: none`, fee charged `0.00001 XLM` / 100 stroops each).
 - **Source account for all 12 transactions:** `GAVZAL2GD6XSSQ6LCYNACHQDTFSZPAMHOVY6VN7XN4TXE2MD6SJAUQFL`.
@@ -38,6 +38,7 @@ The following first twelve rows are independently Horizon-verified. The thirteen
 | 12 | 50.0000000 XLM | Verified (`successful: true`) | 6506927 | 2026-12-29 15:31:36 | `GABFQI…LZJNL6` | 27690551805476881 | [51f7234b…769bd296](https://horizon-testnet.stellar.org/transactions/51f7234bd06cb5848f433d8f4a09c65fc1adb07a66637e9b4391de1e769bd296) |
 
 | 13 | Not supplied | Owner-reported successful; Horizon re-check pending | 6542080 | 2026-12-31 16:21:02 | `GAVZAL…JAUQFL` | 27690551805476882 | [2dbc0b96…afe848a2](https://horizon-testnet.stellar.org/transactions/2dbc0b96468cf58f8adf4dc7d58d2b30e38a298d93f6631ffabc6ec7afe848a2) |
+| 14 | Not supplied | Owner-reported successful; Horizon re-check pending | 6542106 | 2026-12-31 16:23:12 | `GAVZAL…JAUQFL` | 27690551805476883 | [38d5ef54…80e7b8b](https://horizon-testnet.stellar.org/transactions/38d5ef54a119650db6b870f2748da93cf94bc882fa7dd3486542c7fef80e7b8b) |
 
 **Full destination public keys observed on Horizon:**
 - `GAEZFJEZKUGCDRQWXIZGZ4FMLCSYQ2CQDCNDRSH2KBE34X4HHUSAEGCQ` (rows `#1`, `#6`)
@@ -47,7 +48,7 @@ The following first twelve rows are independently Horizon-verified. The thirteen
 - Row `#9`: `71fcafe8f3e409c447e0c951f04c4df9a976c28234dc5dec96fd9968e65b6044` (max fee `17136` stroops, fee charged `100` stroops)
 - Row `#10`: `706fff4648579c8e31427014b2d79d21904dc0443e5f6b877215b35f150036cb` (max fee `10000` stroops, fee charged `100` stroops)
 
-See [docs/evidence/INCOMPLETE-TRANSACTION-09-10.md](docs/evidence/INCOMPLETE-TRANSACTION-09-10.md) for the recovery record and [docs/evidence/STELLAR-TESTNET-TRANSACTION-2DBC0B96.md](docs/evidence/STELLAR-TESTNET-TRANSACTION-2DBC0B96.md) for the new owner-reported transaction.
+See [docs/evidence/INCOMPLETE-TRANSACTION-09-10.md](docs/evidence/INCOMPLETE-TRANSACTION-09-10.md) for the recovery record and [docs/evidence/STELLAR-TESTNET-TRANSACTION-2DBC0B96.md](docs/evidence/STELLAR-TESTNET-TRANSACTION-2DBC0B96.md) and [docs/evidence/STELLAR-TESTNET-TRANSACTION-38D5EF54.md](docs/evidence/STELLAR-TESTNET-TRANSACTION-38D5EF54.md) for the new owner-reported transactions.
 
 ## Live endpoint verification (2026-12-29T18:22Z)
 
@@ -59,7 +60,7 @@ Note: HTTP 200 confirms the hosted services respond; it does not prove every end
 
 ## What these records prove — and do not prove
 
-The first twelve records independently confirm **12 successful native XLM payments on Stellar Testnet** totalling **3,143.0000000 XLM** at the stated verification time. A 13th transaction has been added from owner-supplied metadata; its amount is not supplied and is excluded from the aggregate until its operations are independently checked.
+The first twelve records independently confirm **12 successful native XLM payments on Stellar Testnet** totalling **3,143.0000000 XLM** at the stated verification time. Two further transactions (#13–#14) have been added from owner-supplied metadata; their amounts are not supplied and are excluded from the aggregate until their operations are independently checked.
 
 They do **not**, by themselves, prove that the AION X agent runtime initiated each transfer or that the full governed workflow was executed end-to-end. Do not infer that a payment passed AION X policy evaluation, distinct human approval, wallet-owner signing and internal reconciliation unless separate application-level evidence links the exact agent ID, intent ID, approval record, transaction hash and reconciliation record.
 
