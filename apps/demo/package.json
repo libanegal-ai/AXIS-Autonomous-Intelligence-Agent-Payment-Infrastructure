@@ -10,8 +10,7 @@
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",
-    "@stellar/varial-sdk": "7.0.0",
-    "@creit.tech/stellar-wallets-kit": "2.8.0"
+    "@creit.tech/stellar-wallets-kit": "1.9.2"
   },
   "devDependencies": {
     "typescript": "^5.7.0",
