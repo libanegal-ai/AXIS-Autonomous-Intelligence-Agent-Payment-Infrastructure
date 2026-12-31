@@ -93,6 +93,7 @@ See the concise [AION X project summary](docs/AION-X-PROJECT-SUMMARY.md) for the
 - **Live Render demo:** https://aion-x-full-orbit-demo.onrender.com
 - **Render API health endpoint:** https://aion-x-api-knbr.onrender.com/v1/health
 - **Judge walkthrough:** [AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md](AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
+- **Complete end-to-end workflow and Working Product acceptance:** [AION-X-END-TO-END-WORKFLOW-AND-WORKING-PRODUCT-ACCEPTANCE.md](AION-X-END-TO-END-WORKFLOW-AND-WORKING-PRODUCT-ACCEPTANCE.md)
 - **Final release status and acceptance gates:** [AION-X-FINAL-RELEASE-STATUS.md](AION-X-FINAL-RELEASE-STATUS.md)
 - **Technical hardening and wallet-owner acceptance boundary:** [docs/AION-X-TECHNICAL-HARDENING.md](docs/AION-X-TECHNICAL-HARDENING.md)
 - **Consolidated Testnet evidence:** [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md)
