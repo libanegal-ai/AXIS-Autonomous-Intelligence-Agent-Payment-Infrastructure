@@ -315,8 +315,19 @@ bootstrapButton.addEventListener("click", async () => {
 connectButton.addEventListener("click", async () => {
   connectButton.disabled = true;
   try {
-    const connected = await isConnected();
-    if (!connected.isConnected) throw new Error("Varial wallet not detected. Install the Stellar Varial wallet extension.");
+    // Varial Mobile's in-app browser injects the Stellar provider but isConnected()
+    // intentionally reports false because that method detects the desktop extension.
+    const stellarBridge = (window as Window & { stellar?: { platform?: string } }).stellar;
+    const isVarialMobileBrowser = stellarBridge?.platform === "mobile";
+    const isMobileBrowser = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    const connected = isVarialMobileBrowser ? { isConnected: true } : await isConnected();
+    if (!connected.isConnected) {
+      throw new Error(
+        isMobileBrowser
+          ? "Varial was not detected in this browser. Open the AION X demo inside the Varial app: Discover → enter https://aion-x-full-orbit-demo.onrender.com → Connect Wallet. Do not use the ordinary Safari/Chrome tab."
+          : "Varial wallet extension was not detected. Install or unlock Varial, then reload this page."
+      );
+    }
     const access = await requestAccess();
     if (access.error) throw new Error(access.error.message);
     if (!access.address || !StrKey.isValidEd25519PublicKey(access.address)) throw new Error("Wallet returned an invalid public address.");
