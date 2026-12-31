@@ -1,5 +1,7 @@
 import { Asset, Horizon, Networks, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
-import { isConnected, requestAccess, signMessage, signTransaction } from "@stellar/varial-sdk";
+import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
+import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
+import { WalletConnectModule, WalletConnectTargetChain } from "@creit.tech/stellar-wallets-kit/modules/wallet-connect";
 import "./style.css";
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
@@ -7,6 +9,21 @@ const NETWORK_PASSPHRASE = Networks.TESTNET;
 const DEFAULT_API_BASE_URL = ((import.meta as ImportMeta & { env?: { VITE_AION_X_API_BASE_URL?: string } }).env?.VITE_AION_X_API_BASE_URL?.trim() || "https://aion-x-api-knbr.onrender.com/v1").replace(/\/+$/u, "");
 const MAX_DEMO_AMOUNT = 1;
 const MAX_FEE_STROOPS = 10_000;
+const WALLETCONNECT_PROJECT_ID = ((import.meta as ImportMeta & { env?: { VITE_WALLETCONNECT_PROJECT_ID?: string } }).env?.VITE_WALLETCONNECT_PROJECT_ID?.trim() || "");
+const walletModules = defaultModules();
+if (WALLETCONNECT_PROJECT_ID) {
+  walletModules.push(new WalletConnectModule({
+    projectId: WALLETCONNECT_PROJECT_ID,
+    metadata: {
+      name: "AION X",
+      description: "Governed AI agent payments on Stellar Testnet",
+      url: window.location.origin,
+      icons: [],
+    },
+    allowedChains: [WalletConnectTargetChain.TESTNET],
+  }));
+}
+StellarWalletsKit.init({ modules: walletModules, network: NETWORK_PASSPHRASE });
 
 type WalletState = { address: string } | null;
 type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string; apiReconciled?: boolean; apiReconciliationError?: string };
@@ -76,7 +93,7 @@ app.innerHTML = `
           <div class="rule"><i></i><span>Maximum fee ≤ 10,000 stroops</span><b>ON</b></div>
           <div class="rule"><i></i><span>Human wallet signature required</span><b>ON</b></div>
         </div>
-        <button id="connect" class="btn secondary">Connect Varial wallet</button>
+        <button id="connect" class="btn secondary">Connect Stellar wallet</button>
         <div id="wallet" class="wallet-state">Wallet not connected</div>
         <label for="walletLabel">Wallet label <span>for this organization</span></label>
         <input id="walletLabel" value="Primary Stellar Wallet" maxlength="80" />
@@ -315,34 +332,21 @@ bootstrapButton.addEventListener("click", async () => {
 connectButton.addEventListener("click", async () => {
   connectButton.disabled = true;
   try {
-    // Varial Mobile's in-app browser injects the Stellar provider but isConnected()
-    // intentionally reports false because that method detects the desktop extension.
-    const stellarBridge = (window as Window & { stellar?: { platform?: string } }).stellar;
-    const isVarialMobileBrowser = stellarBridge?.platform === "mobile";
-    const isMobileBrowser = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    const connected = isVarialMobileBrowser ? { isConnected: true } : await isConnected();
-    if (!connected.isConnected) {
-      throw new Error(
-        isMobileBrowser
-          ? "Varial was not detected in this browser. Open the AION X demo inside the Varial app: Discover → enter https://aion-x-full-orbit-demo.onrender.com → Connect Wallet. Do not use the ordinary Safari/Chrome tab."
-          : "Varial wallet extension was not detected. Install or unlock Varial, then reload this page."
-      );
+    // One wallet adapter handles connection and every signing request, including
+    // mobile WalletConnect sessions; no wallet secret enters AION X.
+    StellarWalletsKit.setNetwork(NETWORK_PASSPHRASE);
+    const access = await StellarWalletsKit.authModal();
+    if (!access.address || !StrKey.isValidEd25519PublicKey(access.address)) {
+      throw new Error("Wallet returned an invalid Stellar public address.");
     }
-    const access = await requestAccess();
-    if (access.error) throw new Error(access.error.message);
-    if (!access.address || !StrKey.isValidEd25519PublicKey(access.address)) throw new Error("Wallet returned an invalid public address.");
-    // Wallet connection must not depend on the account already existing or being
-    // funded on Stellar Testnet. Horizon loadAccount() rejects unfunded accounts,
-    // which incorrectly made a valid wallet look disconnected. Account funding and
-    // balance checks belong to payment execution, not wallet identity connection.
     wallet = { address: access.address };
     walletLabel.textContent = `Connected · ${access.address.slice(0, 8)}…${access.address.slice(-6)} · Stellar Testnet selected`;
     walletLabel.classList.add("connected");
     executeButton.disabled = false;
-    setStep(0, "done", "Wallet address confirmed against Stellar Testnet");
+    setStep(0, "done", "Wallet address confirmed; Testnet signing adapter ready");
     refreshWalletLinkAvailability();
   } catch (error) {
-    showError(error instanceof Error ? error.message : "Wallet connection failed.");
+    showError(error instanceof Error ? error.message : "Stellar wallet connection failed.");
   } finally {
     connectButton.disabled = false;
   }
@@ -375,12 +379,11 @@ linkWalletButton.addEventListener("click", async () => {
       throw new Error(challenge.message ?? "AION X could not create the wallet-link challenge.");
     }
     linkStatus.textContent = "Review the AION X ownership message in Varial and approve its signature…";
-    const signed = await signMessage(challenge.message, {
+    const signed = await StellarWalletsKit.signMessage(challenge.message, {
       networkPassphrase: NETWORK_PASSPHRASE,
       address: wallet.address,
     });
-    if (signed.error) throw new Error(signed.error.message);
-    if (!signed.signedMessage || signed.signerAddress !== wallet.address) {
+    if (!signed.signedMessage || (signed.signerAddress && signed.signerAddress !== wallet.address)) {
       throw new Error("Wallet signature identity mismatch. No wallet was linked.");
     }
     const signature = typeof signed.signedMessage === "string"
@@ -508,9 +511,8 @@ executeButton.addEventListener("click", async () => {
     if (!apiToken) setStep(1, "done", "Amount, destination, fee and Testnet constraints passed locally");
     currentStep = 2;
     setStep(2, "active", "Waiting for explicit wallet approval");
-    const signed = await signTransaction(unsignedXdr, { networkPassphrase: NETWORK_PASSPHRASE, address: wallet.address });
-    if (signed.error) throw new Error(signed.error.message);
-    if (!signed.signedTxXdr || signed.signerAddress !== wallet.address) throw new Error("Wallet signature identity mismatch.");
+    const signed = await StellarWalletsKit.signTransaction(unsignedXdr, { networkPassphrase: NETWORK_PASSPHRASE, address: wallet.address });
+    if (!signed.signedTxXdr || (signed.signerAddress && signed.signerAddress !== wallet.address)) throw new Error("Wallet signature identity mismatch.");
     setStep(2, "done", "Signed by the connected wallet; no secret key exposed");
     const signedTransaction = TransactionBuilder.fromXDR(signed.signedTxXdr, NETWORK_PASSPHRASE);
     if ("innerTransaction" in signedTransaction) throw new Error("Fee-bump envelopes are not permitted by the demo policy.");
