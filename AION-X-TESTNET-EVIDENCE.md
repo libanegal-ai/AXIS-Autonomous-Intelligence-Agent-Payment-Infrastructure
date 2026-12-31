@@ -1,9 +1,9 @@
 # AION X — Stellar Testnet Evidence for Full Orbit
 
-**Prepared:** 29 December 2026  
+**Prepared:** 31 December 2026  
 **Last independently verified against Stellar Horizon Testnet:** `2026-12-29T18:23:00Z`  
 **Network:** Stellar Testnet (`https://horizon-testnet.stellar.org`)  
-**Purpose:** Judge-facing index of the twenty-three reported Stellar Testnet transactions (twelve independently Horizon-verified; eight owner-reported, pending re-check) for AION X.  
+**Purpose:** Judge-facing index of the twenty-three reported Stellar Testnet transactions (twelve independently Horizon-verified; eleven owner-reported, pending re-check) for AION X.  
 **Evidence rule:** A transaction is marked Horizon-verified only after its complete 64-character hash and payment operation record are fetched from `horizon-testnet.stellar.org`. No missing hash or metadata is guessed.
 
 ## Summary
