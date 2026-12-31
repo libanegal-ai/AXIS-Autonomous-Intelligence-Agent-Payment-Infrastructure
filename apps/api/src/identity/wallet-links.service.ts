@@ -81,7 +81,7 @@ export class WalletLinksService {
     const label = (input.label ?? "Stellar Testnet wallet").trim();
     if (!label || label.length > 80) throw new BadRequestException("Wallet label must contain 1-80 characters.");
 
-    const domain = getWalletLinkDomain(process.env.WALLET_LINK_DOMAIN, process.env.NODE_ENV);
+    const domain = getWalletLinkDomain(process.env.WALLET_LINK_DOMAIN, process.env.NODE_ENV, process.env.CORS_ORIGINS);
     await this.enforceRateLimit(input.userId, input.organizationId, "challenge", CHALLENGE_LIMIT_PER_MINUTE);
 
     const issuedAt = new Date();
