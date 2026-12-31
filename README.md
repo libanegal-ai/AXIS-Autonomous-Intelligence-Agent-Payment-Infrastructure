@@ -68,9 +68,9 @@ See [AGENTS.md](AGENTS.md) for the judge/automation quick reference and [docs/DO
 | Policy engine, approval separation & 7-decimal Horizon reconciliation | Implemented & unit-tested | `apps/api/src/financial-policy/` (`test:policy` PASS) |
 | Wallet, Stellar SDK, XDR verifier & custody boundary | Implemented & unit-tested | `apps/api/src/wallet/`, `src/stellar/`, `src/signing/` |
 | Demo UI (`@stellar/varial-sdk` `7.0.0`) | Builds cleanly & HTTP 200 live | `apps/demo/` (`npm run build` PASS) |
-| Stellar Testnet payment hashes | **12 Horizon-verified + 5 owner-reported (`3,143 XLM` verified subtotal)** | [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) |
+| Stellar Testnet payment hashes | **23 reported: 12 Horizon-verified + 11 owner-reported pending re-check (`3,143 XLM` verified subtotal)** | [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) |
 | Dependency audit | `apps/api`: **`0 vulnerabilities`** · `apps/demo`: **`0 high`** | `npm audit` (2 moderate in `semver` via `@stellar/varial-sdk`) |
-| Single witnessed agent-to-Horizon live run, wallet device matrix, 5 user interviews/pilot & signed security review | **Open release gates** | Not yet claimed |
+| Single witnessed agent-to-Horizon live run, wallet device matrix, documented evidence for 4 owner-reported customers, and signed independent security review | **Open release gates** | Not yet claimed |
 
 ### Limitations
 
@@ -92,7 +92,7 @@ See the concise [AION X project summary](docs/AION-X-PROJECT-SUMMARY.md) for the
 - **Judge walkthrough:** [AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md](AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
 - **Consolidated Testnet evidence:** [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md)
 
-**21 Stellar Testnet transactions are now recorded:** 12 independently Horizon-verified payments totalling 3,143.0000000 XLM, plus nine owner-reported successful transactions (ledgers 6542080, 6542106, 6542134, 6542179, 6542217, 6542240, 6542268 and 6542288 and 6542317) awaiting independent Horizon re-check; their amounts are not included in the subtotal. The Full Orbit static demo was deployed to Render at `2026-12-29T19:51:00Z`; see [docs/RENDER-HOSTING-DEPLOYMENT.md](docs/RENDER-HOSTING-DEPLOYMENT.md) for the current service record and verification boundaries. See [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) for the exact transaction evidence.
+**23 Stellar Testnet transactions are now recorded:** 12 independently Horizon-verified payments totalling 3,143.0000000 XLM, plus 11 owner-reported successful transactions (#13–#23) awaiting independent Horizon re-check; their amounts are not included in the verified subtotal. The owner reports four customers; customer-level pilot evidence has not yet been added to this repository. The Full Orbit static demo was deployed to Render at `2026-12-29T19:51:00Z`; see [docs/RENDER-HOSTING-DEPLOYMENT.md](docs/RENDER-HOSTING-DEPLOYMENT.md) for the current service record and verification boundaries. See [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) for the exact transaction evidence.
 
 ## Overview
 
@@ -157,7 +157,7 @@ The design groups capabilities into logical modules. It does not require a separ
 
 ## Recorded Stellar Testnet payment demonstrations
 
-**Current evidence count:** **21 reported transactions**: 12 independently Horizon-verified native XLM payments (3,143.0000000 XLM known subtotal) plus 7 owner-reported successful transactions on ledgers 6542080, 6542106, 6542134, 6542179, 6542217 and 6542240 awaiting independent Horizon re-check. Their amounts were not supplied and are excluded from the subtotal. See [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) and [transaction #13](docs/evidence/STELLAR-TESTNET-TRANSACTION-2DBC0B96.md) [transaction #14](docs/evidence/STELLAR-TESTNET-TRANSACTION-38D5EF54.md) and [transaction #15](docs/evidence/STELLAR-TESTNET-TRANSACTION-4AE75316.md), [transaction #16](docs/evidence/STELLAR-TESTNET-TRANSACTION-8702A155.md) and [transaction #17](docs/evidence/STELLAR-TESTNET-TRANSACTION-C0DDAF2E.md) and [transaction #18](docs/evidence/STELLAR-TESTNET-TRANSACTION-D3BAE431.md) and [transaction #19](docs/evidence/STELLAR-TESTNET-TRANSACTION-BA2235EF.md) and [transaction #20](docs/evidence/STELLAR-TESTNET-TRANSACTION-44174D6F.md) and [transaction #21](docs/evidence/STELLAR-TESTNET-TRANSACTION-0301A746.md).
+**Current evidence count:** **23 reported transactions**: 12 independently Horizon-verified native XLM payments (3,143.0000000 XLM known subtotal) plus 11 owner-reported successful transactions (#13–#23) awaiting independent Horizon re-check. Their amounts were not supplied and are excluded from the subtotal. The owner reports four customers; customer-level evidence remains to be documented. See [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) and [transaction #13](docs/evidence/STELLAR-TESTNET-TRANSACTION-2DBC0B96.md) [transaction #14](docs/evidence/STELLAR-TESTNET-TRANSACTION-38D5EF54.md) and [transaction #15](docs/evidence/STELLAR-TESTNET-TRANSACTION-4AE75316.md), [transaction #16](docs/evidence/STELLAR-TESTNET-TRANSACTION-8702A155.md) and [transaction #17](docs/evidence/STELLAR-TESTNET-TRANSACTION-C0DDAF2E.md) and [transaction #18](docs/evidence/STELLAR-TESTNET-TRANSACTION-D3BAE431.md) and [transaction #19](docs/evidence/STELLAR-TESTNET-TRANSACTION-BA2235EF.md) and [transaction #20](docs/evidence/STELLAR-TESTNET-TRANSACTION-44174D6F.md) and [transaction #21](docs/evidence/STELLAR-TESTNET-TRANSACTION-0301A746.md).
 
 ### 10 XLM native payment
 
