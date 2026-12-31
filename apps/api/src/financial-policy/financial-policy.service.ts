@@ -77,6 +77,13 @@ export class FinancialPolicyService {
       throw new ConflictException("Invalid asset, network, source or recipient Stellar address.");
     }
     const amount = decimal(input.amount, "amount");
+    if (input.network === "stellar-testnet") {
+      const linkedWallet = await this.prisma.connectedWallet.findFirst({
+        where: { organizationId, network: input.network, address: input.sourceAddress, status: "VERIFIED", revokedAt: null },
+        select: { id: true },
+      });
+      if (!linkedWallet) throw new ForbiddenException("Source wallet must be SEP-53 verified and linked to this organization before payment authorization.");
+    }
     const existing = await this.prisma.paymentAuthorizationRequest.findUnique({
       where: { organizationId_idempotencyKey: { organizationId, idempotencyKey: input.idempotencyKey } },
     });
@@ -178,6 +185,13 @@ export class FinancialPolicyService {
         if (control?.frozen) throw new ForbiddenException("Emergency payment freeze is active; approval is blocked.");
         const agent = await tx.agent.findFirst({ where: { id: request.agentId, organizationId, status: "ACTIVE" }, select: { id: true } });
         if (!agent) throw new ForbiddenException("Agent is no longer active in this organization.");
+        if (request.network === "stellar-testnet") {
+          const linkedWallet = await tx.connectedWallet.findFirst({
+            where: { organizationId, network: request.network, address: request.sourceAddress, status: "VERIFIED", revokedAt: null },
+            select: { id: true },
+          });
+          if (!linkedWallet) throw new ForbiddenException("Source wallet link was revoked or is no longer verified; payment approval is blocked.");
+        }
         const policy = await tx.agentSpendingPolicy.findFirst({ where: { id: request.policyId, organizationId, enabled: true } });
         if (!policy) throw new ForbiddenException("The spending policy is no longer active.");
 
