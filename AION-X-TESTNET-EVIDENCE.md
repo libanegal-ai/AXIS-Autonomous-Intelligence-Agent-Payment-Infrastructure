@@ -1,14 +1,14 @@
-# AION X — Stellar Testnet Evidence for Full Orbit
+# AION X — Stellar Testnet Evidence for Full Orbit (23 Project-Reported Payments)
 
 **Prepared:** 29 December 2026  
 **Last independently verified against Stellar Horizon Testnet:** `2026-12-29T18:23:00Z`  
 **Network:** Stellar Testnet (`https://horizon-testnet.stellar.org`)  
-**Purpose:** Judge-facing index of the twelve Stellar Testnet payment transactions reported and independently verified for AION X.  
+**Purpose:** Judge-facing index for 23 project-reported Stellar Testnet payments. The original 12-payment set remains the only set documented here as independently Horizon-verified as of 29 December 2026; eight additional 31 December transaction summaries (records #16–#23) have now been recovered and indexed, while exact source records #13–#15 still need restoration. See the [23-payment register](docs/evidence/AION-X-23-TESTNET-PAYMENTS-REGISTER.md).  
 **Evidence rule:** A transaction is marked Horizon-verified only after its complete 64-character hash and payment operation record are fetched from `horizon-testnet.stellar.org`. No missing hash or metadata is guessed.
 
 ## Summary
 
-All **12 reported Stellar Testnet payments** now have **complete 64-character transaction hashes** and were independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z`:
+The project owner reports **23 successful Stellar Testnet payments** in total. The original **12 / 12** records below have complete hashes and were independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z`. The additional 31 December summaries are documented separately in the [23-payment register](docs/evidence/AION-X-23-TESTNET-PAYMENTS-REGISTER.md); do not conflate owner-submitted summaries with independently re-queried Horizon results:
 
 - **Verified status:** 12 / 12 returned `successful: true`.
 - **Previously partial hashes recovered:** Rows `#9` (`71fcafe8…e65b6044`) and `#10` (`706fff46…150036cb`) were recovered directly from the source account's Horizon Testnet transaction history.
@@ -52,7 +52,7 @@ Note: HTTP 200 confirms the hosted services respond; it does not prove every end
 
 ## What these records prove — and do not prove
 
-These records independently confirm **12 successful native XLM payments on Stellar Testnet** totalling **3,143.0000000 XLM**, verifiable directly through Stellar Horizon Testnet.
+The original 12 records independently confirm **12 successful native XLM payments on Stellar Testnet** totalling **3,143.0000000 XLM**, verifiable directly through Stellar Horizon Testnet. The project owner reports 23 payments overall; recovered records #16–#23 and the outstanding restoration of #13–#15 are tracked in the [23-payment register](docs/evidence/AION-X-23-TESTNET-PAYMENTS-REGISTER.md).
 
 They do **not**, by themselves, prove that the AION X agent runtime initiated each transfer or that the full governed workflow was executed end-to-end. Do not infer that a payment passed AION X policy evaluation, distinct human approval, wallet-owner signing and internal reconciliation unless separate application-level evidence links the exact agent ID, intent ID, approval record, transaction hash and reconciliation record.
 
