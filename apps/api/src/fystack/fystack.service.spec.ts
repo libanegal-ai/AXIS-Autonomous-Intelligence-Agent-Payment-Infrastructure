@@ -200,3 +200,51 @@ test("Fystack wallet listing fails closed when credentials are missing", async (
     else process.env.FYSTACK_WORKSPACE_ID = previous.workspace;
   }
 });
+
+
+test("Fystack wallet balance reads sign the exact wallet path and validate data", async () => {
+  const previous = {
+    environment: process.env.FYSTACK_ENVIRONMENT,
+    key: process.env.FYSTACK_API_KEY,
+    secret: process.env.FYSTACK_API_SECRET,
+    workspace: process.env.FYSTACK_WORKSPACE_ID,
+  };
+  const originalFetch = globalThis.fetch;
+  const walletId = "c2b71329-34c9-45aa-89d3-ddde8b15dec5";
+  try {
+    process.env.FYSTACK_ENVIRONMENT = "sandbox";
+    process.env.FYSTACK_API_KEY = "sandbox-key";
+    process.env.FYSTACK_API_SECRET = "sandbox-secret";
+    process.env.FYSTACK_WORKSPACE_ID = "workspace_123";
+    let requestedUrl = "";
+    let requestHeaders: Headers | undefined;
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      requestedUrl = String(input);
+      requestHeaders = new Headers(init?.headers);
+      return new Response(JSON.stringify({ success: true, data: [{ symbol: "BTC", balance: "0.25" }] }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }) as typeof fetch;
+    const result = await new FystackService().getWalletBalances(walletId);
+    const path = `/api/v1/wallets/${walletId}/balances`;
+    assert.equal(requestedUrl, `https://api.enterprise-sandbox.fystack.io${path}`);
+    const timestamp = requestHeaders?.get("ACCESS-TIMESTAMP");
+    assert.ok(timestamp);
+    assert.equal(
+      requestHeaders?.get("ACCESS-SIGN"),
+      createFystackHmacSignature("sandbox-secret", "GET", path, timestamp!),
+    );
+    assert.deepEqual(result, [{ symbol: "BTC", balance: "0.25" }]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (previous.environment === undefined) delete process.env.FYSTACK_ENVIRONMENT;
+    else process.env.FYSTACK_ENVIRONMENT = previous.environment;
+    if (previous.key === undefined) delete process.env.FYSTACK_API_KEY;
+    else process.env.FYSTACK_API_KEY = previous.key;
+    if (previous.secret === undefined) delete process.env.FYSTACK_API_SECRET;
+    else process.env.FYSTACK_API_SECRET = previous.secret;
+    if (previous.workspace === undefined) delete process.env.FYSTACK_WORKSPACE_ID;
+    else process.env.FYSTACK_WORKSPACE_ID = previous.workspace;
+  }
+});
