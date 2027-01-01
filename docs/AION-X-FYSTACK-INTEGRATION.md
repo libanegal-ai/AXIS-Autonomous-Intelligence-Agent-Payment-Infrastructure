@@ -83,7 +83,14 @@ The following Sandbox discovery foundation has been added to apps/api:
 
 The authenticated Sandbox wallet-list operation is now implemented using the official Fystack HMAC headers and `GET /workspaces/{workspace_id}/wallets`. It is deliberately read-only and tenant-bound to one AION X organization via `FYSTACK_ORGANIZATION_ID`; the caller must be an OWNER or ADMIN in that exact organization. Wallet creation, deposit addresses, webhooks, withdrawals, signing and broadcasting are not implemented. The Fystack workspace credentials must still be configured privately in Render and the live workspace handshake must be verified there. GitHub Actions run 832 completed successfully on commit 05425e8. The expanded GitHub Actions run 836 completed successfully on commit `7c7b155`. The latest run 848 completed successfully on commit `584bde5`: API type-check, identity/financial-policy/wallet/Stellar boundary tests, Fystack request-signing, secret-safe readiness, organization-role isolation, wallet-list and balance-read tests, PostgreSQL 18 migration validation, governed-payment/agent-credential/wallet-link replay-race integration tests, and database-enforced audit append-only trigger verification all passed. See [run 848](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/53074754832). This does not prove live Sandbox credentials or wallet operations.
 
-## 6. Required governance
+## 6. Render deployment state
+
+- API service: `aion-x-api` — https://aion-x-api-knbr.onrender.com
+- Latest verified API deployment for this integration: `dep-dcrgq12vcj2c73f46j20`, status `live`, commit `06ceb78d`.
+- `FYSTACK_ENVIRONMENT=sandbox` is set on the Render API service.
+- The Render environment key audit showed that `FYSTACK_API_KEY`, `FYSTACK_API_SECRET`, `FYSTACK_WORKSPACE_ID`, and `FYSTACK_ORGANIZATION_ID` are not yet configured. Therefore live authenticated Fystack wallet requests are not yet enabled. Add them privately as described above; no credentials are stored in this repository.
+
+## 7. Required governance
 
 - Keep AION X's deterministic policy engine as an independent authorization layer.
 - Require a distinct human approver wherever AION X policy requires it.
@@ -95,7 +102,7 @@ The authenticated Sandbox wallet-list operation is now implemented using the off
 - Do not store private keys, seed phrases, MPC shares, or raw signing secrets in AION X.
 - Fystack approval-group membership and withdrawal approval actions are dashboard-managed in the current docs; do not invent an API to approve transactions programmatically.
 
-## 7. Delivery phases and acceptance criteria
+## 8. Delivery phases and acceptance criteria
 
 ### Phase A — Read-only discovery (Sandbox)
 - [x] Add Fystack module, status endpoint and public network-catalogue endpoint.
@@ -129,7 +136,7 @@ The authenticated Sandbox wallet-list operation is now implemented using the off
 - Independent security review of the custody boundary and provider configuration.
 - Explicit review of Fystack Sandbox evidence before any production consideration.
 
-## 8. Honest status
+## 9. Honest status
 
 The Phase A foundation and the authenticated, organization-bound Sandbox wallet-list code are committed; automated CI coverage verifies request signing, fail-closed configuration and tenant/role enforcement. The live Fystack workspace request still requires private Render environment configuration and a successful live Sandbox check. Official Fystack docs list BTC_TESTNET in Sandbox, but live asset availability, balances, deposit addresses, webhook verification, withdrawals and live transactions remain unverified or incomplete. No Fystack wallet, deposit, withdrawal, webhook, or live transaction is claimed as completed until reproducible Sandbox evidence is committed.
 
