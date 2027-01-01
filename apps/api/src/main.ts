@@ -4,7 +4,8 @@ import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
 
 function getCorsOrigins(): string[] {
-  const origins = (process.env.CORS_ORIGINS ?? "")
+  const defaultOrigins = process.env.NODE_ENV === "production" ? "" : "http://localhost:5173";
+  const origins = (process.env.CORS_ORIGINS ?? defaultOrigins)
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
