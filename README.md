@@ -52,7 +52,7 @@ See [AGENTS.md](AGENTS.md) for the judge/automation quick reference and [docs/DO
 
 ### Render deployment status (updated `2026-12-29T20:16Z`)
 
-- **Full Orbit demo (`apps/demo`):** https://aion-x-full-orbit-demo.onrender.com — Render reports `live` from `submission/full-orbit-final-ready`, commit `47df56c55d81e81a630eff7eeb3bea2832b55454` (deploy `dep-dcq19k2jnfac73dt03vg`).
+- **Full Orbit demo (`apps/demo`):** https://aion-x-demo.onrender.com — Render reports `live` from `submission/full-orbit-final-ready`, commit `47df56c55d81e81a630eff7eeb3bea2832b55454` (deploy `dep-dcq19k2jnfac73dt03vg`).
 - **API:** https://aion-x-api-knbr.onrender.com — Render reports `live` from `main`, commit `d23fe396bab222d4f932579a30125fd475f1965b` (deploy `dep-dcq1219ksfps73fhvuug`).
 - **Public endpoint smoke test:** PASS — API health HTTP 200, demo-origin CORS preflight accepted, and demo HTTP 200 with AION X content ([GitHub Actions run](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52602170775)).
 - **Demo CI:** PASS for the latest payment-recovery change ([GitHub Actions run](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52604824524)).
@@ -92,7 +92,7 @@ See the concise [AION X project summary](docs/AION-X-PROJECT-SUMMARY.md) for the
 ## Full Orbit judge quick links
 
 - **Public source repository:** this GitHub repository.
-- **Live Render demo:** https://aion-x-full-orbit-demo.onrender.com
+- **Live Render demo:** https://aion-x-demo.onrender.com
 - **Render API health endpoint:** https://aion-x-api-knbr.onrender.com/v1/health
 - **Judge walkthrough:** [AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md](AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
 - **Machine-agent credential runtime:** [docs/AGENT-CREDENTIAL-RUNTIME.md](docs/AGENT-CREDENTIAL-RUNTIME.md)
