@@ -111,3 +111,14 @@ jobs:
 
       - name: Dependency audit (high and critical block release)
         run: npm audit --audit-level=high
+
+      - name: Generate CycloneDX SBOM
+        run: npm sbom --sbom-format=cyclonedx > aion-x-api.cdx.json
+
+      - name: Upload API SBOM
+        uses: actions/upload-artifact@0b7f8abb1508181956e8e162db84b466c27e18ce # v4.3.6
+        with:
+          name: aion-x-api-sbom
+          path: apps/api/aion-x-api.cdx.json
+          if-no-files-found: error
+          retention-days: 90
