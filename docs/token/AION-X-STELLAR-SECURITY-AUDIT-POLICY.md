@@ -84,6 +84,19 @@ For every relevant dependency, record:
 
 If the exact version is not listed, record **“No published audit evidence located for this exact version”** rather than implying it is audited. Prefer a supported compatible release; do not pin to an obsolete audited release solely to claim audit coverage.
 
+### Published upstream audit evidence (Stellar Core / Soroban host)
+
+The official Stellar audit index lists the following version-specific upstream assessments:
+
+| Component/version | Auditor | Report | What this establishes |
+|---|---|---|---|
+| Stellar Core and Soroban Host Environment `v25.0.0` | Runtime Verification | [Stellar Core & Soroban Environment Audit (2026-02-06)](https://developers.stellar.org/assets/audits/2026-02-06-runtime-verification-stellar-core-v25.0.0-soroban-environment.pdf) | Published audit evidence for the specifically identified upstream v25.0.0 components and the report's stated scope. |
+| Stellar Core `v24.0.0` protocol changes | Oak Security | [Stellar Core Protocol 24 Changes (2025-11-13)](https://developers.stellar.org/assets/audits/2025-11-13-oak-stellar-core-v24.0.0-protocol-24-changes.pdf) | Version-specific upstream protocol-change review. |
+| Stellar Core `v23.0.0` protocol changes | Oak Security | [Stellar Core Protocol 23 Changes (2025-10-17)](https://developers.stellar.org/assets/audits/2025-10-17-oak-stellar-core-v23.0.0-protocol-23-changes.pdf) | Version-specific upstream protocol-change review. |
+| Stellar Soroban Core `v20.0.0` | Veridise | [Stellar Soroban Core (2024-01-03)](https://developers.stellar.org/assets/audits/2024-01-03-veridise-stellar-core-v20.0.0-soroban.pdf) | Version-specific upstream Soroban/Core review. |
+
+**AION X applicability:** These reports are evidence about the named Stellar upstream components only. They do not establish that AION X uses any of these exact versions, that its deployed dependencies are covered, or that AION X's API, frontend, wallet boundary, policy engine, issuer configuration or operational controls have been audited. Before relying on an entry, record AION X's actual dependency versions and verify that the report scope covers the exact features in use. Do not describe AION X as audited on this basis.
+
 ## 7. Soroban Security Audit Bank
 
 The Stellar Development Foundation describes its Soroban Security Audit Bank as supporting eligible projects funded through the Stellar Community Fund (SCF), with eligibility and readiness conditions. AION X must not claim eligibility or free audit funding without confirming that it is an SCF-funded eligible project and satisfying the programme's current rules.
