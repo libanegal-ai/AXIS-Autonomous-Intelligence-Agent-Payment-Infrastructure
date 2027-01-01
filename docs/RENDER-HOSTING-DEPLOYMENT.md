@@ -68,7 +68,7 @@ The same seven-migration chain was subsequently applied successfully to the Rend
 
 ## Demo and public endpoint verification
 
-- The new Full Orbit demo URL is https://aion-x-full-orbit-demo.onrender.com; service `srv-dcq0u4ijnfac73drpkeg` was created from PR #72's submission branch and its first deploy is reported `live`.
+- The new Full Orbit demo URL is https://aion-x-demo.onrender.com; service `srv-dcq0u4ijnfac73drpkeg` was created from PR #72's submission branch and its first deploy is reported `live`.
 - The earlier demo URL https://aion-x-demo.onrender.com is not confirmed against the current workspace.
 - Direct public fetch attempts for the new demo and API health endpoint were unavailable through the current verification channel. Render reports both services `live`; the clean browser-level judge walkthrough remains to be witnessed.
 - A Render `live` state or successful process startup is not an end-to-end acceptance test.
@@ -102,7 +102,7 @@ The API now contains a SEP-53 wallet ownership challenge flow, a PostgreSQL-back
 Before enabling this flow on Render, configure the API service environment:
 
 - `WALLET_LINK_DOMAIN=aion-x-full-orbit-demo.onrender.com` (hostname only; no scheme or path).
-- `CORS_ORIGINS` must include the exact browser origin `https://aion-x-full-orbit-demo.onrender.com`.
+- `CORS_ORIGINS` must include the exact browser origin `https://aion-x-demo.onrender.com`.
 - Keep the existing `DATABASE_URL`, release and other service variables unchanged.
 
 The application fails closed if production `WALLET_LINK_DOMAIN` is absent, malformed, localhost, or not allowlisted by `CORS_ORIGINS`.
@@ -124,7 +124,7 @@ Mobile wallet signing and return-to-app compatibility still require witnessed iP
 This confirms deployment and migrations, not a witnessed wallet-link operation. The database is empty, so no authenticated wallet-link or payment journey has yet been exercised against real user records. Mobile signing/return-to-app and a full agent-to-Horizon test remain evidence gates. The static-site build log also reported two moderate npm audit findings; review dependency advisories before a production release.
 
 
-**CORS allowlist check:** `WALLET_LINK_DOMAIN` is configured, but Render's environment-variable listing exposes only names. The existing `CORS_ORIGINS` value was intentionally not read or overwritten. Confirm in the Render dashboard that it contains `https://aion-x-full-orbit-demo.onrender.com`; the wallet-link service rejects challenge creation if it does not.
+**CORS allowlist check:** `WALLET_LINK_DOMAIN` is configured, but Render's environment-variable listing exposes only names. The existing `CORS_ORIGINS` value was intentionally not read or overwritten. Confirm in the Render dashboard that it contains `https://aion-x-demo.onrender.com`; the wallet-link service rejects challenge creation if it does not.
 
 
 ## First-owner bootstrap — deployed, secret not yet configured
