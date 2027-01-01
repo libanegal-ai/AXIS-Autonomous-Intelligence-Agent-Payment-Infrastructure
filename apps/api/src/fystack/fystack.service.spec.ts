@@ -17,7 +17,7 @@ test("Fystack HMAC signing uppercases the HTTP method", () => {
   assert.equal(lower, upper);
 });
 
-test("Fystack is not considered configured unless sandbox is explicitly selected", () => {
+test("Fystack is not considered configured unless sandbox is explicitly selected", async () => {
   const previous = {
     environment: process.env.FYSTACK_ENVIRONMENT,
     key: process.env.FYSTACK_API_KEY,
@@ -30,7 +30,7 @@ test("Fystack is not considered configured unless sandbox is explicitly selected
     process.env.FYSTACK_API_SECRET = "secret";
     process.env.FYSTACK_WORKSPACE_ID = "workspace";
     assert.equal(new FystackService().getStatus().configured, false);
-    assert.throws(() => new FystackService().getNetworks(), ServiceUnavailableException);
+    await assert.rejects(() => new FystackService().getNetworks(), ServiceUnavailableException);
   } finally {
     if (previous.environment === undefined) delete process.env.FYSTACK_ENVIRONMENT;
     else process.env.FYSTACK_ENVIRONMENT = previous.environment;
