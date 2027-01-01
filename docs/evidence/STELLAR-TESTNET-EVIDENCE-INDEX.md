@@ -1,26 +1,27 @@
 # AION X — Stellar Testnet Transaction Evidence Index
 
-**Prepared:** 28 December 2026  
-**Index updated:** 31 December 2026  
-**Last independent Horizon verification of the original 12 records:** `2026-12-29T18:23:00Z`  
-**Network:** Stellar Testnet  
-**Purpose:** Reconciled public index of 23 owner-reported payments, including 12 earlier Horizon-verified transactions and nine additional hashes awaiting recheck.  
+**Prepared:** 28 December 2026<br>
+**Index updated:** 1 January 2027<br>
+**Last independent Horizon verification of the original 12 records:** `2026-12-29T18:23:00Z`<br>
+**Network:** Stellar Testnet<br>
+**Purpose:** Public index of 24 project-reported payments, with 12 earlier Horizon-verified transactions and later owner-supplied summaries clearly separated.
 **Canonical consolidated table:** [AION-X-TESTNET-EVIDENCE.md](../../AION-X-TESTNET-EVIDENCE.md)
 
-## Reported payment total — reconciliation status
+## Reported payment total — evidence status
 
-The project owner reports **23 successful payments** in total as of 31 December 2026. This is a founder-reported aggregate, not a claim that all 23 transaction hashes have been independently verified.
+The project owner reports **24 successful payments** in total: 12 earlier records, 11 additional records from 31 December 2026, and one record supplied on 1 January 2027. This is an owner-reported aggregate, not a claim that all 24 transactions have been independently verified.
 
-This index currently identifies **21 distinct transaction hashes**:
-- **12** earlier transactions independently verified against Horizon at the timestamp recorded below.
-- **9** additional 31 December records (#13–#21) supplied by the project owner; their Horizon transaction and operation-level recheck remains pending.
-- **2** payments in the reported total are not yet matched to distinct transaction hashes in this index. They are not fabricated or duplicated to force the count to 23.
+The [payment register](AION-X-23-TESTNET-PAYMENTS-REGISTER.md) is canonical for numbering and recovery status:
+- **12** earlier transactions are documented as independently verified against Horizon at the timestamp recorded below.
+- **#13–#15** still need their exact original source summaries and hashes restored.
+- **#16–#23** are recovered owner-supplied summaries awaiting fresh Horizon transaction and operation checks.
+- **#24** is an owner-supplied summary reporting 50 XLM, also awaiting fresh Horizon checks.
 
-Update this reconciliation only when the two missing unique hashes are located and their transaction details are checked. A successful transaction lookup is not sufficient by itself to verify payment amount and destination; inspect the operations endpoint as well.
+Some older transaction-summary pages in this repository draft use numbering that conflicts with the canonical register. Exact matching hashes are mapped below; unmatched candidate summaries are explicitly not counted or assigned to #13–#15.
 
 ## Previously verified transaction records (12 / 12)
 
-The 12 entries below were independently verified in the earlier Horizon check. Records #13–#21 are separately labelled owner-reported until their operations are rechecked. The repeated hash for the previously indexed transaction #11 is not counted as a new transaction.
+The 12 entries below were independently verified in the earlier Horizon check. Later owner-supplied records are documented separately in the canonical register and are not included in this verified table. The repeated hash for the previously indexed transaction #11 is not counted as a new transaction.
 
 All 12 transactions below returned `successful: true` from `https://horizon-testnet.stellar.org/transactions/<hash>` and native XLM `payment` records from `/operations` when checked at `2026-12-29T18:23:00Z`. Total native XLM transferred: **3,143.0000000 XLM**.
 
@@ -39,28 +40,37 @@ All 12 transactions below returned `successful: true` from `https://horizon-test
 | 11 | 1,000.0000000 XLM | Verified (`successful: true`) | 6506900 | 2026-12-29 15:29:21 | [bf268992…a3ce3d3](https://horizon-testnet.stellar.org/transactions/bf2689922fccede7a1c39e73a36f6af434b6ed73b20d94e84119ca8e8a3ce3d3) |
 | 12 | 50.0000000 XLM | Verified (`successful: true`) | 6506927 | 2026-12-29 15:31:36 | [51f7234b…769bd296](https://horizon-testnet.stellar.org/transactions/51f7234bd06cb5848f433d8f4a09c65fc1adb07a66637e9b4391de1e769bd296) |
 
-| 13 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542362 | 2026-12-31 16:44:32 | [f3aecb26…c76d99c](https://stellar.expert/explorer/testnet/tx/f3aecb269962053949d1b65b1b49597fec44e5ce41c3967a0562a9027c76d99c) |
-| 14 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542339 | 2026-12-31 16:42:37 | [0aa8c8d1…f4aede25](https://stellar.expert/explorer/testnet/tx/0aa8c8d1333c7a35d309c1147769bc2f3250b0a0ec3d83df98c0e7b5f4aede25) |
-| 15 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542317 | 2026-12-31 16:40:47 | [0301a746…f899888bc](https://stellar.expert/explorer/testnet/tx/0301a7466a328a002745691bfb8cbf6e1b5ed66ee2b71f535dd1565f899888bc) |
-| 16 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542288 | 2026-12-31 16:38:22 | [44174d6f…e221b3d2](https://stellar.expert/explorer/testnet/tx/44174d6f383d2f1bc75aa80f90161fbecad4d442498b1b3b8e915258e221b3d2) |
-| 17 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542240 | 2026-12-31 16:34:22 | [d3bae431…9e06ed2b](https://stellar.expert/explorer/testnet/tx/d3bae43168ba9f94b9e49712e5ad588492cbe943f8ee1bd97790b36b9e06ed2b) |
-| 18 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542179 | 2026-12-31 16:29:17 | [8702a155…c2d34eec](https://stellar.expert/explorer/testnet/tx/8702a155cee8b4b87262510b016610a2691df2c86ffca5e4296ede30c2d34eec) |
-| 19 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542134 | 2026-12-31 16:25:32 | [4ae75316…68a84fdb](https://stellar.expert/explorer/testnet/tx/4ae75316c2aa07b61c21db88a98f4b954f903de743b37ec3ed4d506068a84fdb) |
-| 20 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542080 | 2026-12-31 16:21:02 | [2dbc0b96…afe848a2](https://stellar.expert/explorer/testnet/tx/2dbc0b96468cf58f8adf4dc7d58d2b30e38a298d93f6631ffabc6ec7afe848a2) |
-| 21 | Not stated in supplied record | Reported successful; Horizon recheck pending | 6542106 | 2026-12-31 16:23:12 | [38d5ef54…f80e7b8b](https://stellar.expert/explorer/testnet/tx/38d5ef54a119650db6b870f2748da93cf94bc882fa7dd3486542c7fef80e7b8b) |
+## Additional project-reported records 13–24
 
-- Transaction #14: [STELLAR-TESTNET-TRANSACTION-0AA8C8D1.md](STELLAR-TESTNET-TRANSACTION-0AA8C8D1.md)
-- Transaction #15: [STELLAR-TESTNET-TRANSACTION-0301A746.md](STELLAR-TESTNET-TRANSACTION-0301A746.md)
-- Transaction #16: [STELLAR-TESTNET-TRANSACTION-44174D6F.md](STELLAR-TESTNET-TRANSACTION-44174D6F.md)
-- Transaction #17: [STELLAR-TESTNET-TRANSACTION-D3BAE431.md](STELLAR-TESTNET-TRANSACTION-D3BAE431.md)
-- Transaction #18: [STELLAR-TESTNET-TRANSACTION-8702A155.md](STELLAR-TESTNET-TRANSACTION-8702A155.md)
-- Transaction #19: [STELLAR-TESTNET-TRANSACTION-4AE75316.md](STELLAR-TESTNET-TRANSACTION-4AE75316.md)
-- Transaction #20: [STELLAR-TESTNET-TRANSACTION-2DBC0B96.md](STELLAR-TESTNET-TRANSACTION-2DBC0B96.md)
-- Transaction #21: [STELLAR-TESTNET-TRANSACTION-38D5EF54.md](STELLAR-TESTNET-TRANSACTION-38D5EF54.md)
+| Records | Count | Status |
+|---|---:|---|
+| #13–#15 | 3 | Original source summaries and exact hashes still need restoration |
+| #16–#23 | 8 | Recovered owner-supplied summaries; fresh Horizon transaction and operation checks pending |
+| #24 | 1 | Owner-supplied 50 XLM summary; fresh Horizon transaction and operation checks pending |
 
-## Detailed references for earlier records
+See the [canonical payment register](AION-X-23-TESTNET-PAYMENTS-REGISTER.md) for the recovered hashes, metadata, Horizon links and transaction #24 details.
 
-- New 31 December transaction (#13): [STELLAR-TESTNET-TRANSACTION-F3AECB26.md](STELLAR-TESTNET-TRANSACTION-F3AECB26.md)
+### Older transaction-summary pages requiring reconciliation
+
+The following pages contain hashes that match canonical register entries, but their prior page numbering differed. They are linked here using the canonical register numbers:
+
+- [#16 — 8702a155](STELLAR-TESTNET-TRANSACTION-8702A155.md)
+- [#18 — d3bae431](STELLAR-TESTNET-TRANSACTION-D3BAE431.md)
+- [#20 — 44174d6f](STELLAR-TESTNET-TRANSACTION-44174D6F.md)
+- [#21 — 0301a746](STELLAR-TESTNET-TRANSACTION-0301A746.md)
+- [#22 — 0aa8c8d1](STELLAR-TESTNET-TRANSACTION-0AA8C8D1.md)
+- [#23 — f3aecb26](STELLAR-TESTNET-TRANSACTION-F3AECB26.md)
+
+These three owner-supplied summaries have not been matched to the canonical register and are **not counted separately or assigned to #13–#15**:
+
+- [Unmatched candidate — 4ae75316](STELLAR-TESTNET-TRANSACTION-4AE75316.md)
+- [Unmatched candidate — 2dbc0b96](STELLAR-TESTNET-TRANSACTION-2DBC0B96.md)
+- [Unmatched candidate — 38d5ef54](STELLAR-TESTNET-TRANSACTION-38D5EF54.md)
+
+## Detailed transaction references
+
+- New 1 January transaction (#24): [STELLAR-TESTNET-TRANSACTION-EB43E820.md](STELLAR-TESTNET-TRANSACTION-EB43E820.md)
+- Canonical records #16–#24: [payment register](AION-X-23-TESTNET-PAYMENTS-REGISTER.md)
 - Detailed 1 XLM record (`#2`): [STELLAR-TESTNET-TRANSACTION-95770F22.md](STELLAR-TESTNET-TRANSACTION-95770F22.md)
 - Recovered full hashes and metadata for `#9` and `#10`: [INCOMPLETE-TRANSACTION-09-10.md](INCOMPLETE-TRANSACTION-09-10.md)
 - All 12 originally verified transactions originate from `GAVZAL2GD6XSSQ6LCYNACHQDTFSZPAMHOVY6VN7XN4TXE2MD6SJAUQFL` with fee charged `100` stroops (`0.00001 XLM`) and `memo_type: none`.

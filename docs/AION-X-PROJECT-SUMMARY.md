@@ -91,24 +91,26 @@ An agent credential can create a payment intent only. It cannot approve a paymen
 
 Implementation and test claims should be checked against the referenced code, workflow runs and evidence records. A module test is not equivalent to a witnessed end-to-end payment.
 
-## 7. Stellar Testnet payment evidence — reconciled 31 December 2026
+## 7. Stellar Testnet payment evidence — reconciled 1 January 2027
 
-The project owner reports **23 successful payments** in total:
+The project owner reports **24 successful payments** in total. The count remains project-reported; only the earlier 12 are documented as Horizon-verified.
 
 | Evidence category | Count | Qualification |
 |---|---:|---|
 | Earlier transactions | 12 | Independently verified against Horizon at `2026-12-29T18:23:00Z` |
 | Additional payments reported on 31 Dec | 11 | Owner-reported |
-| Distinct new hashes documented | 9 | Transaction and payment-operation recheck pending |
-| Further hashes to recover | 2 | Not yet located |
-| **Reported aggregate** | **23** | **Not all independently verified** |
+| Recovered 31 Dec hashes (#16–#23) | 8 | Owner-supplied; fresh Horizon transaction and operation checks pending |
+| Original 31 Dec records (#13–#15) | 3 | Exact source summaries and hashes still need restoration |
+| Additional 1 Jan record (#24) | 1 | Owner-supplied 50 XLM summary; fresh Horizon check pending |
+| **Reported aggregate** | **24** | **Only the original 12 are documented as Horizon-verified** |
 
-The 12 earlier verified transactions total **3,143.0000000 XLM**. The nine documented newer hashes are listed as #13–#21 in the [transaction evidence index](evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md). The two missing hashes have not been invented or counted as distinct evidence.
+The 12 earlier verified transactions total **3,143.0000000 XLM**. See the [payment register](../docs/evidence/AION-X-23-TESTNET-PAYMENTS-REGISTER.md) for the canonical numbering of records #16–#24 and the outstanding restoration of #13–#15. Older transaction-summary pages in this draft have conflicting record numbers and are not counted separately until reconciled.
 
 **Interpretation:** these records support Testnet payment activity. They do not, by themselves, prove that AION X or an AI agent initiated the transfers, nor do they establish that every transaction passed through the complete governed application workflow.
 
 - [Consolidated 12-transaction evidence](../AION-X-TESTNET-EVIDENCE.md)
-- [Full 23-payment reconciliation and 21 known hashes](evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md)
+- [24-payment register and recovery status](../docs/evidence/AION-X-23-TESTNET-PAYMENTS-REGISTER.md)
+- [Testnet transaction evidence index](evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md)
 - [Judge walkthrough](../AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
 
 ## 8. Demo and hosting

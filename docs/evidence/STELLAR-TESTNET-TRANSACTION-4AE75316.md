@@ -1,4 +1,6 @@
-# AION X — Stellar Testnet Transaction #19
+# AION X — Unmatched Stellar Testnet Transaction Candidate 4ae75316
+
+This owner-supplied summary has not been matched to the canonical payment register. It is not assigned to a payment number or counted separately pending source-record reconciliation.
 
 - **Transaction hash:** `4ae75316c2aa07b61c21db88a98f4b954f903de743b37ec3ed4d506068a84fdb`
 - **Network:** Stellar Testnet

@@ -1,4 +1,4 @@
-# AION X — Stellar Testnet Transaction #18
+# AION X — Stellar Testnet Transaction #16
 
 - **Transaction hash:** `8702a155cee8b4b87262510b016610a2691df2c86ffca5e4296ede30c2d34eec`
 - **Network:** Stellar Testnet

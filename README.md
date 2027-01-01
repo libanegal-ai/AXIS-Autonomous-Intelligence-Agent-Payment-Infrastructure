@@ -101,7 +101,7 @@ AION X is organised as a modular system with explicit trust boundaries. The curr
 
 ## 06 — Evidence-led delivery status
 
-### Testnet payment reconciliation — 31 December 2026
+### Testnet payment reconciliation — 1 January 2027
 
 <details>
 <summary><strong>Payment evidence summary</strong></summary>
@@ -110,13 +110,14 @@ AION X is organised as a modular system with explicit trust boundaries. The curr
 |---|---:|---|
 | Earlier transactions | 12 | Independently verified against Horizon at `2026-12-29T18:23:00Z` |
 | Additional 31 Dec payments | 11 | Reported by project owner |
-| New distinct hashes documented | 9 | Transaction and payment-operation recheck pending |
-| New hashes still to recover | 2 | Not yet located |
-| **Owner-reported aggregate** | **23** | **Not all 23 independently verified** |
+| Recovered 31 Dec hashes (#16–#23) | 8 | Owner-supplied; fresh Horizon transaction and operation checks pending |
+| Original 31 Dec records (#13–#15) | 3 | Exact source summaries and hashes still need restoration |
+| Additional 1 Jan record (#24) | 1 | Owner-supplied 50 XLM summary; fresh Horizon check pending |
+| **Owner-reported aggregate** | **24** | **Only the original 12 are documented as Horizon-verified** |
 
-The 12 earlier verified transactions total **3,143.0000000 XLM**. No amounts or destinations are inferred for the nine newer records. The nine distinct hashes are listed as records #13–#21 in the [evidence index](docs/evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md). The two missing hashes must be recovered before the 23-payment aggregate can be fully reconciled.
+The 12 earlier verified transactions total **3,143.0000000 XLM**. The recovered 31 December summaries and the new 1 January summary remain owner-reported until rechecked against Horizon. This draft also contains older transaction-summary pages whose numbering does not align with the current `main` evidence register; they are not counted separately pending reconciliation.
 
-See the [consolidated Testnet evidence](AION-X-TESTNET-EVIDENCE.md) and [evidence index](docs/evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md).
+See the [payment register](docs/evidence/AION-X-23-TESTNET-PAYMENTS-REGISTER.md), [consolidated Testnet evidence](AION-X-TESTNET-EVIDENCE.md) and [evidence index](docs/evidence/STELLAR-TESTNET-EVIDENCE-INDEX.md).
 
 </details>
 

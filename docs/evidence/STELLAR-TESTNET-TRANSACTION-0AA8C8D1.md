@@ -1,5 +1,7 @@
 # AION X — Stellar Testnet Transaction 0aa8c8d1 Evidence
 
+**Canonical payment register number:** #22
+
 ## Transaction summary
 
 - **Transaction hash:** `0aa8c8d1333c7a35d309c1147769bc2f3250b0a0ec3d83df98c0e7b5f4aede25`
