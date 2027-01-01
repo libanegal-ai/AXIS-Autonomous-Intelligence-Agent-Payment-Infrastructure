@@ -15,7 +15,8 @@
 - `apps/demo/` — Vite + TypeScript web interface using `@stellar/stellar-sdk` `17.5.0` and `@stellar/varial-sdk` `7.0.0`.
 - `AION-X-TESTNET-EVIDENCE.md` — **12 / 12** Horizon-verified Stellar Testnet native XLM payments (**3,143.0000000 XLM** total, checked `2026-12-29T18:23:00Z`).
 - `docs/DORAHACKS-SUBMISSION-COPY.md` — judge-facing copy matching the verified repository scope.
-- `docs/AION-X-FYSTACK-INTEGRATION.md` — additive Fystack Sandbox integration specification for Bitcoin Testnet; existing Stellar functionality remains unchanged. This is a plan, not a claim of completed runtime integration.
+- `apps/api/src/fystack/` — additive Fystack Sandbox discovery foundation: status/configuration endpoint, live public network-catalogue endpoint, and tested HMAC canonical-signature helper. Authenticated workspace calls, wallet operations, deposits, webhooks and withdrawals are not yet implemented.
+- `docs/AION-X-FYSTACK-INTEGRATION.md` — Fystack integration scope, verified limitations, governance requirements and staged acceptance criteria. Existing Stellar functionality remains unchanged.
 
 ## How to run
 
@@ -30,7 +31,7 @@ No secrets are required for the demo UI. Optional env vars live in `apps/demo/.e
 ### 2. Validate, build, and test the API
 
 ```bash
-cd apps/api && npm ci && DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_ci?schema=public" npx prisma validate && DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_ci?schema=public" npx prisma generate && npm run typecheck && npm run build && npm run test:identity && npm run test:policy && npm run test:wallet && npm run test:stellar && npm run test:signing && npm run test:xdr && npm run test:custody
+cd apps/api && npm ci && DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_ci?schema=public" npx prisma validate && DATABASE_URL="postgresql://ci:ci@localhost:5432/aion_x_ci?schema=public" npx prisma generate && npm run typecheck && npm run build && npm run test:identity && npm run test:policy && npm run test:wallet && npm run test:stellar && npm run test:signing && npm run test:xdr && npm run test:custody && npm run test:fystack
 ```
 
 To run the API locally against a **disposable** PostgreSQL database, copy `apps/api/.env.example` to `apps/api/.env`, set `DATABASE_URL`, generate a local `MFA_ENCRYPTION_KEY`, apply migrations only to that disposable database, and run `npm run start:dev`. Never commit `.env` or run migrations against an unverified shared/production database.
