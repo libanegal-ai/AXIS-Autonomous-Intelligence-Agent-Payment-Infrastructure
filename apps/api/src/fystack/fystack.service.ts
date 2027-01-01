@@ -32,6 +32,7 @@ export class FystackService {
     environment: "sandbox";
     configured: boolean;
     workspaceConfigured: boolean;
+    organizationConfigured: boolean;
     credentialsConfigured: boolean;
     executionEnabled: false;
     productionBlocked: true;
@@ -41,12 +42,14 @@ export class FystackService {
       process.env.FYSTACK_API_KEY?.trim() && process.env.FYSTACK_API_SECRET?.trim(),
     );
     const workspaceConfigured = Boolean(process.env.FYSTACK_WORKSPACE_ID?.trim());
+    const organizationConfigured = Boolean(process.env.FYSTACK_ORGANIZATION_ID?.trim());
     const sandboxExplicitlyEnabled = process.env.FYSTACK_ENVIRONMENT === "sandbox";
     return {
       provider: "fystack",
       environment: "sandbox",
-      configured: sandboxExplicitlyEnabled && credentialsConfigured && workspaceConfigured,
+      configured: sandboxExplicitlyEnabled && credentialsConfigured && workspaceConfigured && organizationConfigured,
       workspaceConfigured,
+      organizationConfigured,
       credentialsConfigured,
       executionEnabled: false,
       productionBlocked: true,
