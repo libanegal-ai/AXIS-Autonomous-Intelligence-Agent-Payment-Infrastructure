@@ -54,3 +54,11 @@ Classify severity, contain affected credentials/accounts, preserve logs and ledg
 
 ## 8. Assurance status
 All controls in this document are requirements or recommendations until evidence demonstrates implementation. No external audit, penetration test, bug bounty or security certification is claimed.
+
+## 9. Version-specific independent audit requirements
+
+AION X follows the version-specific audit policy in [AION-X-STELLAR-SECURITY-AUDIT-POLICY.md](AION-X-STELLAR-SECURITY-AUDIT-POLICY.md). Each review must identify the exact repository, component, commit, artifact/dependency versions, network and exclusions. A Stellar network-software audit does not audit AION X. A project audit for one commit does not cover later code unless the auditor explicitly confirms it.
+
+Before Mainnet, require independent review of the applicable AIX issuer/asset configuration, AION X API and policy engine, approval/wallet boundary, reconciliation, key management and any Soroban contract actually implemented. No Critical or High findings may remain open. Medium findings require remediation or a documented, time-limited risk exception approved by independent oversight and counsel. Fixes require retest evidence.
+
+Current status: no AION X-specific external audit report is evidenced by this document. Do not describe AION X or AIX as audited.
