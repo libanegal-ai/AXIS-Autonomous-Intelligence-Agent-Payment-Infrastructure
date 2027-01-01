@@ -182,3 +182,22 @@ Update this register only when verifiable evidence exists.
 AION X must not accept material user funds or represent itself as production-ready on the basis of Stellar's own software audits. Before Mainnet AIX issuance or production use involving material customer funds, require independent AION X scope-specific audits, published findings/remediation, deployment parity, legal approval and operational readiness.
 
 **Truthful status wording:** “AION X follows a version-specific independent audit programme. Project-specific third-party audit completion has not yet been evidenced.”
+
+### Protocol 30 compatibility check (2027-01-01)
+
+The official Stellar software-version matrix records **Protocol 30 on Testnet** (activated 2026-11-03) and lists Stellar JS SDK **v17.3.0** for that protocol. The official Bell / Protocol 30 upgrade guide subsequently lists JavaScript SDK patch release **v17.4.0**. AION X's inspected lockfiles pin **@stellar/stellar-sdk 17.5.0** in both API and demo, which is a later v17 patch than the documented Protocol 30 baseline.
+
+Sources:
+- [Stellar software versions — Protocol 30 Testnet](https://developers.stellar.org/docs/networks/software-versions)
+- [Bell / Protocol 30 upgrade guide and SDK release notes](https://stellar.org/blog/developers/bell-protocol-30-upgrade-guide)
+- [Stellar Network Dashboard](https://dashboard.stellar.org/) — displayed Testnet protocol 30 when checked.
+
+**Assessment:** The repository's pinned SDK major/minor line is consistent with the published Protocol 30 SDK line, and 17.5.0 is later than the listed 17.3.0 baseline / 17.4.0 patch. This is a compatibility indication, not proof of runtime interoperability or an audit. The direct Horizon Testnet root could not be independently read in this review, so its live current_protocol_version and the Render deployment's resolved commit remain **unverified**.
+
+**Release actions still required:**
+1. Query https://horizon-testnet.stellar.org/ from the deployed API environment and record current_protocol_version, core_version, horizon_version, and network_passphrase.
+2. Confirm Render API and demo deployed commit SHAs match the reviewed repository revision and lockfiles.
+3. Run API Stellar/XDR tests and the browser wallet integration suite against Testnet Protocol 30; retain CI logs and a successful end-to-end trace.
+4. Re-check the official version matrix and SDK release notes on every release.
+
+Do not infer that Stellar Core v25.0.0 audit coverage extends to Protocol 30 or to AION X. The Core/Host v25 audit remains version-specific upstream evidence only.
