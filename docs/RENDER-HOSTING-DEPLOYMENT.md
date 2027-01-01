@@ -101,7 +101,7 @@ The API now contains a SEP-53 wallet ownership challenge flow, a PostgreSQL-back
 
 Before enabling this flow on Render, configure the API service environment:
 
-- `WALLET_LINK_DOMAIN=aion-x-full-orbit-demo.onrender.com` (hostname only; no scheme or path).
+- `WALLET_LINK_DOMAIN=aion-x-demo.onrender.com` (hostname only; no scheme or path).
 - `CORS_ORIGINS` must include the exact browser origin `https://aion-x-demo.onrender.com`.
 - Keep the existing `DATABASE_URL`, release and other service variables unchanged.
 
@@ -116,7 +116,7 @@ Mobile wallet signing and return-to-app compatibility still require witnessed iP
 
 - API service `aion-x-api` is live on commit `1f7c17fd5eb95085489b567a7824b14f88750425`; deploy `dep-dcr7fsmgekts7392q87g` succeeded.
 - API startup logs confirm Nest started successfully and mapped `/v1/wallet-links/challenges`, `/v1/wallet-links/verify`, `/v1/wallet-links` (GET/DELETE), and `/v1/agent/payment-intents`.
-- `WALLET_LINK_DOMAIN=aion-x-full-orbit-demo.onrender.com` is configured. Existing `CORS_ORIGINS` was not overwritten.
+- `WALLET_LINK_DOMAIN=aion-x-demo.onrender.com` is configured. Existing `CORS_ORIGINS` was not overwritten.
 - Render PostgreSQL now reports ten applied Prisma migrations, including the agent credential, wallet-link challenge, connected-wallet and shared wallet-link rate-limit migrations. The four new tables are present.
 - Read-only production database counts remain zero for organizations, users, agents, agent credentials, wallet challenges, connected wallets, payment authorizations and audit events. No business records were written.
 - Full Orbit static site is live on commit `be6ff9635cabe00a7c34350b382347b098478598`; deploy `dep-dcr7gi2vcj2c73ahu3p0` succeeded. `VITE_AION_X_API_BASE_URL` is set to the hosted Render API.
