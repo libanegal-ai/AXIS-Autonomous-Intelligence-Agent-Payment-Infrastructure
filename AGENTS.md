@@ -15,6 +15,7 @@
 - `apps/demo/` — Vite + TypeScript web interface using `@stellar/stellar-sdk` `17.5.0` and `@stellar/varial-sdk` `7.0.0`.
 - `AION-X-TESTNET-EVIDENCE.md` — **12 / 12** Horizon-verified Stellar Testnet native XLM payments (**3,143.0000000 XLM** total, checked `2026-12-29T18:23:00Z`).
 - `docs/DORAHACKS-SUBMISSION-COPY.md` — judge-facing copy matching the verified repository scope.
+- `docs/AION-X-FYSTACK-INTEGRATION.md` — additive Fystack Sandbox integration specification for Bitcoin Testnet; existing Stellar functionality remains unchanged. This is a plan, not a claim of completed runtime integration.
 
 ## How to run
 
