@@ -22,7 +22,7 @@ export class BootstrapService {
   ) {}
 
   async bootstrapOwner(secret: string | undefined, input: BootstrapOwnerInput, ipAddress?: string, userAgent?: string) {
-    this.rateLimiter.consume("bootstrap-owner:" + (ipAddress ?? "unknown"), 3, 15 * 60_000);
+    await this.rateLimiter.consume("bootstrap-owner:" + (ipAddress ?? "unknown"), 3, 15 * 60_000);
     const expectedSecret = process.env.AION_X_BOOTSTRAP_SECRET;
     if (!expectedSecret || expectedSecret.length < 32) {
       throw new NotFoundException("First-owner bootstrap is not enabled.");

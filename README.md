@@ -89,6 +89,11 @@ See [AGENTS.md](AGENTS.md) for the judge/automation quick reference and [docs/DO
 
 See the concise [AION X project summary](docs/AION-X-PROJECT-SUMMARY.md) for the problem, target users, governed payment workflow, current evidence, unfinished release gates, demo status and security scope.
 
+## Production readiness
+
+- **Production go-live gate:** [AION-X-PRODUCTION-READINESS.md](AION-X-PRODUCTION-READINESS.md). Current decision: **NO-GO for real-money/Mainnet use**; the project remains Testnet/demo scope until every critical gate has attached evidence and sign-off.
+- **API hardening branch:** `hardening/production-readiness-baseline` (not yet merged or deployed).
+
 ## Full Orbit judge quick links
 
 - **Public source repository:** this GitHub repository.

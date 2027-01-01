@@ -32,7 +32,7 @@ function serviceWith(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
   const audit = { recordInTransaction: async () => undefined };
-  return new AgentCredentialService(prisma as never, audit as never, new AuthRateLimiter());
+  return new AgentCredentialService(prisma as never, audit as never, new AuthRateLimiter({ $queryRaw: async () => [{ requestCount: 1 }] } as never));
 }
 
 test("agent credential issue returns the secret once and persists only its hash", async () => {
@@ -46,7 +46,7 @@ test("agent credential issue returns the secret once and persists only its hash"
       } },
     }),
   };
-  const service = new AgentCredentialService(prisma as never, { recordInTransaction: async () => undefined } as never, new AuthRateLimiter());
+  const service = new AgentCredentialService(prisma as never, { recordInTransaction: async () => undefined } as never, new AuthRateLimiter({ $queryRaw: async () => [{ requestCount: 1 }] } as never));
   const issued = await service.issue(ORG, USER, { agentId: AGENT, label: "runtime", ttlDays: 30 });
   assert.match(issued.credential, /^aionx_ag_[A-Za-z0-9_-]{43}$/u);
   assert.equal(issued.secretShownOnce, true);

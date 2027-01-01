@@ -326,7 +326,7 @@ test("PostgreSQL enforces agent credential issue, activation, expiry and revocat
       data: { organizationId: organization.id, createdById: issuer.id, name: "Credential integration agent", status: "ACTIVE" },
     });
     const audit = new AuditService(prisma as never);
-    const credentials = new AgentCredentialService(prisma as never, audit, new AuthRateLimiter());
+    const credentials = new AgentCredentialService(prisma as never, audit, new AuthRateLimiter(prisma as never));
 
     const issued = await credentials.issue(organization.id, issuer.id, {
       agentId: agent.id, label: "integration runtime", ttlDays: 7,

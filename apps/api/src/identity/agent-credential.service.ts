@@ -120,7 +120,7 @@ export class AgentCredentialService {
     if (!membership || issuer?.status !== "ACTIVE") {
       throw new UnauthorizedException("The credential issuer no longer has active organization access.");
     }
-    this.rateLimiter.consume("agent-credential:" + credential.id, 60, 60_000);
+    await this.rateLimiter.consume("agent-credential:" + credential.id, 60, 60_000);
     const consumed = await this.prisma.agentCredential.updateMany({
       where: { id: credential.id, activatedAt: { not: null }, revokedAt: null, expiresAt: { gt: now } },
       data: { lastUsedAt: now },

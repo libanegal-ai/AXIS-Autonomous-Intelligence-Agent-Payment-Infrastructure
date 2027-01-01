@@ -31,7 +31,7 @@ function harness(counts = { users: 0, organizations: 0 }) {
   };
   const prisma = { $transaction: async (callback: (client: unknown) => unknown) => callback(tx) };
   const audit = { recordInTransaction: async () => { auditRecorded = true; } };
-  const service = new BootstrapService(prisma as never, audit as never, new AuthRateLimiter());
+  const service = new BootstrapService(prisma as never, audit as never, new AuthRateLimiter({ $queryRaw: async () => [{ requestCount: 1 }] } as never));
   return {
     service,
     passwordHash: () => storedPasswordHash,

@@ -22,12 +22,12 @@ export class AuthController {
   ) {}
 
   @Post("login")
-  login(
+  async login(
     @Body() body: { email?: unknown; password?: unknown; totpCode?: unknown; recoveryCode?: unknown },
     @Headers("user-agent") userAgent?: string,
     @Ip() ipAddress?: string,
   ) {
-    this.rateLimiter.consume(`login:${ipAddress ?? "unknown"}`, LOGIN_LIMIT_PER_WINDOW, RATE_LIMIT_WINDOW_MS);
+    await this.rateLimiter.consume(`login:${ipAddress ?? "unknown"}`, LOGIN_LIMIT_PER_WINDOW, RATE_LIMIT_WINDOW_MS);
     if (
       typeof body?.email !== "string" ||
       typeof body?.password !== "string" ||
@@ -60,7 +60,7 @@ export class AuthController {
     @Body() body: { code?: unknown },
     @Ip() ipAddress?: string,
   ) {
-    this.rateLimiter.consume(`mfa-confirm:${ipAddress ?? "unknown"}`, MFA_LIMIT_PER_WINDOW, RATE_LIMIT_WINDOW_MS);
+    await this.rateLimiter.consume(`mfa-confirm:${ipAddress ?? "unknown"}`, MFA_LIMIT_PER_WINDOW, RATE_LIMIT_WINDOW_MS);
     if (typeof body?.code !== "string" || !/^\d{6}$/u.test(body.code)) {
       throw new UnauthorizedException("A six-digit MFA code is required.");
     }
@@ -73,7 +73,7 @@ export class AuthController {
     @Body() body: { password?: unknown; code?: unknown },
     @Ip() ipAddress?: string,
   ) {
-    this.rateLimiter.consume(`mfa-disable:${ipAddress ?? "unknown"}`, MFA_LIMIT_PER_WINDOW, RATE_LIMIT_WINDOW_MS);
+    await this.rateLimiter.consume(`mfa-disable:${ipAddress ?? "unknown"}`, MFA_LIMIT_PER_WINDOW, RATE_LIMIT_WINDOW_MS);
     if (
       typeof body?.password !== "string" ||
       body.password.length === 0 ||
