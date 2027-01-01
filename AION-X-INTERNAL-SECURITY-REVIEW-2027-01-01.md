@@ -71,3 +71,8 @@ The historical Vercel deployment status failures on an earlier commit were cause
 - [ ] Obtain customer/pilot validation before commercial claims.
 
 **Final classification:** Testnet demo / pre-production hardening. Not Mainnet-ready, not custody-ready, and not approved for real-money processing.
+
+
+## Threat model
+
+An internal engineering threat-model baseline is now recorded at [`docs/security/AION-X-THREAT-MODEL.md`](docs/security/AION-X-THREAT-MODEL.md). It documents assets, trust boundaries, STRIDE-style threat scenarios, observed controls, and open validation gates. It is a draft for independent review, not an independent audit or VAPT report.
