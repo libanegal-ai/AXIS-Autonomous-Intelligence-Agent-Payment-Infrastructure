@@ -1,0 +1,107 @@
+name: AION X API CI and Security
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/api/**"
+      - ".github/workflows/aion-api-ci-security.yml"
+  push:
+    branches:
+      - main
+      - "hardening/**"
+    paths:
+      - "apps/api/**"
+      - ".github/workflows/aion-api-ci-security.yml"
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aion-api-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API, PostgreSQL and dependency security
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: aion
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: aion_x_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aion -d aion_x_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://aion:ci-only-password@localhost:5432/aion_x_ci?schema=public
+      NODE_ENV: test
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Apply migrations to clean PostgreSQL
+        run: npx prisma migrate deploy
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Identity and authentication tests
+        run: npm run test:identity
+
+      - name: Agent credential and wallet-link tests
+        run: |
+          npm run test:agent-credentials
+          npm run test:wallet-links
+
+      - name: Financial policy tests
+        run: npm run test:policy
+
+      - name: Wallet and Stellar boundary tests
+        run: |
+          npm run test:wallet
+          npm run test:stellar
+          npm run test:signing
+          npm run test:xdr
+          npm run test:custody
+
+      - name: Fystack sandbox adapter tests
+        run: npm run test:fystack
+
+      - name: PostgreSQL integration and concurrency tests
+        run: npm run test:integration
+
+      - name: Dependency audit (high and critical block release)
+        run: npm audit --audit-level=high
