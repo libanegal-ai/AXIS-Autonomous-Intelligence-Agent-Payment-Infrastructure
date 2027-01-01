@@ -4,7 +4,7 @@
 **Organisation:** Axis Ledger Lab Ltd  
 **Network demonstrated:** Stellar Testnet  
 **Hosting:** Render  
-**Last updated:** 29 December 2026
+**Last updated:** 1 January 2027
 
 ## 1. Public project links
 
@@ -44,9 +44,13 @@ If a step is unavailable or fails, report the observed result. Do not substitute
 
 ## 4. Transaction evidence
 
-All **twelve Stellar Testnet payments** have complete 64-character transaction hashes and returned `successful: true` when independently checked against Stellar Horizon Testnet at `2026-12-29T18:23:00Z` (**3,143.0000000 XLM** total, all native XLM `payment` operations from `GAVZAL2GD6XSSQ6LCYNACHQDTFSZPAMHOVY6VN7XN4TXE2MD6SJAUQFL`).
+**The project owner reports 23 successful Stellar Testnet payments in total: 12 earlier payments plus 11 additional payment summaries submitted on 31 December 2026.** This is the correct project-reported count; it must not be reduced to 12.
 
-Use [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) to inspect all twelve records and open each transaction-specific Horizon link. Rows 9 and 10 were recovered directly from the source account's Horizon transaction history; see [docs/evidence/INCOMPLETE-TRANSACTION-09-10.md](docs/evidence/INCOMPLETE-TRANSACTION-09-10.md).
+Evidence status is stated precisely:
+- **12 / 12 earlier payments:** complete hashes and reported Horizon verification, totalling **3,143.0000000 XLM**.
+- **11 additional payments (#13–#23):** owner-reported successful summaries from 31 December 2026. The repository has recovered and indexed complete summary details for **#16–#23 (8 records)**. The original summaries for **#13–#15 (3 records)** still need to be restored into the public register. Do not invent their hashes or claim all 23 have been independently re-queried from Horizon.
+
+Use [AION-X-23-TESTNET-PAYMENTS-REGISTER.md](docs/evidence/AION-X-23-TESTNET-PAYMENTS-REGISTER.md) for the complete count and recovered records, and [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md) for the canonical evidence summary. The original 12-payment index is [here](docs/evidence/AION-X-12-TESTNET-TRANSACTIONS.md); rows 9 and 10 were recovered directly from the source account's Horizon transaction history.
 
 A successful Testnet transfer proves a network transaction, not that the AION X agent-policy-approval workflow initiated it.
 
@@ -90,7 +94,7 @@ This lifecycle is the product's security model. Do not claim every stage is impl
 
 - The live Render PostgreSQL resource now has **17 application tables**. The API startup applied all seven checked-in migrations; `_prisma_migrations` shows 7 applied and 0 incomplete.
 - A foundational baseline migration precedes AuthSession, MFA, audit-chain and policy/payment migrations. The payment-authorization source-address migration now has a unique timestamp (`20261226061000`) to avoid duplicate migration prefixes. The audit-chain migration intentionally refuses to run when legacy `AuditEvent` rows exist; preserve this safeguard.
-- All twelve Testnet payments are Horizon-verified as native XLM transfers (`3,143.0000000 XLM` total); they do **not** yet prove an end-to-end agent-originated governed workflow.
+- The project reports **23** successful Testnet payments (12 earlier records plus 11 submitted on 31 December). The 12 earlier records are documented as Horizon-verified; 8 of the 11 additional summaries (#16–#23) are recovered in the register, while #13–#15 still require restoration. These historical transfers do **not** yet prove an end-to-end agent-originated governed workflow.
 - Render reports the Full Orbit static demo and API as `live`. Public API health, demo-origin CORS preflight and demo HTTP checks passed in GitHub Actions; a clean authenticated judge walkthrough remains to be witnessed.
 - All 6 high-severity advisories in `apps/api` and both high-severity advisories in `apps/demo` are resolved via compatible npm overrides and committed lockfiles (`apps/api`: `0 vulnerabilities`; `apps/demo`: `0 high`, 2 moderate in `semver` via `@stellar/varial-sdk`).
 - The live demo must be tested in a clean judge session and on supported desktop/mobile wallets (including WalletConnect return-to-app).
