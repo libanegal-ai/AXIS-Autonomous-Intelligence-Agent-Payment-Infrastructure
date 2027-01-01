@@ -33,8 +33,8 @@
 
 ## Findings and remaining verification
 
-### F-01 — CI action references are mutable tags
-The reviewed workflow uses `actions/checkout@v4` and `actions/setup-node@v4`. For stronger supply-chain integrity, pin each action to a verified full commit SHA or adopt GitHub's workflow dependency lockfile. This is a hardening recommendation, not evidence that either action is compromised.
+### F-01 — CI action references were mutable tags (addressed in follow-up commit)
+The API workflow now pins checkout and setup-node to verified full commit SHAs. A separate CodeQL workflow also pins checkout and CodeQL actions to immutable SHAs. Continue to verify action SHAs when upgrading; this is supply-chain hardening, not evidence that prior actions were compromised.
 
 ### F-02 — Vercel integration/statuses remain attached to the repository
 The repository metadata still advertises a Vercel homepage, and the reviewed commit has two failing external Vercel status contexts (`aion-x-stellar-demo` and `aionx-pr19-migration-validation`) with deployment-rate-limit descriptions. The application PR itself says Render is the hosting target. Remove the Vercel GitHub App/integration and update repository homepage metadata in GitHub Settings; these account/repository settings cannot be changed by this source-code review. Do not report Vercel as fully removed until the repository metadata and status contexts are cleared.
@@ -45,8 +45,8 @@ The pull request has no submitted review records at the time of this review. Thi
 ### F-04 — Production operational evidence is incomplete
 No evidence was attached here for a witnessed clean-clone judge walkthrough, a backup/restore drill, disaster-recovery objectives, production alerting/incident response, independent penetration testing, or a paid customer pilot. Render liveness/readiness must be checked after an approved deployment.
 
-### F-05 — CI action supply-chain and static-analysis coverage
-The reviewed API workflow runs type-checking, build, focused test suites, PostgreSQL integration/concurrency tests and `npm audit --audit-level=high`. This review did not establish that repository-wide CodeQL/SAST, secret scanning, SBOM generation, or dependency-update automation are enabled. Verify repository security settings and add missing controls before any production release.
+### F-05 — Secret scanning and SBOM still require confirmation
+A pinned CodeQL workflow for JavaScript/TypeScript and weekly Dependabot checks for npm and GitHub Actions have now been added to the hardening branch. Their first successful runs and repository alert settings must still be verified. Secret scanning and SBOM generation are not proven by these files; confirm/enable GitHub secret scanning and add an SBOM artifact step before release.
 
 ## CI evidence on reviewed commit
 
@@ -61,7 +61,8 @@ Two external Vercel deployment status contexts were observed as failures due to 
 ## Release gates
 
 - [ ] Four independent reviewers submit their own findings and approval; do not fabricate or proxy these.
-- [ ] Resolve F-01 and verify repository-wide static-analysis, secret-scanning and SBOM controls.
+- [x] Pin GitHub Actions and add CodeQL plus Dependabot workflows on the hardening branch.
+- [ ] Verify first CodeQL run, enable/confirm secret scanning, and add SBOM generation.
 - [ ] Remove Vercel integration and stale Vercel repository metadata/status checks; verify Render is the only deployment target.
 - [ ] Confirm exact production CORS origins against the actual Render environment.
 - [ ] Verify Render liveness and PostgreSQL readiness after an approved deployment.
