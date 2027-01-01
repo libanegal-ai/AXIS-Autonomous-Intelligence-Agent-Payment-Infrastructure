@@ -2,9 +2,6 @@ import { Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { createHmac } from "node:crypto";
 
 const SANDBOX_BASE_URL = "https://api.enterprise-sandbox.fystack.io/api/v1";
-const PRODUCTION_BASE_URL = "https://api.fystack.io/api/v1";
-
-export type FystackEnvironment = "sandbox" | "production";
 
 export function createFystackHmacSignature(
   apiSecret: string,
@@ -20,39 +17,40 @@ export function createFystackHmacSignature(
 
 @Injectable()
 export class FystackService {
-  private get environment(): FystackEnvironment {
-    return process.env.FYSTACK_ENVIRONMENT === "production" ? "production" : "sandbox";
-  }
-
-  private get baseUrl(): string {
-    return this.environment === "production" ? PRODUCTION_BASE_URL : SANDBOX_BASE_URL;
+  private assertSandboxOnly(): void {
+    if (process.env.FYSTACK_ENVIRONMENT && process.env.FYSTACK_ENVIRONMENT !== "sandbox") {
+      throw new ServiceUnavailableException("Fystack production access is disabled in this integration stage.");
+    }
   }
 
   getStatus(): {
     provider: "fystack";
-    environment: FystackEnvironment;
+    environment: "sandbox";
     configured: boolean;
     workspaceConfigured: boolean;
     credentialsConfigured: boolean;
     executionEnabled: false;
+    productionBlocked: true;
     note: string;
   } {
     const credentialsConfigured = Boolean(process.env.FYSTACK_API_KEY && process.env.FYSTACK_API_SECRET);
     const workspaceConfigured = Boolean(process.env.FYSTACK_WORKSPACE_ID);
     return {
       provider: "fystack",
-      environment: this.environment,
+      environment: "sandbox",
       configured: credentialsConfigured && workspaceConfigured,
       workspaceConfigured,
       credentialsConfigured,
       executionEnabled: false,
+      productionBlocked: true,
       note: "Read-only integration stage. No wallet creation, signing, withdrawal or broadcast is enabled.",
     };
   }
 
   async getNetworks(): Promise<unknown> {
+    this.assertSandboxOnly();
     try {
-      const response = await fetch(`${this.baseUrl}/networks`, {
+      const response = await fetch(`${SANDBOX_BASE_URL}/networks`, {
         method: "GET",
         headers: { accept: "application/json" },
         signal: AbortSignal.timeout(10_000),
@@ -62,7 +60,7 @@ export class FystackService {
       }
       return await response.json() as unknown;
     } catch {
-      throw new ServiceUnavailableException("Fystack network catalogue is temporarily unavailable.");
+      throw new ServiceUnavailableException("Fystack Sandbox network catalogue is temporarily unavailable.");
     }
   }
 }
