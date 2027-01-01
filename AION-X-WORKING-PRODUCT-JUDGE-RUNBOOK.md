@@ -9,7 +9,7 @@
 ## 1. Public project links
 
 - **GitHub repository:** https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure
-- **Full Orbit Render demo:** https://aion-x-full-orbit-demo.onrender.com
+- **Full Orbit Render demo:** https://aion-x-demo.onrender.com
 - **Render API health endpoint:** https://aion-x-api-knbr.onrender.com/v1/health
 - **Stellar Testnet evidence:** [AION-X-TESTNET-EVIDENCE.md](AION-X-TESTNET-EVIDENCE.md)
 - **DoraHacks submission:** https://dorahacks.io/build/56947
