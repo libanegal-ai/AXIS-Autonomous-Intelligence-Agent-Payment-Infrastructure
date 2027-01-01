@@ -97,6 +97,27 @@ The official Stellar audit index lists the following version-specific upstream a
 
 **AION X applicability:** These reports are evidence about the named Stellar upstream components only. They do not establish that AION X uses any of these exact versions, that its deployed dependencies are covered, or that AION X's API, frontend, wallet boundary, policy engine, issuer configuration or operational controls have been audited. Before relying on an entry, record AION X's actual dependency versions and verify that the report scope covers the exact features in use. Do not describe AION X as audited on this basis.
 
+## 6A. AION X repository dependency inventory (checked 2027-01-01)
+
+The repository manifests and lockfiles on the default `main` branch were inspected. This is a source-tree inventory, not a live Render runtime attestation.
+
+| Component | Declared / locked version | Observed use | Audit interpretation |
+|---|---:|---|---|
+| `@stellar/stellar-sdk` (API) | `17.5.0` | Horizon account reads, classic payment transaction construction, XDR parsing/verification | SDK version is identified. It is not Stellar Core v25.0.0 and must not be described as covered by the Core/Host v25 audit. |
+| `@stellar/stellar-sdk` (demo) | `17.5.0` | Browser-side Stellar wallet/payment integration | Same SDK version as API; browser bundle and integration still need AION X-specific review. |
+| `@stellar/js-xdr` | `5.0.0` | Transitive XDR dependency in both lockfiles | Record as a transitive dependency; upstream Core/Host audit does not automatically audit this SDK package or AION X's use of it. |
+| `@stellar/varial-sdk` | `7.0.0` | Demo wallet connection/signing integration | Separate wallet integration dependency; requires its own version and integration security assessment. |
+| Stellar Core / Soroban Host binary | Not declared as an application package | No direct Core/Host binary dependency identified in the inspected app manifests | AION X connects to public Horizon Testnet; the server-side Core/Host version is operated by the network, not pinned by these npm manifests. Verify the live network's advertised protocol separately. |
+| AION X Soroban contract | Not identified in the inspected repository tree | Current payment path uses classic Stellar payment operations and Horizon, not an AION X Soroban contract | Do not claim a Soroban contract audit or Soroban Audit Bank readiness based on this inventory. |
+
+### Compatibility and release decision
+
+The official Stellar JS SDK documentation identifies v17 as the Active release line and explains that SDK releases are independent of Stellar protocol releases; protocol/XDR support is delivered through SDK releases and must be checked separately. Therefore, SDK `17.5.0` cannot be mapped to Core `v25.0.0` merely because the numbers look related. The current repository pins an Active SDK major line, but this inventory alone does not prove runtime compatibility with the live Testnet protocol or that the v25.0.0 Core/Host audit covers any AION X component.
+
+**Required before release:** capture the live Testnet Horizon root's `current_protocol_version`, record the deployed API/demo commit and resolved lockfile versions, run the API and demo test suites against that configuration, and compare the exact SDK/XDR release notes and published audit scope. Do not upgrade or downgrade dependencies solely to match an upstream audit version.
+
+**Current conclusion:** AION X's source manifests pin Stellar JS SDK `17.5.0` in both API and demo, XDR `5.0.0`, and Varial `7.0.0`. The repository inventory does not establish that the deployed Render services are running this exact commit or that Stellar Core v25 audit scope applies to AION X. No AION X-specific external audit is evidenced.
+
 ## 7. Soroban Security Audit Bank
 
 The Stellar Development Foundation describes its Soroban Security Audit Bank as supporting eligible projects funded through the Stellar Community Fund (SCF), with eligibility and readiness conditions. AION X must not claim eligibility or free audit funding without confirming that it is an SCF-funded eligible project and satisfying the programme's current rules.
