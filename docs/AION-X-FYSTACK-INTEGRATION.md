@@ -1,6 +1,6 @@
 # AION X — Fystack Wallet & Payment Integration
 
-**Status:** Phase A foundation committed; authenticated provider connectivity and wallet operations remain incomplete.
+**Status:** Sandbox-only authenticated wallet-list and balance-read operations are implemented and covered by automated tests. Live workspace credential handshake remains unverified; no write or transaction-execution capability is enabled.
 **Project:** AION X — Governed AI Agent Payments & Financial Infrastructure
 **Owner:** Axis Ledger Lab Ltd
 
@@ -72,7 +72,7 @@ Production credentials and production endpoints remain disabled.
 
 ## 5. Current code implementation
 
-The following Sandbox discovery foundation has been added to apps/api:
+The following Sandbox-only read integration is implemented in apps/api:
 
 - FystackModule is registered in the NestJS application.
 - GET /v1/fystack/status requires a valid AION X Bearer session and reports Sandbox configuration presence without returning secrets, including whether the workspace-to-organization binding is configured.
@@ -81,7 +81,7 @@ The following Sandbox discovery foundation has been added to apps/api:
 - The service fails closed unless FYSTACK_ENVIRONMENT is explicitly set to sandbox; production and unset environments are blocked.
 - The public network-catalogue response is shape-validated before being returned. The Sandbox base URL has been cross-checked against the official Fystack TypeScript SDK source. An HMAC canonical-string helper and unit tests cover uppercase method, documented hex-then-base64 encoding, and fail-closed environment selection.
 
-The authenticated Sandbox wallet-list operation is now implemented using the official Fystack HMAC headers and `GET /workspaces/{workspace_id}/wallets`. It is deliberately read-only and tenant-bound to one AION X organization via `FYSTACK_ORGANIZATION_ID`; the caller must be an OWNER or ADMIN in that exact organization. Wallet creation, deposit addresses, webhooks, withdrawals, signing and broadcasting are not implemented. The Fystack workspace credentials must still be configured privately in Render and the live workspace handshake must be verified there. GitHub Actions run 832 completed successfully on commit 05425e8. The expanded GitHub Actions run 836 completed successfully on commit `7c7b155`. The latest run 848 completed successfully on commit `584bde5`: API type-check, identity/financial-policy/wallet/Stellar boundary tests, Fystack request-signing, secret-safe readiness, organization-role isolation, wallet-list and balance-read tests, PostgreSQL 18 migration validation, governed-payment/agent-credential/wallet-link replay-race integration tests, and database-enforced audit append-only trigger verification all passed. See [run 848](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/53074754832). This does not prove live Sandbox credentials or wallet operations.
+The authenticated Sandbox wallet-list and wallet-balance read operations are implemented using the documented Fystack HMAC headers. Both operations are deliberately read-only and tenant-bound to one AION X organization via `FYSTACK_ORGANIZATION_ID`; the caller must be an OWNER or ADMIN in that exact organization. Wallet creation, deposit addresses, webhooks, withdrawals, signing and broadcasting are not implemented. The Fystack workspace credentials must still be configured privately in Render and the live workspace handshake must be verified there. GitHub Actions run 832 completed successfully on commit 05425e8. The expanded GitHub Actions run 836 completed successfully on commit `7c7b155`. The latest run 848 completed successfully on commit `584bde5`: API type-check, identity/financial-policy/wallet/Stellar boundary tests, Fystack request-signing, secret-safe readiness, organization-role isolation, wallet-list and balance-read tests, PostgreSQL 18 migration validation, governed-payment/agent-credential/wallet-link replay-race integration tests, and database-enforced audit append-only trigger verification all passed. See [run 848](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/53074754832). This does not prove live Sandbox credentials or wallet operations.
 
 ## 6. Render deployment state
 
