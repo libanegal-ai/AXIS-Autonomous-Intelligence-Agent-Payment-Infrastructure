@@ -47,7 +47,9 @@ The API bootstrap is being hardened with:
 - A fresh response correlation ID exposed as `X-Request-Id`.
 - Explicit one-proxy-hop trust for Render's TLS-terminating edge.
 - Validation of `PORT` before binding.
-- Explicit CORS headers for the idempotency key.\n- Separate liveness (`GET /v1/health`) and database readiness (`GET /v1/health/ready`) probes.\n- Authentication and agent-credential rate limits moved from per-process memory to atomic PostgreSQL-backed shared counters; caller identifiers are SHA-256 hashed before storage and throttling fails closed if PostgreSQL is unavailable.
+- Explicit CORS headers for the idempotency key.
+- Separate liveness (`GET /v1/health`) and database readiness (`GET /v1/health/ready`) probes.
+- Authentication and agent-credential rate limits moved from per-process memory to atomic PostgreSQL-backed shared counters; caller identifiers are SHA-256 hashed before storage and throttling fails closed if PostgreSQL is unavailable.
 
 These changes are on `hardening/production-readiness-baseline`; do not describe them as live until the branch has passed CI, been reviewed, merged and deployed.
 
