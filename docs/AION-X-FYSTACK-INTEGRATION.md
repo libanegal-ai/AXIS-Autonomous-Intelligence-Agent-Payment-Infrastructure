@@ -65,12 +65,13 @@ Production credentials and production endpoints remain disabled.
 The following Sandbox discovery foundation has been added to apps/api:
 
 - FystackModule is registered in the NestJS application.
-- GET /v1/fystack/status reports Sandbox configuration presence without returning secrets.
-- GET /v1/fystack/networks reads the public Fystack Sandbox network catalogue.
+- GET /v1/fystack/status requires a valid AION X Bearer session and reports Sandbox configuration presence without returning secrets.
+- GET /v1/fystack/networks requires a valid AION X Bearer session and reads the public Fystack Sandbox network catalogue.
+- The Fystack controller authenticates the AION X session before invoking either endpoint; focused controller tests cover missing/malformed credentials and the authenticated request path.
 - The service fails closed unless FYSTACK_ENVIRONMENT is explicitly set to sandbox; production and unset environments are blocked.
 - The public network-catalogue response is shape-validated before being returned. The Sandbox base URL has been cross-checked against the official Fystack TypeScript SDK source. An HMAC canonical-string helper and unit tests cover uppercase method, documented hex-then-base64 encoding, and fail-closed environment selection.
 
-This is **not yet authenticated workspace connectivity**. It does not yet list wallets, read balances, create wallets, issue Bitcoin deposit addresses, verify webhooks, create withdrawals, sign, or broadcast. The HMAC helper is not yet wired to authenticated API operations. GitHub Actions run 832 completed successfully on commit 05425e8: PostgreSQL governed-payment, agent-credential and wallet-link replay-race integration tests, database-enforced audit append-only trigger verification, API type-check, and identity/financial-policy/wallet/Stellar boundary tests all passed. This does not prove live Sandbox credentials or wallet operations.
+This is **not yet authenticated Fystack workspace connectivity**: AION X session authentication is now enforced at the controller, but the Fystack API key/secret/workspace handshake is not yet implemented. It does not yet list wallets, read balances, create wallets, issue Bitcoin deposit addresses, verify webhooks, create withdrawals, sign, or broadcast. The HMAC helper is not yet wired to authenticated API operations. GitHub Actions run 832 completed successfully on commit 05425e8: PostgreSQL governed-payment, agent-credential and wallet-link replay-race integration tests, database-enforced audit append-only trigger verification, API type-check, and identity/financial-policy/wallet/Stellar boundary tests all passed. This does not prove live Sandbox credentials or wallet operations.
 
 ## 6. Required governance
 
@@ -89,7 +90,8 @@ This is **not yet authenticated workspace connectivity**. It does not yet list w
 ### Phase A — Read-only discovery (Sandbox)
 - [x] Add Fystack module, status endpoint and public network-catalogue endpoint.
 - [x] Add HMAC signing helper and focused unit tests.
-- [x] Run PostgreSQL integration, audit append-only, API type-check, identity/policy/wallet/Stellar tests in GitHub Actions (run 832 succeeded).
+- [x] Require a valid AION X Bearer session for Fystack status/network endpoints and add controller tests.
+- [x] Run PostgreSQL integration, audit append-only, API type-check, identity/policy/wallet/Stellar tests in GitHub Actions (run 832 succeeded; latest auth-boundary commit CI pending).
 - [ ] Configure Sandbox credentials and confirm workspace authentication mode.
 - [ ] Read live network and asset catalogue; explicitly establish whether a Bitcoin test network is enabled.
 - [ ] Implement authenticated wallet listing and balance reads after confirming the SDK/API contract.
