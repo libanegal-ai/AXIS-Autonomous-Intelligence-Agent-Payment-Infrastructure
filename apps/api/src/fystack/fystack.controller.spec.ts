@@ -95,3 +95,36 @@ test("Fystack wallet listing rejects members without owner or admin role", async
     else process.env.FYSTACK_ORGANIZATION_ID = previous;
   }
 });
+
+
+test("Fystack wallet balances require the same mapped organization owner/admin boundary", async () => {
+  const previous = process.env.FYSTACK_ORGANIZATION_ID;
+  process.env.FYSTACK_ORGANIZATION_ID = "org-a";
+  try {
+    const auth = {
+      listOrganizations: async () => [{ id: "org-a", role: "ADMIN" }],
+    } as unknown as AuthService;
+    let requestedWalletId = "";
+    const fystack = {
+      getWalletBalances: async (walletId: string) => {
+        requestedWalletId = walletId;
+        return [{ symbol: "BTC", balance: "0.25" }];
+      },
+    } as unknown as FystackService;
+    const controller = new FystackController(fystack, auth);
+    const walletId = "c2b71329-34c9-45aa-89d3-ddde8b15dec5";
+
+    await assert.rejects(
+      () => controller.getWalletBalances(walletId, "Bearer " + "a".repeat(40), "org-b"),
+      ForbiddenException,
+    );
+    assert.equal(requestedWalletId, "");
+
+    const result = await controller.getWalletBalances(walletId, "Bearer " + "a".repeat(40), "org-a");
+    assert.equal(requestedWalletId, walletId);
+    assert.deepEqual(result, [{ symbol: "BTC", balance: "0.25" }]);
+  } finally {
+    if (previous === undefined) delete process.env.FYSTACK_ORGANIZATION_ID;
+    else process.env.FYSTACK_ORGANIZATION_ID = previous;
+  }
+});
