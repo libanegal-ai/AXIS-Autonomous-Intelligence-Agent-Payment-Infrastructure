@@ -103,6 +103,50 @@ export class FystackService {
     }
   }
 
+  async getWalletBalances(walletId: string): Promise<unknown[]> {
+    this.assertSandboxOnly();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(walletId)) {
+      throw new ServiceUnavailableException("Fystack wallet identifier is invalid.");
+    }
+    const apiKey = process.env.FYSTACK_API_KEY?.trim();
+    const apiSecret = process.env.FYSTACK_API_SECRET?.trim();
+    if (!apiKey || !apiSecret || !process.env.FYSTACK_WORKSPACE_ID?.trim()) {
+      throw new ServiceUnavailableException("Fystack Sandbox workspace credentials are not configured.");
+    }
+    const path = `/api/v1/wallets/${walletId}/balances`;
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const signature = createFystackHmacSignature(apiSecret, "GET", path, timestamp);
+    try {
+      const response = await fetch(`${SANDBOX_BASE_URL}/wallets/${walletId}/balances`, {
+        method: "GET",
+        headers: {
+          accept: "application/json",
+          "ACCESS-API-KEY": apiKey,
+          "ACCESS-TIMESTAMP": timestamp,
+          "ACCESS-SIGN": signature,
+        },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (!response.ok) throw new Error(`Fystack wallet balances returned HTTP ${response.status}`);
+      const payload: unknown = await response.json();
+      if (
+        typeof payload === "object" &&
+        payload !== null &&
+        "success" in payload &&
+        payload.success === true &&
+        "data" in payload &&
+        Array.isArray(payload.data)
+      ) {
+        return payload.data;
+      }
+      throw new Error("Fystack returned an unexpected wallet-balances response.");
+    } catch {
+      throw new ServiceUnavailableException(
+        "Fystack Sandbox wallet balances are unavailable or returned an invalid response.",
+      );
+    }
+  }
+
   async getNetworks(): Promise<unknown> {
     this.assertSandboxOnly();
     try {
