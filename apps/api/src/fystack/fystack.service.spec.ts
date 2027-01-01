@@ -50,22 +50,26 @@ test("Fystack status never exposes configured secrets", () => {
     key: process.env.FYSTACK_API_KEY,
     secret: process.env.FYSTACK_API_SECRET,
     workspace: process.env.FYSTACK_WORKSPACE_ID,
+    organization: process.env.FYSTACK_ORGANIZATION_ID,
   };
   try {
     process.env.FYSTACK_ENVIRONMENT = "sandbox";
     process.env.FYSTACK_API_KEY = "private-api-key-value";
     process.env.FYSTACK_API_SECRET = "private-api-secret-value";
     process.env.FYSTACK_WORKSPACE_ID = "private-workspace-id";
+    process.env.FYSTACK_ORGANIZATION_ID = "private-organization-id";
     const status = new FystackService().getStatus();
     const serialized = JSON.stringify(status);
     assert.equal(status.configured, true);
     assert.equal(status.credentialsConfigured, true);
     assert.equal(status.workspaceConfigured, true);
+    assert.equal(status.organizationConfigured, true);
     assert.equal(status.executionEnabled, false);
     assert.equal(status.productionBlocked, true);
     assert.equal(serialized.includes("private-api-key-value"), false);
     assert.equal(serialized.includes("private-api-secret-value"), false);
     assert.equal(serialized.includes("private-workspace-id"), false);
+    assert.equal(serialized.includes("private-organization-id"), false);
   } finally {
     if (previous.environment === undefined) delete process.env.FYSTACK_ENVIRONMENT;
     else process.env.FYSTACK_ENVIRONMENT = previous.environment;
@@ -75,6 +79,8 @@ test("Fystack status never exposes configured secrets", () => {
     else process.env.FYSTACK_API_SECRET = previous.secret;
     if (previous.workspace === undefined) delete process.env.FYSTACK_WORKSPACE_ID;
     else process.env.FYSTACK_WORKSPACE_ID = previous.workspace;
+    if (previous.organization === undefined) delete process.env.FYSTACK_ORGANIZATION_ID;
+    else process.env.FYSTACK_ORGANIZATION_ID = previous.organization;
   }
 });
 
