@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { createHmac } from "node:crypto";
-import { ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, ServiceUnavailableException } from "@nestjs/common";
 import { createFystackHmacSignature, FystackService } from "./fystack.service";
 
 test("Fystack HMAC signing follows hex-then-base64 encoding", () => {
@@ -238,6 +238,35 @@ test("Fystack wallet balance reads sign the exact wallet path and validate data"
     assert.deepEqual(result, [{ symbol: "BTC", balance: "0.25" }]);
   } finally {
     globalThis.fetch = originalFetch;
+    if (previous.environment === undefined) delete process.env.FYSTACK_ENVIRONMENT;
+    else process.env.FYSTACK_ENVIRONMENT = previous.environment;
+    if (previous.key === undefined) delete process.env.FYSTACK_API_KEY;
+    else process.env.FYSTACK_API_KEY = previous.key;
+    if (previous.secret === undefined) delete process.env.FYSTACK_API_SECRET;
+    else process.env.FYSTACK_API_SECRET = previous.secret;
+    if (previous.workspace === undefined) delete process.env.FYSTACK_WORKSPACE_ID;
+    else process.env.FYSTACK_WORKSPACE_ID = previous.workspace;
+  }
+});
+
+
+test("Fystack wallet balance reads reject malformed wallet identifiers before network access", async () => {
+  const previous = {
+    environment: process.env.FYSTACK_ENVIRONMENT,
+    key: process.env.FYSTACK_API_KEY,
+    secret: process.env.FYSTACK_API_SECRET,
+    workspace: process.env.FYSTACK_WORKSPACE_ID,
+  };
+  try {
+    process.env.FYSTACK_ENVIRONMENT = "sandbox";
+    process.env.FYSTACK_API_KEY = "sandbox-key";
+    process.env.FYSTACK_API_SECRET = "sandbox-secret";
+    process.env.FYSTACK_WORKSPACE_ID = "workspace_123";
+    await assert.rejects(
+      () => new FystackService().getWalletBalances("../wallets"),
+      BadRequestException,
+    );
+  } finally {
     if (previous.environment === undefined) delete process.env.FYSTACK_ENVIRONMENT;
     else process.env.FYSTACK_ENVIRONMENT = previous.environment;
     if (previous.key === undefined) delete process.env.FYSTACK_API_KEY;
