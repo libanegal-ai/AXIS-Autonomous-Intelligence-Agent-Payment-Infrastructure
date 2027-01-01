@@ -1,6 +1,5 @@
 import "reflect-metadata";
 import { randomUUID } from "node:crypto";
-import type { NextFunction, Request, Response } from "express";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";
 
@@ -46,7 +45,7 @@ async function bootstrap(): Promise<void> {
     http.set("trust proxy", 1);
   }
 
-  http.use((_request: Request, response: Response, next: NextFunction) => {
+  http.use((_request: any, response: any, next: any) => {
     response.setHeader("X-Request-Id", randomUUID());
     response.setHeader("X-Content-Type-Options", "nosniff");
     response.setHeader("X-Frame-Options", "DENY");
