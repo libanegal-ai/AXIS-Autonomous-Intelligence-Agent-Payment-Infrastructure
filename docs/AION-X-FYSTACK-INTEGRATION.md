@@ -71,7 +71,7 @@ The following Sandbox discovery foundation has been added to apps/api:
 - The service fails closed unless FYSTACK_ENVIRONMENT is explicitly set to sandbox; production and unset environments are blocked.
 - The public network-catalogue response is shape-validated before being returned. The Sandbox base URL has been cross-checked against the official Fystack TypeScript SDK source. An HMAC canonical-string helper and unit tests cover uppercase method, documented hex-then-base64 encoding, and fail-closed environment selection.
 
-This is **not yet authenticated Fystack workspace connectivity**: AION X session authentication is now enforced at the controller, but the Fystack API key/secret/workspace handshake is not yet implemented. It does not yet list wallets, read balances, create wallets, issue Bitcoin deposit addresses, verify webhooks, create withdrawals, sign, or broadcast. The HMAC helper is not yet wired to authenticated API operations. GitHub Actions run 832 completed successfully on commit 05425e8: PostgreSQL governed-payment, agent-credential and wallet-link replay-race integration tests, database-enforced audit append-only trigger verification, API type-check, and identity/financial-policy/wallet/Stellar boundary tests all passed. This does not prove live Sandbox credentials or wallet operations.
+This is **not yet authenticated Fystack workspace connectivity**: AION X session authentication is now enforced at the controller, but the Fystack API key/secret/workspace handshake is not yet implemented. It does not yet list wallets, read balances, create wallets, issue Bitcoin deposit addresses, verify webhooks, create withdrawals, sign, or broadcast. The HMAC helper is not yet wired to authenticated API operations. GitHub Actions run 832 completed successfully on commit 05425e8. The expanded GitHub Actions run 836 also completed successfully on commit `7c7b155`: API type-check, identity/financial-policy/wallet/Stellar boundary tests, Fystack secret-safe status tests, valid/invalid Sandbox network-catalogue tests, PostgreSQL 18 migration validation, governed-payment/agent-credential/wallet-link replay-race integration tests, and database-enforced audit append-only trigger verification all passed. See [run 836](https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/53074326675). This does not prove live Sandbox credentials or wallet operations.
 
 ## 6. Required governance
 
@@ -91,7 +91,7 @@ This is **not yet authenticated Fystack workspace connectivity**: AION X session
 - [x] Add Fystack module, status endpoint and public network-catalogue endpoint.
 - [x] Add HMAC signing helper and focused unit tests.
 - [x] Require a valid AION X Bearer session for Fystack status/network endpoints and add controller tests.
-- [x] Run PostgreSQL integration, audit append-only, API type-check, identity/policy/wallet/Stellar tests in GitHub Actions (run 832 succeeded; latest auth-boundary commit CI pending).
+- [x] Run PostgreSQL integration, audit append-only, API type-check, identity/policy/wallet/Stellar and Fystack safety tests in GitHub Actions (run 836 succeeded).
 - [ ] Configure Sandbox credentials and confirm workspace authentication mode.
 - [ ] Read live network and asset catalogue; explicitly establish whether a Bitcoin test network is enabled.
 - [ ] Implement authenticated wallet listing and balance reads after confirming the SDK/API contract.
