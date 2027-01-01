@@ -1,0 +1,114 @@
+name: AION X Release Candidate Validation
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/api/**"
+      - "apps/demo/**"
+      - ".github/workflows/aion-release-candidate.yml"
+  push:
+    branches:
+      - "integration/**"
+    paths:
+      - "apps/api/**"
+      - "apps/demo/**"
+      - ".github/workflows/aion-release-candidate.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aion-release-candidate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API, PostgreSQL and governed-payment tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: aion
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: aion_x_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aion -d aion_x_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://aion:ci-only-password@localhost:5432/aion_x_ci?schema=public
+      NODE_ENV: test
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Validate Prisma schema
+        run: npx prisma validate
+      - name: Generate Prisma client
+        run: npx prisma generate
+      - name: Apply migrations to clean PostgreSQL
+        run: npx prisma migrate deploy
+      - name: Type-check and build
+        run: |
+          npm run typecheck
+          npm run build
+      - name: Identity and agent credential tests
+        run: |
+          npm run test:identity
+          npm run test:agent-credentials
+          npm run test:wallet-links
+      - name: Financial policy tests
+        run: npm run test:policy
+      - name: Wallet, Stellar and signing boundary tests
+        run: |
+          npm run test:wallet
+          npm run test:stellar
+          npm run test:signing
+          npm run test:xdr
+          npm run test:custody
+      - name: Provider adapter tests
+        run: npm run test:fystack
+      - name: PostgreSQL integration and concurrency tests
+        run: npm run test:integration
+      - name: Block high and critical dependency advisories
+        run: npm audit --audit-level=high
+
+  demo:
+    name: Full Orbit demo build and dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/demo
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/demo/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Build demo
+        run: npm run build
+      - name: Block high and critical dependency advisories
+        run: npm audit --audit-level=high
