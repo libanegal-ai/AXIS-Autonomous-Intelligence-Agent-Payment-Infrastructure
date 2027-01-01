@@ -25,7 +25,7 @@ This document is the authoritative engineering release gate. A successful build,
 | Area | Current evidence | Production status |
 |---|---|---|
 | Stellar payment path | Stellar Testnet, native XLM; owner-reported and Horizon-checked test transfers | Testnet only |
-| Identity / MFA / RBAC | Implemented; automated tests in CI | Needs independent security verification |
+| Identity / MFA / RBAC | Implemented; authentication and agent-credential throttling now use PostgreSQL-backed shared windows; automated tests added | Needs independent security verification and full route abuse coverage |
 | Financial policy / distinct approval | Implemented; automated tests and PostgreSQL race tests | Needs witnessed end-to-end release run |
 | Wallet ownership | SEP-53 challenge flow and wallet-link tests | Device/browser compatibility gate remains |
 | Audit integrity | Append-only database guard and audit-chain tests | Needs retention, alerting and recovery operations |
@@ -47,7 +47,7 @@ The API bootstrap is being hardened with:
 - A fresh response correlation ID exposed as `X-Request-Id`.
 - Explicit one-proxy-hop trust for Render's TLS-terminating edge.
 - Validation of `PORT` before binding.
-- Explicit CORS headers for the idempotency key.
+- Explicit CORS headers for the idempotency key.\n- Separate liveness (`GET /v1/health`) and database readiness (`GET /v1/health/ready`) probes.\n- Authentication and agent-credential rate limits moved from per-process memory to atomic PostgreSQL-backed shared counters; caller identifiers are SHA-256 hashed before storage and throttling fails closed if PostgreSQL is unavailable.
 
 These changes are on `hardening/production-readiness-baseline`; do not describe them as live until the branch has passed CI, been reviewed, merged and deployed.
 
