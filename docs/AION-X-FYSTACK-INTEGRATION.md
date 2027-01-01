@@ -66,7 +66,7 @@ Production credentials and production endpoints remain disabled.
 The following Sandbox discovery foundation has been added to apps/api:
 
 - FystackModule is registered in the NestJS application.
-- GET /v1/fystack/status requires a valid AION X Bearer session and reports Sandbox configuration presence without returning secrets.
+- GET /v1/fystack/status requires a valid AION X Bearer session and reports Sandbox configuration presence without returning secrets, including whether the workspace-to-organization binding is configured.
 - GET /v1/fystack/networks requires a valid AION X Bearer session and reads the public Fystack Sandbox network catalogue.
 - The Fystack controller authenticates the AION X session before invoking either endpoint; focused controller tests cover missing/malformed credentials and the authenticated request path.
 - The service fails closed unless FYSTACK_ENVIRONMENT is explicitly set to sandbox; production and unset environments are blocked.
