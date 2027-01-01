@@ -32,3 +32,7 @@ This directory contains the proposed AIX token design and launch-control documen
 ## Release rule
 
 Do not issue or distribute AIX on Mainnet until the technical architecture, issuer controls, independent security review, legal analysis, governance, treasury operations, disclosures and actual product utility have passed documented approval gates.
+
+11. [Stellar Security Audit Policy](AION-X-STELLAR-SECURITY-AUDIT-POLICY.md) — version-specific audit scope, report requirements, release gates and audit register.
+
+**Audit status:** No AION X-specific independent third-party audit is claimed. Stellar's published audits cover named Stellar software versions and do not constitute an audit of AION X.
