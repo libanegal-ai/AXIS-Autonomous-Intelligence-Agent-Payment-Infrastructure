@@ -36,21 +36,21 @@ The innovation is the separation and binding of financial authority across disti
 ### C. Policy-gated, wallet-owner execution
 
 - Organization financial policy evaluates transaction and spending constraints before execution.
-- The wallet owner signs locally; the API does not hold or use the wallet's private key.
-- The API verifies the signed Stellar XDR against the approved authorization details and transaction constraints before submitting the already-signed envelope.
-- The API does not create a signature on behalf of the wallet owner.
+- The repository includes an independent Stellar XDR verifier that checks the Testnet network, source, single payment operation, destination, asset, amount, fee, time bounds, memo and absence of unexpected signatures.
+- A fail-closed execution coordinator defines typed custody, signed-envelope verification and broadcaster boundaries. It refuses to call custody or broadcast for an inactive authorization or invalid unsigned XDR.
+- The coordinator has interfaces and safety tests, but concrete custody and broadcaster adapters are intentionally absent. A complete wallet-owner-sign-to-Horizon path is therefore not claimed as integrated or live on `main`.
 
-**Why it matters:** agent intent, policy authorization and cryptographic consent are separate controls. Passing one stage does not bypass the next.
+**Why it matters:** the design keeps agent intent and policy authorization separate from the cryptographic consent boundary. The verifier and fail-closed orchestration are implemented; the complete live execution path remains an acceptance gate.
 
-### D. Exact-transaction reservation and fail-closed recovery
+### D. Time-bound reconciliation and replay resistance
 
-- The execution hardening reserves the exact verified transaction hash before Horizon submission.
-- Concurrent attempts using a different signed transaction for the same authorization are blocked.
-- Retries are bound to the reserved/executed hash.
-- Uncertain submissions remain fail-closed and reconciliation is limited to the reserved hash.
-- Delayed reconciliation after authorization expiry is allowed only for a hash reserved while the authorization was valid.
+- Reconciliation accepts only an authorized, source-bound Stellar Testnet native-XLM payment and checks Horizon transaction time against the authorization's creation and expiry window.
+- It rechecks expiry after Horizon responds and uses a conditional database update that requires the authorization to remain unexpired, authorized and not already linked to a transaction hash.
+- The transaction hash has a database uniqueness constraint; matching retries after successful reconciliation are idempotent, while competing or previously consumed authorizations fail closed.
+- These controls protect reconciliation against replay of an older matching payment and expiry races.
+- The current `main` path does **not** reserve a transaction hash before broadcast and does not claim recovery from an ambiguous broadcast response.
 
-**Why it matters:** the system is designed to prevent an ambiguous network response from becoming permission to substitute a different payment.
+**Why it matters:** a historical payment cannot be reused as evidence for a later authorization, and an authorization that expires during verification cannot be marked executed.
 
 ### E. Independent verification and tamper-evident evidence
 
@@ -68,8 +68,8 @@ The innovation is the separation and binding of financial authority across disti
 | Initiate | Agent credential | Approve, sign, submit, reconcile, access keys |
 | Evaluate | Deterministic organization policy | Sign or move funds |
 | Approve/reject | Different authorized human | Approve own agent-originated request when they issued its credential |
-| Sign | Wallet owner in wallet | Delegate private key to the API |
-| Submit | API execution boundary | Sign; it submits only the verified wallet-signed envelope |
+| Sign | Wallet-owner wallet boundary (intended execution design) | Delegate private key to the API |
+| Submit | Typed coordinator boundary; concrete adapter not included on `main` | Claim a deployed, integrated broadcast flow |
 | Verify/reconcile | Stellar Horizon plus reconciliation service | Trust an unverified agent assertion |
 
 The design goal is not to remove human accountability. It is to let AI initiate bounded work while preserving policy, independent human authorization, wallet-owner consent and verifiable settlement.
@@ -78,40 +78,52 @@ The design goal is not to remove human accountability. It is to let AI initiate 
 
 | Innovation claim | Repository evidence | Status / limitation |
 |---|---|---|
-| Agent lifecycle and organization scoping | PR #78 | Open PR; not merged to `main` |
-| Least-privilege credentials, issuer separation, intent and Operations Console | PR #81 | Open PR; CI passed on the documented head; not merged to `main` |
-| Wallet-signed Stellar Testnet execution | PR #80, ported into PR #81 | Original PR is superseded; consolidated implementation is in open PR #81 |
-| Exact-hash reservation and fail-closed reconciliation | PR #82 | Open PR; CI passed; not merged to `main` |
-| 12 independently Horizon-checked native-XLM Testnet transfers | Full Orbit evidence pack and merged PR #72 | On-chain transfers are evidence of Stellar execution, not proof that those transfers originated from the agent workflow |
-| Full agent-to-Horizon live workflow | End-to-end acceptance runbook | Still requires one witnessed live demonstration with correlated intent, approval, signature, transaction hash and reconciliation evidence |
+| Least-privilege machine-agent credential | `apps/api/src/identity/agent-credential.service.ts`, `agent-credential.controller.ts`; `agent-credential.service.spec.ts` | On `main`: one-time secret return, hash-at-rest, activation, expiry, revocation and `payment_intents:create` scope are tested. Rate limiting is process-local, not distributed. |
+| Agent identity and issuer separation | `agent-credential.controller.ts` passes the credential's organization, agent and issuer identity into intent creation; `financial-policy.service.ts` rejects requester self-approval | On `main`: intent creator identity is derived from credential data and the requester cannot approve. Unit and PostgreSQL tests cover the underlying checks; the full credential-to-approval journey is not a witnessed live run. |
+| Deterministic financial policy | `apps/api/src/financial-policy/policy-engine.ts`, `financial-policy.service.ts`; `financial-policy.service.spec.ts`, `governed-payment.postgres.integration.spec.ts` | On `main`: transaction/daily/monthly limits, allowlists, approval threshold, emergency freeze and distinct approval are covered by tests. |
+| Exact Stellar Testnet XDR validation | `apps/api/src/signing/stellar-xdr-verifier.ts`, `stellar-xdr-verifier.spec.ts` | On `main`: tests reject network, source, operation, destination, asset, amount, fee, time-bound, memo and signature mismatches. |
+| Fail-closed custody orchestration boundary | `apps/api/src/signing/testnet-execution-coordinator.ts`, `testnet-execution-coordinator.spec.ts` | On `main`: tests show invalid/inactive requests do not call signer or broadcaster. Concrete custody and broadcaster adapters are absent; this is not evidence of a live signing/broadcast integration. |
+| Horizon reconciliation and replay/expiry checks | `apps/api/src/financial-policy/testnet-payment-reconciliation.service.ts`, `testnet-payment-reconciliation.service.spec.ts` | On `main`: transaction timestamp window, post-Horizon expiry, atomic conditional update, hash uniqueness and idempotent same-hash behavior are covered. It does not provide pre-broadcast hash reservation. |
+| Hash-chained, append-only audit | `apps/api/src/identity/audit.service.ts`, Prisma audit migration and PostgreSQL CI workflow | On `main`: application and database-trigger behavior are tested, including rollback when audit persistence fails. |
+| Stellar Testnet payment activity | `AION-X-TESTNET-EVIDENCE.md`, `docs/evidence/AION-X-23-TESTNET-PAYMENTS-REGISTER.md` | The repository documents 12 earlier Horizon checks. Additional records include owner-provided explorer screenshots and remain subject to fresh transaction/operation API checks. Transfers alone do not prove AION X originated them. |
+| Full agent-to-Horizon governed payment | `AION-X-END-TO-END-WORKFLOW-AND-WORKING-PRODUCT-ACCEPTANCE.md`, `AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md` | Not yet demonstrated with correlated agent credential, intent, policy outcome, distinct approver, wallet signature, transaction and persisted reconciliation. |
 
-### CI evidence
+### Reproducible checks
 
-- PR #81 API CI: https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52846869864
-- PR #81 Demo CI: https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52846869962
-- PR #82 API/security CI: https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/actions/runs/52851679034
-- Consolidated Full Orbit integration PR #72: https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure/pull/72
+From `apps/api`, after installing the lockfile dependencies and generating Prisma Client:
+
+```bash
+npm run typecheck
+npm run test:identity
+npm run test:policy
+npm run test:signing
+npm run test:xdr
+npm run test:custody
+npm run test:integration
+```
+
+`test:integration` skips PostgreSQL cases when `DATABASE_URL` is unset. To exercise them, use a disposable PostgreSQL database and the checked-in Prisma migrations as described in `AGENTS.md`; do not use a shared or production database. GitHub Actions workflow definitions are `.github/workflows/aion-api-identity.yml` and `.github/workflows/full-orbit-demo.yml`. A passing test suite validates the code paths under test; it is not evidence of a live end-to-end wallet payment.
 
 ## 5. What is implemented versus future work
 
-**Current implemented scope evidenced in the repository:** Stellar Testnet, native XLM, agent lifecycle and credential model, payment intents, policy and distinct-human approval path, wallet-owner-signed XDR verification, Testnet submission/reconciliation components, audit integrity and PostgreSQL-backed tests. Some of the newest agent/execution implementation remains in open stacked PRs and must not be described as merged or deployed until those gates are completed.
+**Implemented on `main` and supported by repository tests:** agent credential lifecycle and payment-intent-only scope; organization-bound intent creation; financial policy and requester/approver separation; Testnet XDR validation; a fail-closed typed execution coordinator boundary; Horizon-based Testnet reconciliation with transaction-window replay checks; and tamper-evident audit records. This list describes code and tests, not a complete deployed workflow.
 
-**Not claimed as live capability:** Stellar Mainnet, USDC settlement, cross-chain execution, Soroban smart-account execution, x402/MPP settlement, autonomous custody, or a completed witnessed agent-originated end-to-end payment.
+**Not claimed as integrated/live capability:** concrete custody signing and broadcaster adapters in `main`; a witnessed end-to-end agent-originated payment; Stellar Mainnet, USDC settlement, cross-chain execution, Soroban smart-account execution, x402/MPP settlement, autonomous custody, or production readiness.
 
 ## 6. Judge demonstration: the innovation test
 
-A judge should be able to verify these negative-authority tests as well as the happy path:
+A judge can reproduce the implemented negative-authority and transaction-validation evidence from the tests above:
 
-1. An agent credential creates a payment intent successfully.
-2. The same credential cannot approve, sign, execute, broadcast or reconcile it.
-3. The human who issued that credential cannot approve that intent.
-4. A different authorized human can approve or reject it.
-5. A wallet owner signs the exact approved transaction locally.
-6. Altering the destination, amount, network, expiry, fee or reserved transaction hash causes verification to fail.
-7. A concurrent attempt with a different transaction hash is rejected.
-8. The submitted transaction is independently found on Stellar Testnet Horizon and reconciled into the audit trail.
+1. Credential tests verify one-time secret return, hash-at-rest, activation, expiry, revocation and scope enforcement.
+2. Financial-policy tests verify spending controls, allowlists, emergency freeze and requester self-approval rejection.
+3. XDR-verifier tests reject changes to source, destination, asset, amount, network, fee and time bounds.
+4. Coordinator tests verify that invalid or inactive requests do not reach the custody signer or broadcaster.
+5. Reconciliation tests reject a historical payment outside the authorization window and reject reconciliation after expiry.
+6. PostgreSQL integration tests verify persistence, audit-chain behavior and rollback when the audit write fails.
 
-**Acceptance evidence required:** one correlated demonstration recording or judge walkthrough, API/audit event IDs, approved intent details, wallet-signed transaction hash, Horizon transaction URL and final reconciliation state.
+These checks establish a **governance architecture with independently tested boundaries**, which is the defensible innovation claim. They do not establish that all stages are wired together in the deployed product.
+
+**Evidence required to claim a full live workflow:** one judge-witnessed run linking agent credential/ID, intent ID, policy outcome, distinct approver, wallet signature, Testnet transaction URL, Horizon result and persisted `EXECUTED`/audit record. Do not substitute historical payment screenshots for this correlated workflow evidence.
 
 ## 7. Innovation assessment framing
 
@@ -138,7 +150,7 @@ These sources establish that the broad category is competitive; they do not esta
 | Agent identity and scope | Agent wallets, isolated keys, scoped signers and budgets are available in the market | Organization-scoped, revocable API credential whose authority is limited to creating payment intents |
 | Human approval | Several providers offer 2FA, exception approvals or configurable human-in-the-loop controls | Explicit issuer separation: the human who issued the agent credential cannot approve the payment intent created by that credential |
 | Signing authority | Products use dedicated agent wallets, TEE/MPC signers, smart accounts or hardware confirmation | Wallet-owner signs the approved Stellar transaction locally; the API is not a wallet-key custodian and cannot create the signature |
-| Execution integrity | Vendors describe policy checks, transaction simulation, allowlists or custody controls | Exact signed Stellar XDR is bound to the approved intent; transaction-hash reservation blocks a different concurrent execution for the same authorization |
+| Execution integrity | Vendors describe policy checks, transaction simulation, allowlists or custody controls | The Stellar XDR verifier checks a Testnet payment envelope against authorization details; concrete custody/broadcast adapters and pre-broadcast hash reservation are not implemented on `main` |
 | Settlement proof | Vendors describe audit trails, transaction monitoring and supported payment rails | Stellar Horizon is treated as an independent settlement source, with reconciliation linked to the governed intent and append-only audit evidence |
 | Network focus | Many products emphasize EVM, Solana, multi-chain, cards or x402 rails | A deliberately narrow Stellar-native Testnet proof path using native XLM, with broader asset/network support clearly marked as future scope |
 
@@ -149,11 +161,11 @@ AION X's defensible proposition is not “the first AI wallet” or “the only 
 1. The agent credential can originate an intent but has no approval or signing authority.
 2. The credential issuer is structurally disqualified from approving the intent it delegated.
 3. A distinct authorized human approves the exact intent under organization policy.
-4. The wallet owner signs the exact approved transaction outside the API.
-5. Execution reserves the verified transaction hash before submission and refuses substitution.
-6. Stellar Horizon independently verifies settlement, and reconciliation is correlated with audit evidence.
+4. The repository's XDR verifier checks the proposed Stellar Testnet payment against the authorized source, destination, asset, amount, fee and time bounds before the typed custody boundary.
+5. The reconciliation service checks Horizon transaction time against the authorization window, rejects expired authorizations, and conditionally records a unique transaction hash.
+6. Audit events are hash-chained and the database prevents mutation/deletion.
 
-The differentiation is the **combined authority boundary and evidence chain**, not any single feature in isolation. Judges should be shown the negative-authority tests (what the agent and issuer are unable to do) as prominently as the successful payment.
+The differentiation is the **combined authority boundary and evidence chain**, not any single feature in isolation. The verifier, reconciliation and audit checks are implemented and tested, but the complete wallet-sign-to-broadcast workflow is not integrated on `main`. Judges should be shown the negative-authority tests as prominently as the successful payment, and should be told which integration stages remain incomplete.
 
 ### What would make this claim stronger
 
@@ -174,7 +186,7 @@ AION X should not claim to invent delegated mandates, signed user authorization 
 
 - AP2 is an authorization and agent-commerce protocol model; AION X is an application/payment execution infrastructure prototype scoped to Stellar Testnet.
 - AION X explicitly prevents the human who issued a specific agent credential from approving an intent created with that credential.
-- AION X binds approval to a locally wallet-signed Stellar XDR and reserves the exact transaction hash before submission.
-- AION X correlates the intent, human decision, execution reservation and Horizon settlement result in its own PostgreSQL-backed audit/reconciliation workflow.
+- The implemented Stellar XDR verifier checks a proposed payment envelope against authorization fields; concrete custody and broadcaster adapters are not included on `main`.
+- AION X records reconciliation only after Horizon confirms a transaction inside the authorization's time window, with a conditional database update and audit evidence. Pre-broadcast hash reservation is not implemented.
 
 These are complementary layers: future interoperability could map an AION X governed payment intent to a verifiable mandate, but no AP2 interoperability is implemented or claimed today.
