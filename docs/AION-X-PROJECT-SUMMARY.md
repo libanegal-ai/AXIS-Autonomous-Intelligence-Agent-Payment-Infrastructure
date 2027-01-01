@@ -36,7 +36,7 @@ Finance and treasury teams at businesses experimenting with AI agents that need 
 
 ## Demo and evidence
 
-- **Full Orbit Render demo:** https://aion-x-full-orbit-demo.onrender.com
+- **Full Orbit Render demo:** https://aion-x-demo.onrender.com
 - **API health:** https://aion-x-api-knbr.onrender.com/v1/health
 - **Code:** https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure
 - **DoraHacks:** https://dorahacks.io/build/56947
