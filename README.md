@@ -305,6 +305,7 @@ Render is the selected hosting platform. Existing API and demo services are host
 ## Repository documentation
 
 - [Canonical Product Strategy & DoraHacks Alignment](docs/AION-X-CANONICAL-PRODUCT-STRATEGY.md)
+- [Fystack Sandbox wallet integration and security status](docs/AION-X-FYSTACK-INTEGRATION.md)
 - [Stellar Hacks 2026 Official Rules Alignment Checklist](docs/STELLAR-HACKS-2026-RULES-ALIGNMENT.md)
 - [API Local Quickstart](docs/API-LOCAL-QUICKSTART.md)
 - [Technical Engineering Blueprint v2.0](docs/AION-X-TECHNICAL-ENGINEERING-BLUEPRINT.md)
