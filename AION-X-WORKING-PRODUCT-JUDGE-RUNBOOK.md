@@ -42,6 +42,8 @@ For any available wallet demonstration:
 
 If a step is unavailable or fails, report the observed result. Do not substitute screenshots, mock responses or historical transactions as proof that the current live flow succeeded.
 
+To exercise the machine-agent path in the browser, authenticate a human API account, select the same organization and agent bound to an active `payment_intents:create` credential, and enter that credential in the optional runtime-credential field. The UI sends it only to the API over HTTPS and clears it after successful intent creation; it is not written to session storage. If policy requires approval, a different OWNER or ADMIN can approve the pending intent in the UI. The API enforces issuer/requester separation. Use [Agent Credential Runtime](docs/AGENT-CREDENTIAL-RUNTIME.md) for credential lifecycle details.
+
 ### Reproducible backend workflow test (not a live payment)
 
 For a database-backed check of the governed API path, use a disposable PostgreSQL database and run from `apps/api`:

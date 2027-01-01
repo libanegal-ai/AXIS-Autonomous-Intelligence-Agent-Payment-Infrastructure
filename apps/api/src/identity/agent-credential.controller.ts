@@ -1,4 +1,4 @@
-import { Body, ConflictException, Controller, Get, Headers, Param, Post, Req, UnauthorizedException, UseGuards } from "@nestjs/common";
+import { Body, ConflictException, Controller, ForbiddenException, Get, Headers, Param, Post, Req, UnauthorizedException, UseGuards } from "@nestjs/common";
 import { AgentCredentialService } from "./agent-credential.service";
 import { OrganizationAccessGuard } from "./organization-access.guard";
 import { MinimumOrganizationRole } from "./organization-role.decorator";
@@ -61,12 +61,20 @@ export class AgentRuntimeController {
   async createPaymentIntent(
     @Headers("authorization") authorization: string | undefined,
     @Body() body: PaymentIntentBody,
+    @Headers("x-organization-id") expectedOrganizationId?: string,
+    @Headers("x-agent-id") expectedAgentId?: string,
   ) {
     const match = typeof authorization === "string"
       ? authorization.match(/^Bearer (aionx_ag_[A-Za-z0-9_-]{43})$/u)
       : null;
     if (!match?.[1]) throw new UnauthorizedException("Agent credential authentication required.");
     const credential = await this.credentials.authenticate(match[1]);
+    if (expectedOrganizationId && expectedOrganizationId !== credential.organizationId) {
+      throw new ForbiddenException("Agent credential does not belong to the selected organization.");
+    }
+    if (expectedAgentId && expectedAgentId !== credential.agentId) {
+      throw new ForbiddenException("Agent credential does not belong to the selected agent.");
+    }
     if (typeof body?.idempotencyKey !== "string" || typeof body.amount !== "string" ||
         typeof body.assetCode !== "string" || typeof body.network !== "string" ||
         typeof body.recipient !== "string" || typeof body.sourceAddress !== "string") {

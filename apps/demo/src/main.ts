@@ -46,6 +46,8 @@ app.innerHTML = `
           <select id="organization" disabled><option value="">Connect API first</option></select>
           <label for="agentId">Active agent UUID</label>
           <input id="agentId" spellcheck="false" placeholder="UUID of an ACTIVE agent" />
+          <label for="agentCredential">Agent runtime credential <span>optional; intent creation only</span></label>
+          <input id="agentCredential" type="password" autocomplete="off" spellcheck="false" placeholder="aionx_ag_..." />
           <div id="apiStatus" class="wallet-state">Not connected — local demo rules only</div>
         </div>
         <label for="destination">Recipient Stellar address</label>
@@ -53,7 +55,7 @@ app.innerHTML = `
         <label for="amount">Amount <span>Native XLM · Testnet only</span></label>
         <div class="amount-wrap"><input id="amount" inputmode="decimal" value="0.5" /><b>XLM</b></div>
         <div class="policy-box">
-          <div class="policy-title"><span>POLICY ENGINE</span><span class="policy-state">LOCAL DEMO RULES</span></div>
+          <div class="policy-title"><span>LOCAL DEMO SAFETY LIMITS</span><span class="policy-state">NOT SERVER POLICY</span></div>
           <div class="rule"><i></i><span>Testnet network enforced</span><b>ON</b></div>
           <div class="rule"><i></i><span>Maximum payment ≤ 1 XLM</span><b>ON</b></div>
           <div class="rule"><i></i><span>Maximum fee ≤ 10,000 stroops</span><b>ON</b></div>
@@ -64,7 +66,9 @@ app.innerHTML = `
         <button id="linkWallet" class="btn secondary" disabled>Verify & link wallet to account</button>
         <div id="linkStatus" class="wallet-state">Authenticate the API and connect a wallet to link them.</div>
         <button id="execute" class="btn primary" disabled>Run policy checks <span>↗</span></button>
-        <p class="fineprint">Demo policy checks run in this browser and are not a production authorization service. Never use real funds.</p>
+        <button id="approveIntent" class="btn secondary" disabled>Approve pending intent as this account</button>
+        <div id="approvalStatus" class="wallet-state">A different authorized human must approve intents that require approval.</div>
+        <p class="fineprint">Local demo caps run in this browser and are not authoritative. API mode requires server authorization and any required human approval. Testnet only; never use real funds.</p>
       </div>
       <div class="panel evidence-panel">
         <div class="panel-head"><div><div class="eyebrow">TRUST & VERIFICATION</div><h2>Execution timeline</h2></div><span class="step">02</span></div>
@@ -75,7 +79,7 @@ app.innerHTML = `
           <div class="timeline-item muted"><span class="timeline-icon">04</span><div><b>Ledger verification</b><small>Independently query Stellar Horizon</small></div><em>WAITING</em></div>
         </div>
         <div id="result" class="result hidden"></div>
-        <div class="trust-note"><span>◈</span><p><b>Keys never enter AION X.</b><br>The wallet signs the transaction locally. AION X receives only the signed transaction envelope needed for Testnet submission.</p></div>
+        <div class="trust-note"><span>◈</span><p><b>Keys never enter AION X.</b><br>The connected wallet signs locally. The browser submits the signed envelope directly to Testnet; the API receives the transaction hash for independent reconciliation.</p></div>
       </div>
     </section>
     <footer><span>© AXIS LEDGER LAB LTD · AION X</span><span>OPEN SOURCE · TESTNET DEMO · NOT FOR REAL FUNDS</span></footer>
@@ -90,6 +94,7 @@ type PendingApiIntent = { id: string; organizationId: string; agentId: string; a
 const PENDING_PAYMENT_STORAGE_KEY = "aion-x-pending-payment-v1";
 let pendingApiIntent: PendingApiIntent | null = null;
 let pendingApiTransactionHash: string | null = null;
+let canApprovePendingIntent = false;
 try {
   const saved = sessionStorage.getItem(PENDING_PAYMENT_STORAGE_KEY);
   if (saved) {
@@ -144,6 +149,8 @@ const organizationSelect = el<HTMLSelectElement>("organization");
 const apiConnectButton = el<HTMLButtonElement>("connectApi");
 const linkWalletButton = el<HTMLButtonElement>("linkWallet");
 const linkStatus = el<HTMLDivElement>("linkStatus");
+const approveIntentButton = el<HTMLButtonElement>("approveIntent");
+const approvalStatus = el<HTMLDivElement>("approvalStatus");
 
 function setStep(index: number, state: "done" | "active" | "error", detail: string) {
   const names = ["Wallet identity", "Policy authorization", "Human signature", "Ledger verification"];
@@ -193,6 +200,11 @@ function apiBaseUrl(): string {
     throw new Error("Use HTTPS for a remote AION X API. HTTP is allowed only on localhost.");
   }
   return url.toString().replace(/\/$/u, "");
+}
+
+function canCurrentAccountApprove(organizationId: string): boolean {
+  return apiOrganizations.some((organization) =>
+    organization.id === organizationId && (organization.role === "OWNER" || organization.role === "ADMIN"));
 }
 
 apiConnectButton.addEventListener("click", async () => {
@@ -263,6 +275,62 @@ organizationSelect.addEventListener("change", () => {
   linkStatus.textContent = "Wallet link must be verified for the selected organization.";
   linkStatus.classList.remove("connected");
   linkWalletButton.disabled = !apiToken || !wallet;
+  approveIntentButton.disabled = !canApprovePendingIntent ||
+    !pendingApiIntent || pendingApiIntent.organizationId !== organizationSelect.value ||
+    !canCurrentAccountApprove(organizationSelect.value);
+});
+
+approveIntentButton.addEventListener("click", async () => {
+  const intent = pendingApiIntent;
+  if (busy || !apiToken || !intent || !canApprovePendingIntent) return;
+  if (intent.organizationId !== organizationSelect.value) {
+    approvalStatus.textContent = "Select the organization that owns this pending payment intent.";
+    return;
+  }
+  if (!canCurrentAccountApprove(intent.organizationId)) {
+    approvalStatus.textContent = "Approval requires an OWNER or ADMIN account in this organization.";
+    return;
+  }
+  const confirmed = window.confirm(
+    `Approve ${intent.amount} XLM to ${intent.recipient} from ${intent.sourceAddress}? ` +
+    "The API will reject this if the current user requested or issued the agent credential for this payment.",
+  );
+  if (!confirmed) return;
+
+  busy = true;
+  approveIntentButton.disabled = true;
+  executeButton.disabled = true;
+  approvalStatus.textContent = "Submitting explicit human approval to the AION X API…";
+  approvalStatus.classList.remove("connected");
+  try {
+    const response = await fetch(
+      apiBaseUrl() + "/organizations/current/payment-authorizations/" + encodeURIComponent(intent.id) + "/decision",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + apiToken,
+          "X-Organization-Id": intent.organizationId,
+        },
+        body: JSON.stringify({ decision: "APPROVE", reason: "Explicit approval in the AION X Testnet demo." }),
+      },
+    );
+    const result = await response.json() as { status?: string; message?: string };
+    if (!response.ok || result.status !== "AUTHORIZED") {
+      throw new Error(result.message ?? "AION X did not authorize this approval.");
+    }
+    canApprovePendingIntent = false;
+    approvalStatus.textContent = "Approved by this organization account. Select Run policy checks to continue to wallet signing.";
+    approvalStatus.classList.add("connected");
+  } catch (error) {
+    canApprovePendingIntent = true;
+    approvalStatus.textContent = error instanceof Error ? error.message : "Human approval failed.";
+    approvalStatus.classList.remove("connected");
+  } finally {
+    busy = false;
+    approveIntentButton.disabled = !canApprovePendingIntent;
+    executeButton.disabled = !wallet;
+  }
 });
 
 linkWalletButton.addEventListener("click", async () => {
@@ -353,6 +421,10 @@ executeButton.addEventListener("click", async () => {
     if ((pendingApiIntent || pendingApiTransactionHash) && !apiToken) {
       throw new Error("Reconnect to the AION X API to resume the existing authorized payment. Local demo mode cannot bypass a pending server authorization.");
     }
+    const agentCredential = el<HTMLInputElement>("agentCredential").value.trim();
+    if (agentCredential && !apiToken) {
+      throw new Error("Authenticate a human AION X account before using an agent credential so the intent can be reviewed and approved.");
+    }
     setStep(1, "active", apiToken ? "Requesting server-side policy authorization" : "Checking local demo policy constraints");
     if (apiToken) {
       const organizationId = organizationSelect.value;
@@ -379,22 +451,51 @@ executeButton.addEventListener("click", async () => {
         apiAuthorizationId = pendingApiIntent.id;
       } else {
         const idempotencyKey = "aion-demo-" + crypto.randomUUID();
-        const policyResponse = await fetch(base + "/organizations/current/payment-authorizations", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationId },
-          body: JSON.stringify({
-            agentId, idempotencyKey,
-            amount, assetCode: "XLM", network: "stellar-testnet", recipient: destination, sourceAddress: wallet.address,
-          }),
-        });
+        const policyResponse = agentCredential
+          ? await fetch(base + "/agent/payment-intents", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + agentCredential,
+                "X-Organization-Id": organizationId,
+                "X-Agent-Id": agentId,
+              },
+              body: JSON.stringify({
+                idempotencyKey, amount, assetCode: "XLM", network: "stellar-testnet",
+                recipient: destination, sourceAddress: wallet.address,
+              }),
+            })
+          : await fetch(base + "/organizations/current/payment-authorizations", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: "Bearer " + apiToken, "X-Organization-Id": organizationId },
+              body: JSON.stringify({
+                agentId, idempotencyKey,
+                amount, assetCode: "XLM", network: "stellar-testnet", recipient: destination, sourceAddress: wallet.address,
+              }),
+            });
         authorization = await policyResponse.json() as ApiAuthorization & { message?: string };
         if (!policyResponse.ok) throw new Error(authorization.message ?? "AION X policy engine rejected the request.");
+        if (agentCredential) el<HTMLInputElement>("agentCredential").value = "";
         apiAuthorizationId = authorization.id;
         pendingApiIntent = { id: authorization.id, organizationId, agentId, amount, recipient: destination, sourceAddress: wallet.address };
         persistPendingPayment();
       }
       if (authorization.status !== "AUTHORIZED" && !(authorization.status === "EXECUTED" && pendingApiTransactionHash)) {
+        canApprovePendingIntent = authorization.status === "PENDING_APPROVAL";
+        approveIntentButton.disabled = !canApprovePendingIntent || !canCurrentAccountApprove(organizationId);
+        approvalStatus.textContent = canApprovePendingIntent
+          ? canCurrentAccountApprove(organizationId)
+            ? "This intent awaits explicit approval. Review the payment details, then approve as a different authorized human."
+            : "This intent awaits approval by a different OWNER or ADMIN. Sign in with an eligible account to approve it."
+          : "This payment authorization is not ready for wallet signing.";
+        approvalStatus.classList.remove("connected");
         throw new Error("AION X authorization " + authorization.id + " is " + authorization.status + ". Obtain approval from a different authorized human, then click Run policy checks again. The same payment intent will be reused.");
+      }
+      canApprovePendingIntent = false;
+      approveIntentButton.disabled = true;
+      if (authorization.status === "AUTHORIZED") {
+        approvalStatus.textContent = "AION X authorized the payment. Wallet-owner signature is still required.";
+        approvalStatus.classList.add("connected");
       }
       setStep(1, "done", "AION X API authorized the existing payment intent and its source, recipient, amount and Testnet policy");
     } else {

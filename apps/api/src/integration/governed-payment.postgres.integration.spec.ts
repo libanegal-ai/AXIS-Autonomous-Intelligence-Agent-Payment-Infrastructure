@@ -308,7 +308,7 @@ test("PostgreSQL persists governed payment intent, distinct approval, idempotenc
   }
 });
 
-test("PostgreSQL exercises agent credential through policy, human approval and Horizon reconciliation", {
+test("PostgreSQL exercises agent credential through policy, human approval and Horizon-stubbed reconciliation", {
   skip: !process.env.DATABASE_URL,
 }, async () => {
   const prisma = new PrismaClient();
@@ -373,14 +373,34 @@ test("PostgreSQL exercises agent credential through policy, human approval and H
     await credentials.activate(organization.id, issuer.id, issued.id);
     const policies = new FinancialPolicyService(prisma as never, audit);
     const runtime = new AgentRuntimeController(credentials, policies);
-    const intent = await runtime.createPaymentIntent("Bearer " + issued.credential, {
+    const runtimeBody = {
       idempotencyKey: "governed-flow:" + suffix,
       amount: "2",
       assetCode: "XLM",
       network: "stellar-testnet",
       recipient,
       sourceAddress: walletKey.publicKey(),
+    };
+    await assert.rejects(
+      () => runtime.createPaymentIntent("Bearer " + issued.credential, runtimeBody, crypto.randomUUID(), agent.id),
+      /does not belong to the selected organization/u,
+    );
+    await assert.rejects(
+      () => runtime.createPaymentIntent("Bearer " + issued.credential, runtimeBody, organization.id, crypto.randomUUID()),
+      /does not belong to the selected agent/u,
+    );
+    const rejectedIntent = await prisma.paymentAuthorizationRequest.findUnique({
+      where: {
+        organizationId_idempotencyKey: {
+          organizationId: organization.id,
+          idempotencyKey: runtimeBody.idempotencyKey,
+        },
+      },
     });
+    assert.equal(rejectedIntent, null, "identity-scope header mismatches must not create an intent");
+    const intent = await runtime.createPaymentIntent(
+      "Bearer " + issued.credential, runtimeBody, organization.id, agent.id,
+    );
     assert.equal(intent.status, "PENDING_APPROVAL");
     assert.equal(intent.agentId, agent.id);
     assert.equal(intent.requestedByUserId, issuer.id, "issuer identity must be derived from the credential");

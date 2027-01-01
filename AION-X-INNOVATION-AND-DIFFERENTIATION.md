@@ -37,10 +37,11 @@ The innovation is the separation and binding of financial authority across disti
 
 - Organization financial policy evaluates transaction and spending constraints before execution.
 - The repository includes an independent Stellar XDR verifier that checks the Testnet network, source, single payment operation, destination, asset, amount, fee, time bounds, memo and absence of unexpected signatures.
+- The browser demo asks the connected Varial wallet to sign, checks the returned signed XDR against the payment intent, submits it to Stellar Testnet from the browser, reads the transaction and operation back from Horizon, then requests API reconciliation.
 - A fail-closed execution coordinator defines typed custody, signed-envelope verification and broadcaster boundaries. It refuses to call custody or broadcast for an inactive authorization or invalid unsigned XDR.
-- The coordinator has interfaces and safety tests, but concrete custody and broadcaster adapters are intentionally absent. A complete wallet-owner-sign-to-Horizon path is therefore not claimed as integrated or live on `main`.
+- The coordinator's concrete custody and broadcaster adapters are absent, and the browser demo does not route through that API coordinator. The demo's browser path is implemented, but a witnessed live run remains unverified.
 
-**Why it matters:** the design keeps agent intent and policy authorization separate from the cryptographic consent boundary. The verifier and fail-closed orchestration are implemented; the complete live execution path remains an acceptance gate.
+**Why it matters:** the design keeps agent intent and policy authorization separate from the cryptographic consent boundary. The browser path provides wallet-owner signing and Horizon read-back; API-side XDR/custody verification before broadcast remains incomplete.
 
 ### D. Time-bound reconciliation and replay resistance
 
@@ -68,8 +69,8 @@ The innovation is the separation and binding of financial authority across disti
 | Initiate | Agent credential | Approve, sign, submit, reconcile, access keys |
 | Evaluate | Deterministic organization policy | Sign or move funds |
 | Approve/reject | Different authorized human | Approve own agent-originated request when they issued its credential |
-| Sign | Wallet-owner wallet boundary (intended execution design) | Delegate private key to the API |
-| Submit | Typed coordinator boundary; concrete adapter not included on `main` | Claim a deployed, integrated broadcast flow |
+| Sign | Wallet owner in the browser demo through Varial | Delegate private key to the API |
+| Submit | Browser submits the wallet-signed Testnet envelope to Horizon; API custody adapters are not included | Claim that the API coordinator performs the browser demo's broadcast |
 | Verify/reconcile | Stellar Horizon plus reconciliation service | Trust an unverified agent assertion |
 
 The design goal is not to remove human accountability. It is to let AI initiate bounded work while preserving policy, independent human authorization, wallet-owner consent and verifiable settlement.
@@ -81,13 +82,13 @@ The design goal is not to remove human accountability. It is to let AI initiate 
 | Least-privilege machine-agent credential | `apps/api/src/identity/agent-credential.service.ts`, `agent-credential.controller.ts`; `agent-credential.service.spec.ts` | On `main`: one-time secret return, hash-at-rest, activation, expiry, revocation and `payment_intents:create` scope are tested. Rate limiting is process-local, not distributed. |
 | Agent identity and issuer separation | `agent-credential.controller.ts` passes the credential's organization, agent and issuer identity into intent creation; `financial-policy.service.ts` rejects requester self-approval | On `main`: intent creator identity is derived from credential data and the requester cannot approve. Unit and PostgreSQL tests cover the underlying checks; the full credential-to-approval journey is not a witnessed live run. |
 | Deterministic financial policy | `apps/api/src/financial-policy/policy-engine.ts`, `financial-policy.service.ts`; `financial-policy.service.spec.ts`, `governed-payment.postgres.integration.spec.ts` | On `main`: transaction/daily/monthly limits, allowlists, approval threshold, emergency freeze and distinct approval are covered by tests. |
-| Exact Stellar Testnet XDR validation | `apps/api/src/signing/stellar-xdr-verifier.ts`, `stellar-xdr-verifier.spec.ts` | On `main`: tests reject network, source, operation, destination, asset, amount, fee, time-bound, memo and signature mismatches. |
-| Fail-closed custody orchestration boundary | `apps/api/src/signing/testnet-execution-coordinator.ts`, `testnet-execution-coordinator.spec.ts` | On `main`: tests show invalid/inactive requests do not call signer or broadcaster. Concrete custody and broadcaster adapters are absent; this is not evidence of a live signing/broadcast integration. |
+| Exact Stellar Testnet XDR validation | `apps/api/src/signing/stellar-xdr-verifier.ts`, `stellar-xdr-verifier.spec.ts`; browser checks in `apps/demo/src/main.ts` | On `main`: API verifier tests reject network, source, operation, destination, asset, amount, fee, time-bound, memo and signature mismatches. Browser separately validates the wallet-returned XDR before its direct Horizon submission; the API verifier is not wired into that browser broadcast. |
+| Fail-closed custody orchestration boundary | `apps/api/src/signing/testnet-execution-coordinator.ts`, `testnet-execution-coordinator.spec.ts` | On `main`: tests show invalid/inactive requests do not call signer or broadcaster. Concrete API custody and broadcaster adapters are absent; the browser demo has a separate direct-to-Horizon flow. |
 | Horizon reconciliation and replay/expiry checks | `apps/api/src/financial-policy/testnet-payment-reconciliation.service.ts`, `testnet-payment-reconciliation.service.spec.ts` | On `main`: transaction timestamp window, post-Horizon expiry, atomic conditional update, hash uniqueness and idempotent same-hash behavior are covered. It does not provide pre-broadcast hash reservation. |
 | Hash-chained, append-only audit | `apps/api/src/identity/audit.service.ts`, Prisma audit migration and PostgreSQL CI workflow | On `main`: application and database-trigger behavior are tested, including rollback when audit persistence fails. |
 | Stellar Testnet payment activity | `AION-X-TESTNET-EVIDENCE.md`, `docs/evidence/AION-X-23-TESTNET-PAYMENTS-REGISTER.md` | The repository documents 12 earlier Horizon checks. Additional records include owner-provided explorer screenshots and remain subject to fresh transaction/operation API checks. Transfers alone do not prove AION X originated them. |
 | PostgreSQL governed-agent integration path | `apps/api/src/integration/governed-payment.postgres.integration.spec.ts` — “exercises agent credential through policy, human approval and Horizon reconciliation” | Test covers credential-derived issuer/agent, verified wallet link, policy-created intent, issuer self-approval rejection, distinct approval, persisted `EXECUTED` and audit chain. Horizon is stubbed; no real transaction, wallet signing or broadcast occurs in this test. |
-| Full live agent-to-Horizon governed payment | `AION-X-END-TO-END-WORKFLOW-AND-WORKING-PRODUCT-ACCEPTANCE.md`, `AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md` | Still needs one witnessed run with a real wallet signature, Testnet broadcast, fresh Horizon read-back and correlated persisted reconciliation. |
+| Full live agent-to-Horizon governed payment | `apps/demo/src/main.ts`, `AION-X-END-TO-END-WORKFLOW-AND-WORKING-PRODUCT-ACCEPTANCE.md`, `AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md` | Browser and API paths are implemented, and a PostgreSQL test covers the agent credential through Horizon-stubbed reconciliation. Still needs one witnessed run with a real wallet signature, Testnet broadcast, fresh Horizon read-back and correlated persisted reconciliation. |
 
 ### Reproducible checks
 
@@ -107,9 +108,9 @@ npm run test:integration
 
 ## 5. What is implemented versus future work
 
-**Implemented on `main` and supported by repository tests:** agent credential lifecycle and payment-intent-only scope; organization-bound intent creation; financial policy and requester/approver separation; Testnet XDR validation; a fail-closed typed execution coordinator boundary; Horizon-based Testnet reconciliation with transaction-window replay checks; and tamper-evident audit records. This list describes code and tests, not a complete deployed workflow.
+**Implemented on `main` and supported by repository tests:** agent credential lifecycle and payment-intent-only scope; organization-bound intent creation; financial policy and requester/approver separation; a browser demo that signs through Varial, submits directly to Testnet Horizon and reads back ledger evidence; Testnet XDR validation; a fail-closed typed execution coordinator boundary; Horizon-based API reconciliation with transaction-window replay checks; and tamper-evident audit records. A PostgreSQL test covers the credential-to-reconciliation backend path with Horizon stubbed. This describes source and tests, not a witnessed live payment or verified current deployment.
 
-**Not claimed as integrated/live capability:** concrete custody signing and broadcaster adapters in `main`; a witnessed end-to-end agent-originated payment; Stellar Mainnet, USDC settlement, cross-chain execution, Soroban smart-account execution, x402/MPP settlement, autonomous custody, or production readiness.
+**Not claimed as integrated/live capability:** API coordinator custody signing/broadcast adapters; a witnessed end-to-end agent-originated payment; Stellar Mainnet, USDC settlement, cross-chain execution, Soroban smart-account execution, x402/MPP settlement, autonomous custody, or production readiness.
 
 ## 6. Judge demonstration: the innovation test
 
@@ -118,12 +119,12 @@ A judge can reproduce the implemented negative-authority and transaction-validat
 1. Credential tests verify one-time secret return, hash-at-rest, activation, expiry, revocation and scope enforcement.
 2. Financial-policy tests verify spending controls, allowlists, emergency freeze and requester self-approval rejection.
 3. XDR-verifier tests reject changes to source, destination, asset, amount, network, fee and time bounds.
-4. Coordinator tests verify that invalid or inactive requests do not reach the custody signer or broadcaster.
+4. Coordinator tests verify that invalid or inactive requests do not reach the abstract custody signer or broadcaster; the browser demo has a separate wallet-sign-and-submit path.
 5. Reconciliation tests reject a historical payment outside the authorization window and reject reconciliation after expiry.
 6. The PostgreSQL governed-agent integration test links the credential-derived intent, issuer self-approval rejection, distinct approval, Horizon-stubbed reconciliation and persisted audit chain.
 7. Other PostgreSQL integration tests verify SEP-53 challenge replay protection and rollback when audit persistence fails.
 
-These checks establish a **governance architecture with an integrated, database-backed test path and independently tested security boundaries**, which is the defensible innovation claim. They do not establish that wallet signing and live broadcast are wired into the deployed product.
+These checks establish a **governance architecture with an integrated, database-backed test path and independently tested security boundaries**, which is the defensible innovation claim. Source includes a browser wallet-sign/broadcast path, but no witnessed run yet proves it is operating against the current deployed API and database.
 
 **Evidence required to claim a full live workflow:** one judge-witnessed run linking agent credential/ID, intent ID, policy outcome, distinct approver, wallet signature, Testnet transaction URL, Horizon result and persisted `EXECUTED`/audit record. Do not substitute historical payment screenshots for this correlated workflow evidence.
 
