@@ -59,3 +59,11 @@ Record network, issuer public key, asset code, distribution account, supply, tra
 
 ## 10. Release gate
 No Mainnet issuance until architecture, issuer permissions, key custody, legal review, security assessment, disclosures, treasury controls and operational readiness are approved.
+
+## 11. Version-specific audit and deployment parity
+
+Before Mainnet issuance, apply [AION-X-STELLAR-SECURITY-AUDIT-POLICY.md](AION-X-STELLAR-SECURITY-AUDIT-POLICY.md). Freeze and record the exact issuer configuration, source commit, artifact/WASM hash (if applicable), Stellar network, SDK/CLI versions, dependencies and deployed identifiers. An audit applies only to the version and scope in its report.
+
+Check the official [Stellar Audits index](https://developers.stellar.org/docs/networks/audits) and [Software Versions](https://developers.stellar.org/docs/networks/software-versions) for each dependency. If the exact version is not listed as audited, record that no published audit evidence was located for that version. Do not infer AION X audit coverage from audits of Stellar Core, Soroban Host, SDK, RPC or Horizon.
+
+If a Soroban contract is implemented, assess eligibility for the [Soroban Security Audit Bank](https://stellar.org/grants-and-funding/soroban-audit-bank) separately. The programme is described for eligible SCF-funded projects; eligibility and current terms must be confirmed with SDF. It is not guaranteed funding and does not automatically cover the off-chain API or demo.
