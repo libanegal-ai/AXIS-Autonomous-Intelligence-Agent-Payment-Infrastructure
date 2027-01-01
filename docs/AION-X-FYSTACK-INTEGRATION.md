@@ -59,6 +59,15 @@ Server-side environment variables only:
 
 Never commit credentials, paste them into chat, expose them to frontend bundles, or log request-signing headers. Fystack's official agent guide prefers Ed25519 client-key authentication where available; this first implementation currently defines an HMAC signing helper and must be upgraded only after the workspace's registered auth mode is confirmed. Store private signing material in an appropriate secret manager/KMS.
 
+Before wallet reads can be used on Render, set these values on the existing `aion-x-api` service's Environment page (never paste the key or secret into ChatGPT):
+
+1. `FYSTACK_API_KEY` — the Sandbox API key from the Fystack Sandbox workspace.
+2. `FYSTACK_API_SECRET` — the matching Sandbox HMAC secret.
+3. `FYSTACK_WORKSPACE_ID` — that Fystack workspace's ID.
+4. `FYSTACK_ORGANIZATION_ID` — the UUID of the one AION X organization allowed to use that workspace.
+
+`FYSTACK_ENVIRONMENT=sandbox` is already configured on the Render API service. To find the AION X organization UUID, sign in to AION X and call the authenticated `GET /v1/auth/organizations` endpoint; use the `id` belonging to the intended organization. Keep the Bearer session private. The Fystack wallet endpoints require an OWNER or ADMIN membership in that exact organization. Do not set a placeholder organization ID.
+
 Production credentials and production endpoints remain disabled.
 
 ## 5. Current code implementation
