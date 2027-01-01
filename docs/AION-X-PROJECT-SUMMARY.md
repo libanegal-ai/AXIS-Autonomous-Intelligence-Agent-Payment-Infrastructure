@@ -24,7 +24,7 @@ Finance and treasury teams at businesses experimenting with AI agents that need 
 - Unit tests cover reconciliation mismatches, expired/unauthorized requests, replay/idempotency and conditional execution.
 - GitHub Actions evidence previously recorded successful API identity/policy/security tests, PostgreSQL integration/migration checks, demo build and Render live health/demo/CORS smoke checks. See the linked Actions runs in the root README.
 - Render API and Full Orbit demo are recorded as live in the deployment runbook. The API startup applied seven Prisma migrations; direct SQL inspection recorded 17 application tables and no incomplete migrations.
-- **12 / 12** Stellar Testnet native XLM payments have complete hashes and are reported Horizon-verified as successful, totalling **3,143.0000000 XLM**. See [canonical evidence](../AION-X-TESTNET-EVIDENCE.md) and the [12-payment index](../docs/evidence/AION-X-12-TESTNET-TRANSACTIONS.md).
+- The project owner reports **23 successful Stellar Testnet native XLM payments**. The original **12 / 12** are documented with complete hashes and reported Horizon-verified status, totalling **3,143.0000000 XLM**. Eight additional 31 December transaction summaries (#16–#23) have been recovered and indexed; exact source records #13–#15 still need restoration before the full 23 can be published as individually hash-complete and independently re-verified. See the [23-payment register](../docs/evidence/AION-X-23-TESTNET-PAYMENTS-REGISTER.md), [canonical evidence](../AION-X-TESTNET-EVIDENCE.md) and [original 12-payment index](../docs/evidence/AION-X-12-TESTNET-TRANSACTIONS.md).
 
 ## Not yet demonstrated / remaining release gates
 
@@ -40,7 +40,7 @@ Finance and treasury teams at businesses experimenting with AI agents that need 
 - **API health:** https://aion-x-api-knbr.onrender.com/v1/health
 - **Code:** https://github.com/libanegal-ai/AXIS-Autonomous-Intelligence-Agent-Payment-Infrastructure
 - **DoraHacks:** https://dorahacks.io/build/56947
-- **Testnet evidence:** [12 verified transactions](../AION-X-TESTNET-EVIDENCE.md)
+- **Testnet evidence:** [23 project-reported payments; 12 previously Horizon-verified and 8 additional summaries recovered](../docs/evidence/AION-X-23-TESTNET-PAYMENTS-REGISTER.md)
 - **Judge walkthrough:** [AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md](../AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md)
 
 ## Network and security scope
