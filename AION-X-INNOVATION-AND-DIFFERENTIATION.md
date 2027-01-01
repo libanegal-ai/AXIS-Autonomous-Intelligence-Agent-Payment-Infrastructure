@@ -86,7 +86,8 @@ The design goal is not to remove human accountability. It is to let AI initiate 
 | Horizon reconciliation and replay/expiry checks | `apps/api/src/financial-policy/testnet-payment-reconciliation.service.ts`, `testnet-payment-reconciliation.service.spec.ts` | On `main`: transaction timestamp window, post-Horizon expiry, atomic conditional update, hash uniqueness and idempotent same-hash behavior are covered. It does not provide pre-broadcast hash reservation. |
 | Hash-chained, append-only audit | `apps/api/src/identity/audit.service.ts`, Prisma audit migration and PostgreSQL CI workflow | On `main`: application and database-trigger behavior are tested, including rollback when audit persistence fails. |
 | Stellar Testnet payment activity | `AION-X-TESTNET-EVIDENCE.md`, `docs/evidence/AION-X-23-TESTNET-PAYMENTS-REGISTER.md` | The repository documents 12 earlier Horizon checks. Additional records include owner-provided explorer screenshots and remain subject to fresh transaction/operation API checks. Transfers alone do not prove AION X originated them. |
-| Full agent-to-Horizon governed payment | `AION-X-END-TO-END-WORKFLOW-AND-WORKING-PRODUCT-ACCEPTANCE.md`, `AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md` | Not yet demonstrated with correlated agent credential, intent, policy outcome, distinct approver, wallet signature, transaction and persisted reconciliation. |
+| PostgreSQL governed-agent integration path | `apps/api/src/integration/governed-payment.postgres.integration.spec.ts` — “exercises agent credential through policy, human approval and Horizon reconciliation” | Test covers credential-derived issuer/agent, verified wallet link, policy-created intent, issuer self-approval rejection, distinct approval, persisted `EXECUTED` and audit chain. Horizon is stubbed; no real transaction, wallet signing or broadcast occurs in this test. |
+| Full live agent-to-Horizon governed payment | `AION-X-END-TO-END-WORKFLOW-AND-WORKING-PRODUCT-ACCEPTANCE.md`, `AION-X-WORKING-PRODUCT-JUDGE-RUNBOOK.md` | Still needs one witnessed run with a real wallet signature, Testnet broadcast, fresh Horizon read-back and correlated persisted reconciliation. |
 
 ### Reproducible checks
 
@@ -102,7 +103,7 @@ npm run test:custody
 npm run test:integration
 ```
 
-`test:integration` skips PostgreSQL cases when `DATABASE_URL` is unset. To exercise them, use a disposable PostgreSQL database and the checked-in Prisma migrations as described in `AGENTS.md`; do not use a shared or production database. GitHub Actions workflow definitions are `.github/workflows/aion-api-identity.yml` and `.github/workflows/full-orbit-demo.yml`. A passing test suite validates the code paths under test; it is not evidence of a live end-to-end wallet payment.
+`test:integration` skips PostgreSQL cases when `DATABASE_URL` is unset. To exercise them, use a disposable PostgreSQL database, apply the checked-in Prisma migrations, then run the test suite as described in `AGENTS.md`; do not use a shared or production database. GitHub Actions workflow definitions are `.github/workflows/aion-api-identity.yml` and `.github/workflows/full-orbit-demo.yml`. The governed-agent integration test calls the runtime controller and real PostgreSQL-backed policy, approval and reconciliation services; only the Horizon HTTP boundary is stubbed. A passing test validates those code paths, not a real Stellar payment or live end-to-end wallet execution.
 
 ## 5. What is implemented versus future work
 
@@ -119,9 +120,10 @@ A judge can reproduce the implemented negative-authority and transaction-validat
 3. XDR-verifier tests reject changes to source, destination, asset, amount, network, fee and time bounds.
 4. Coordinator tests verify that invalid or inactive requests do not reach the custody signer or broadcaster.
 5. Reconciliation tests reject a historical payment outside the authorization window and reject reconciliation after expiry.
-6. PostgreSQL integration tests verify persistence, audit-chain behavior and rollback when the audit write fails.
+6. The PostgreSQL governed-agent integration test links the credential-derived intent, issuer self-approval rejection, distinct approval, Horizon-stubbed reconciliation and persisted audit chain.
+7. Other PostgreSQL integration tests verify SEP-53 challenge replay protection and rollback when audit persistence fails.
 
-These checks establish a **governance architecture with independently tested boundaries**, which is the defensible innovation claim. They do not establish that all stages are wired together in the deployed product.
+These checks establish a **governance architecture with an integrated, database-backed test path and independently tested security boundaries**, which is the defensible innovation claim. They do not establish that wallet signing and live broadcast are wired into the deployed product.
 
 **Evidence required to claim a full live workflow:** one judge-witnessed run linking agent credential/ID, intent ID, policy outcome, distinct approver, wallet signature, Testnet transaction URL, Horizon result and persisted `EXECUTED`/audit record. Do not substitute historical payment screenshots for this correlated workflow evidence.
 

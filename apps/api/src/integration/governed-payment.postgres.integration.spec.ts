@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import { Keypair } from "@stellar/stellar-sdk";
 import { AuditService } from "../identity/audit.service";
 import { AgentCredentialService } from "../identity/agent-credential.service";
+import { AgentRuntimeController } from "../identity/agent-credential.controller";
 import { AuthRateLimiter } from "../identity/auth-rate-limiter";
 import { hashOpaqueSecret } from "../identity/credential-security";
 import { WalletLinksService } from "../identity/wallet-links.service";
@@ -302,6 +303,128 @@ test("PostgreSQL persists governed payment intent, distinct approval, idempotenc
     assert.equal(finalAuditVerification.verified, true);
     assert.equal(finalAuditVerification.complete, true);
     assert.equal(finalAuditVerification.checked, 5);
+  } finally {
+    await prisma.$disconnect();
+  }
+});
+
+test("PostgreSQL exercises agent credential through policy, human approval and Horizon reconciliation", {
+  skip: !process.env.DATABASE_URL,
+}, async () => {
+  const prisma = new PrismaClient();
+  await prisma.$connect();
+  try {
+    const suffix = crypto.randomUUID();
+    const organization = await prisma.organization.create({
+      data: { name: "Governed agent flow " + suffix, slug: "governed-agent-flow-" + suffix },
+    });
+    const issuer = await prisma.user.create({
+      data: { email: "flow-issuer-" + suffix + "@aionx.invalid", passwordHash: "integration-test-only", status: "ACTIVE" },
+    });
+    const approver = await prisma.user.create({
+      data: { email: "flow-approver-" + suffix + "@aionx.invalid", passwordHash: "integration-test-only", status: "ACTIVE" },
+    });
+    await prisma.membership.createMany({
+      data: [
+        { organizationId: organization.id, userId: issuer.id, role: "ADMIN" },
+        { organizationId: organization.id, userId: approver.id, role: "ADMIN" },
+      ],
+    });
+    const agent = await prisma.agent.create({
+      data: { organizationId: organization.id, createdById: issuer.id, name: "Governed flow agent", status: "ACTIVE" },
+    });
+    const walletKey = Keypair.random();
+    const recipient = Keypair.random().publicKey();
+    const audit = new AuditService(prisma as never);
+    const walletLinks = new WalletLinksService(prisma as never, audit);
+    const challenge = await walletLinks.createChallenge({
+      organizationId: organization.id,
+      userId: issuer.id,
+      address: walletKey.publicKey(),
+      label: "Governed flow source",
+      network: "stellar-testnet",
+    });
+    await walletLinks.verifyChallenge({
+      organizationId: organization.id,
+      userId: issuer.id,
+      message: challenge.message,
+      signature: Buffer.from(walletKey.signMessage(challenge.message)).toString("base64"),
+    });
+
+    await prisma.agentSpendingPolicy.create({
+      data: {
+        organizationId: organization.id,
+        agentId: agent.id,
+        scopeKey: "AGENT:" + agent.id,
+        assetCode: "XLM",
+        perTransactionLimit: "10",
+        dailyLimit: "100",
+        monthlyLimit: "1000",
+        approvalThreshold: "0",
+        allowedRecipients: [recipient],
+        allowedNetworks: ["stellar-testnet"],
+      },
+    });
+
+    const credentials = new AgentCredentialService(prisma as never, audit, new AuthRateLimiter());
+    const issued = await credentials.issue(organization.id, issuer.id, {
+      agentId: agent.id, label: "governed flow test", ttlDays: 7,
+    });
+    await credentials.activate(organization.id, issuer.id, issued.id);
+    const policies = new FinancialPolicyService(prisma as never, audit);
+    const runtime = new AgentRuntimeController(credentials, policies);
+    const intent = await runtime.createPaymentIntent("Bearer " + issued.credential, {
+      idempotencyKey: "governed-flow:" + suffix,
+      amount: "2",
+      assetCode: "XLM",
+      network: "stellar-testnet",
+      recipient,
+      sourceAddress: walletKey.publicKey(),
+    });
+    assert.equal(intent.status, "PENDING_APPROVAL");
+    assert.equal(intent.agentId, agent.id);
+    assert.equal(intent.requestedByUserId, issuer.id, "issuer identity must be derived from the credential");
+
+    await assert.rejects(
+      () => policies.decide(organization.id, issuer.id, intent.id, "APPROVE"),
+      /Requester cannot approve their own payment/u,
+    );
+    const decision = await policies.decide(organization.id, approver.id, intent.id, "APPROVE", "Distinct approver");
+    assert.equal(decision.status, "AUTHORIZED");
+    assert.equal(decision.approvedByUserId, approver.id);
+
+    const transactionHash = "c".repeat(64);
+    const reconciliation = new TestnetPaymentReconciliationService(prisma as never, audit);
+    (reconciliation as any).horizon = {
+      transactions: () => ({
+        transaction: () => ({ call: async () => ({
+          hash: transactionHash,
+          successful: true,
+          ledger_attr: 6_470_860,
+          source_account: walletKey.publicKey(),
+          memo_type: "none",
+          created_at: new Date().toISOString(),
+        }) }),
+      }),
+      operations: () => ({
+        forTransaction: () => ({ limit: () => ({ call: async () => ({ records: [{
+          type: "payment",
+          from: walletKey.publicKey(),
+          to: recipient,
+          amount: "2.0000000",
+          asset_type: "native",
+        }] }) }) }),
+      }),
+    };
+    const executed = await reconciliation.verify(organization.id, approver.id, intent.id, transactionHash);
+    assert.equal(executed?.status, "EXECUTED");
+    assert.equal(executed?.stellarTransactionHash, transactionHash);
+    assert.equal(executed?.stellarLedger, 6_470_860);
+
+    const auditVerification = await audit.verify(organization.id);
+    assert.equal(auditVerification.verified, true);
+    assert.equal(auditVerification.complete, true);
+    assert.equal(auditVerification.checked, 7);
   } finally {
     await prisma.$disconnect();
   }

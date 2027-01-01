@@ -42,6 +42,19 @@ For any available wallet demonstration:
 
 If a step is unavailable or fails, report the observed result. Do not substitute screenshots, mock responses or historical transactions as proof that the current live flow succeeded.
 
+### Reproducible backend workflow test (not a live payment)
+
+For a database-backed check of the governed API path, use a disposable PostgreSQL database and run from `apps/api`:
+
+```bash
+npm ci
+npx prisma generate
+DATABASE_URL="postgresql://LOCAL_USER:LOCAL_PASSWORD@localhost:5432/aion_x_judge?schema=public" npx prisma migrate deploy
+DATABASE_URL="postgresql://LOCAL_USER:LOCAL_PASSWORD@localhost:5432/aion_x_judge?schema=public" npm run test:integration
+```
+
+The governed-agent integration test exercises credential-derived agent identity, SEP-53 wallet-link verification, policy-gated intent creation, issuer self-approval rejection, distinct human approval, persisted reconciliation and audit verification. It stubs the Horizon HTTP response and does **not** sign or broadcast a real Stellar payment. Use a disposable local database only; never put actual credentials in logs or this document.
+
 ## 4. Transaction evidence
 
 **The project owner reports 23 successful Stellar Testnet payments in total: 12 earlier payments plus 11 additional payment summaries submitted on 31 December 2026.** This is the correct project-reported count; it must not be reduced to 12.
