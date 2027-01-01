@@ -2,7 +2,7 @@
 
 **Date:** 1 January 2027  
 **Review target:** `hardening/production-readiness-baseline`  
-**Commit reviewed:** `634467fc82280c63413a02c773085fb7f3f2d1e0`  
+**Latest CI-validated commit:** `aa37c2a86fc4d95d00c5358ff692f437ea657809`  
 **Review type:** Internal AI-assisted source review; not an independent human audit, penetration test, or certification.
 
 ## Executive result
@@ -45,24 +45,24 @@ The pull request has no submitted review records at the time of this review. Thi
 ### F-04 — Production operational evidence is incomplete
 No evidence was attached here for a witnessed clean-clone judge walkthrough, a backup/restore drill, disaster-recovery objectives, production alerting/incident response, independent penetration testing, or a paid customer pilot. Render liveness/readiness must be checked after an approved deployment.
 
-### F-05 — Secret scanning and SBOM still require confirmation
-A pinned CodeQL workflow for JavaScript/TypeScript and weekly Dependabot checks for npm and GitHub Actions have now been added to the hardening branch. Their first successful runs and repository alert settings must still be verified. Secret scanning and SBOM generation are not proven by these files; confirm/enable GitHub secret scanning and add an SBOM artifact step before release.
+### F-05 — Secret scanning remains a repository-setting gate; SBOM and SAST now evidenced
+A pinned CodeQL workflow for JavaScript/TypeScript and weekly Dependabot checks for npm and GitHub Actions are present. CodeQL run `53078960281` completed successfully on commit `aa37c2a86fc4d95d00c5358ff692f437ea657809`. The API CI generated and uploaded CycloneDX SBOM artifact `aion-x-api-sbom` (artifact ID `18377316772`, SHA-256 `2447c2dc8d48a0b45e0511cc7036a3b2ef6c3e4e7acccef7b86ec453f8751d8e`; expires 1 April 2027). Secret scanning and push protection still require confirmation in repository Security settings; do not claim they are enabled until verified.
 
-## CI evidence on reviewed commit
+## Latest CI evidence
 
-The GitHub Actions checks attached to `634467fc82280c63413a02c773085fb7f3f2d1e0` were observed as completed successfully:
-- API, PostgreSQL and dependency security
-- PostgreSQL integration
-- Identity
-- API, PostgreSQL and dependency security (second workflow job/check)
+On hardening branch commit `aa37c2a86fc4d95d00c5358ff692f437ea657809`:
+- API, PostgreSQL and dependency security: run `53078960286` — success; clean PostgreSQL migrations, type-check, build, bootstrap/CORS, health/readiness, identity, agent credentials/wallet links, financial policy, Stellar boundaries, Fystack sandbox, PostgreSQL integration/concurrency, high/critical dependency audit, CycloneDX SBOM generation and upload all completed successfully.
+- CodeQL JavaScript/TypeScript: run `53078960281` — success.
+- SBOM artifact `aion-x-api-sbom`: artifact ID `18377316772`, SHA-256 `2447c2dc8d48a0b45e0511cc7036a3b2ef6c3e4e7acccef7b86ec453f8751d8e`.
 
-Two external Vercel deployment status contexts were observed as failures due to deployment rate limiting. These must not be described as application test failures, nor as successful deployments.
+The historical Vercel deployment status failures on an earlier commit were caused by deployment rate limiting; they are not application test failures or evidence of successful deployments.
 
 ## Release gates
 
 - [ ] Four independent reviewers submit their own findings and approval; do not fabricate or proxy these.
 - [x] Pin GitHub Actions and add CodeQL plus Dependabot workflows on the hardening branch.
-- [ ] Verify first CodeQL run, enable/confirm secret scanning, and add SBOM generation.
+- [x] Verify CodeQL run and add SBOM generation/upload (run `53078960281`; artifact `18377316772`).
+- [ ] Enable/confirm GitHub secret scanning and push protection in repository Security settings.
 - [ ] Remove Vercel integration and stale Vercel repository metadata/status checks; verify Render is the only deployment target.
 - [ ] Confirm exact production CORS origins against the actual Render environment.
 - [ ] Verify Render liveness and PostgreSQL readiness after an approved deployment.
