@@ -317,3 +317,11 @@ The owner has reported repeated iPhone wallet-connection testing. That report is
   Secure infrastructure must execute.<br/>
   Independent evidence must verify.
 </p>
+
+## AIX Utility Token Documentation
+
+AION X's proposed three-character utility-token ticker is **AIX**. The token remains a design proposal: no issuance, Mainnet deployment, public sale, listing, audit or regulatory approval is claimed.
+
+The complete token documentation set is maintained in [docs/token/](docs/token/README.md), including the whitepaper, tokenomics, utility and demand model, governance, treasury policy, Stellar issuance specification, security threat model, legal review framework, vesting schedule and Mainnet launch checklist.
+
+**Proposed supply target:** 1,000,000,000 AIX. This is not an issued or independently verified supply. Stellar network fees remain payable in XLM. AIX must not bypass AION X authorization, human approval or wallet-owner signing controls.
