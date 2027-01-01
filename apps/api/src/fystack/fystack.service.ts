@@ -54,6 +54,55 @@ export class FystackService {
     };
   }
 
+  async getWallets(): Promise<unknown[]> {
+    this.assertSandboxOnly();
+    const apiKey = process.env.FYSTACK_API_KEY?.trim();
+    const apiSecret = process.env.FYSTACK_API_SECRET?.trim();
+    const workspaceId = process.env.FYSTACK_WORKSPACE_ID?.trim();
+    if (!apiKey || !apiSecret || !workspaceId) {
+      throw new ServiceUnavailableException("Fystack Sandbox workspace credentials are not configured.");
+    }
+    if (!/^[A-Za-z0-9_-]{1,128}$/u.test(workspaceId)) {
+      throw new ServiceUnavailableException("Fystack workspace configuration is invalid.");
+    }
+
+    const path = `/api/v1/workspaces/${workspaceId}/wallets`;
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const signature = createFystackHmacSignature(apiSecret, "GET", path, timestamp);
+    try {
+      const response = await fetch(`${SANDBOX_BASE_URL}/workspaces/${workspaceId}/wallets`, {
+        method: "GET",
+        headers: {
+          accept: "application/json",
+          "ACCESS-API-KEY": apiKey,
+          "ACCESS-TIMESTAMP": timestamp,
+          "ACCESS-SIGN": signature,
+        },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (!response.ok) {
+        throw new Error(`Fystack wallet list returned HTTP ${response.status}`);
+      }
+      const payload: unknown = await response.json();
+      if (Array.isArray(payload)) return payload;
+      if (
+        typeof payload === "object" &&
+        payload !== null &&
+        "success" in payload &&
+        payload.success === true &&
+        "data" in payload &&
+        Array.isArray(payload.data)
+      ) {
+        return payload.data;
+      }
+      throw new Error("Fystack returned an unexpected wallet-list response.");
+    } catch {
+      throw new ServiceUnavailableException(
+        "Fystack Sandbox wallet list is unavailable or returned an invalid response.",
+      );
+    }
+  }
+
   async getNetworks(): Promise<unknown> {
     this.assertSandboxOnly();
     try {
