@@ -8,7 +8,7 @@ const MAX_DEMO_AMOUNT = 1;
 const MAX_FEE_STROOPS = 10_000;
 
 type WalletState = { address: string } | null;
-type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string; apiReconciled?: boolean; apiReconciliationError?: string };
+type VerifiedPayment = { hash: string; ledger: number; amount: string; destination: string; source: string; authorizationId?: string; apiReconciled?: boolean; apiReconciliationError?: string };
 type ApiOrganization = { id: string; name: string; slug: string; role: string };
 type ApiAuthorization = { id: string; status: string; expiresAt: string };
 
@@ -34,7 +34,7 @@ app.innerHTML = `
         <div class="backend-box">
           <div class="policy-title"><span>AION X POLICY API</span><span class="policy-state">OPTIONAL LIVE BACKEND</span></div>
           <label for="apiBase">API base URL</label>
-          <input id="apiBase" value="http://localhost:3000/v1" spellcheck="false" />
+          <input id="apiBase" spellcheck="false" />
           <div class="credentials-grid">
             <div><label for="apiEmail">Account email</label><input id="apiEmail" type="email" autocomplete="username" placeholder="operator@example.com" /></div>
             <div><label for="apiPassword">Password</label><input id="apiPassword" type="password" autocomplete="current-password" placeholder="API account password" /></div>
@@ -139,6 +139,8 @@ const el = <T extends HTMLElement>(id: string) => {
   if (!node) throw new Error(`Missing element: ${id}`);
   return node as T;
 };
+el<HTMLInputElement>("apiBase").value =
+  import.meta.env.VITE_AION_X_API_BASE_URL || "http://localhost:3000/v1";
 const connectButton = el<HTMLButtonElement>("connect");
 const executeButton = el<HTMLButtonElement>("execute");
 const walletLabel = el<HTMLDivElement>("wallet");
@@ -173,13 +175,47 @@ function showError(message: string) {
 function showSuccess(payment: VerifiedPayment) {
   resultBox.classList.remove("hidden", "error");
   resultBox.classList.add("success");
-  resultBox.innerHTML = `
-    <div class="success-head">✓ PAYMENT VERIFIED ON TESTNET</div>
-    <div class="result-row"><span>Amount</span><b>${payment.amount} XLM</b></div>
-    <div class="result-row"><span>Ledger</span><b>${payment.ledger}</b></div>
-    <div class="result-row"><span>Transaction hash</span><code>${payment.hash}</code></div>
-    ${payment.apiReconciled ? "<div class=\"result-row\"><span>AION X backend</span><b>EXECUTED · independently reconciled</b></div>" : payment.apiReconciliationError ? "<div class=\"result-row\"><span>AION X backend</span><b>Ledger verified; API reconciliation pending</b></div>" : ""}\n    <a class="explorer" target="_blank" rel="noreferrer" href="https://stellar.expert/explorer/testnet/tx/${payment.hash}">Open verified transaction ↗</a>
-  `;
+  resultBox.replaceChildren();
+
+  const addRow = (label: string, value: string, tag: "b" | "code" = "b") => {
+    const row = document.createElement("div");
+    row.className = "result-row";
+    const name = document.createElement("span");
+    name.textContent = label;
+    const detail = document.createElement(tag);
+    detail.textContent = value;
+    row.append(name, detail);
+    resultBox.append(row);
+  };
+
+  const heading = document.createElement("div");
+  heading.className = "success-head";
+  heading.textContent = "✓ PAYMENT VERIFIED ON TESTNET";
+  resultBox.append(heading);
+  addRow("Amount", `${payment.amount} XLM`);
+  addRow("Ledger", String(payment.ledger));
+  addRow("Transaction hash", payment.hash, "code");
+  if (payment.authorizationId) {
+    addRow("AION X authorization", payment.authorizationId, "code");
+    addRow(
+      "AION X backend",
+      payment.apiReconciled
+        ? "EXECUTED · independently reconciled"
+        : payment.apiReconciliationError
+          ? "Ledger verified; API reconciliation pending"
+          : "Reconciliation not confirmed",
+    );
+  } else {
+    addRow("Authorization mode", "LOCAL DEMO RULES ONLY · no server authorization");
+  }
+
+  const explorerLink = document.createElement("a");
+  explorerLink.className = "explorer";
+  explorerLink.target = "_blank";
+  explorerLink.rel = "noreferrer";
+  explorerLink.href = `https://stellar.expert/explorer/testnet/tx/${encodeURIComponent(payment.hash)}`;
+  explorerLink.textContent = "Open verified transaction ↗";
+  resultBox.append(explorerLink);
 }
 function validateIntent(destination: string, amountText: string): { amount: string } {
   if (!wallet) throw new Error("Connect a Testnet wallet first.");
@@ -516,7 +552,15 @@ executeButton.addEventListener("click", async () => {
       if (!reconciliationResponse.ok || reconciliation.status !== "EXECUTED") {
         throw new Error(reconciliation.message ?? "The payment is already on Testnet; backend reconciliation is still pending. Do not submit another payment.");
       }
-      showSuccess({ hash: pendingApiTransactionHash, ledger: recoveredRecord.ledger_attr, amount, destination, source: wallet.address, apiReconciled: true });
+      showSuccess({
+        hash: pendingApiTransactionHash,
+        ledger: recoveredRecord.ledger_attr,
+        amount,
+        destination,
+        source: wallet.address,
+        authorizationId: apiAuthorizationId,
+        apiReconciled: true,
+      });
       pendingApiIntent = null;
       pendingApiTransactionHash = null;
       persistPendingPayment();
@@ -599,7 +643,16 @@ executeButton.addEventListener("click", async () => {
         apiReconciliationError = error instanceof Error ? error.message : "Backend reconciliation failed.";
       }
     }
-    showSuccess({ hash: record.hash, ledger: record.ledger_attr, amount, destination, source: wallet.address, apiReconciled, apiReconciliationError });
+    showSuccess({
+      hash: record.hash,
+      ledger: record.ledger_attr,
+      amount,
+      destination,
+      source: wallet.address,
+      authorizationId: apiAuthorizationId ?? undefined,
+      apiReconciled,
+      apiReconciliationError,
+    });
     if (apiReconciled || !apiToken) {
       pendingApiIntent = null;
       pendingApiTransactionHash = null;

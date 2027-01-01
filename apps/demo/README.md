@@ -21,7 +21,9 @@ To enable this path:
 5. Ensure the organization has an ACTIVE agent and an enabled XLM policy whose recipient allowlist contains the destination and whose network allowlist contains stellar-testnet.
 6. In the demo, authenticate to the API, select the organization, and enter the active agent UUID.
 
-The API login token is kept in page memory only; the password and MFA code fields are cleared after successful login. A policy response of PENDING_APPROVAL blocks the wallet signing step. A separate authorized approver must decide through the authenticated API before the payment can proceed. After a successful Horizon verification, the demo calls the API's verify-testnet endpoint and reports backend reconciliation only when the API returns EXECUTED. A reconciliation failure is shown separately from the independently verified ledger payment; it is not silently treated as backend success.
+For a deployed demo build, set `VITE_AION_X_API_BASE_URL` to the API base URL (for example, `https://aion-x-api-knbr.onrender.com/v1`) in the build environment. The demo uses this value as the editable API URL; when it is omitted, local development defaults to `http://localhost:3000/v1`. The API must allow the exact HTTPS origin serving the demo in `CORS_ORIGINS`.
+
+The API login token is kept in page memory only; the password and MFA code fields are cleared after successful login. A policy response of PENDING_APPROVAL blocks the wallet signing step. A separate authorized approver must decide through the authenticated API before the payment can proceed. After a successful Horizon verification, the demo calls the API's verify-testnet endpoint and reports backend reconciliation only when the API returns EXECUTED. The result panel displays the API authorization ID when backend mode was used, or explicitly labels a local-only payment as `LOCAL DEMO RULES ONLY`. A reconciliation failure is shown separately from the independently verified ledger payment; it is not silently treated as backend success.
 
 ## Important security boundary
 
