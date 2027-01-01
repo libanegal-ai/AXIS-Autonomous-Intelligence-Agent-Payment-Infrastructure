@@ -25,7 +25,7 @@ function getCorsOrigins(): string[] {
     const isLocal = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
     if (
       parsed.origin !== origin ||
-      (process.env.NODE_ENV === "production" && parsed.protocol !== "https:" && !isLocal)
+      (process.env.NODE_ENV === "production" && parsed.protocol !== "https:")
     ) {
       throw new Error("CORS_ORIGINS must contain exact origins, without paths or trailing slashes.");
     }
