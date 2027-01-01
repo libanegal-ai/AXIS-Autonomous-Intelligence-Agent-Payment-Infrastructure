@@ -7,7 +7,7 @@
 
 ## Executive result
 
-**Decision: NO-GO for Mainnet, custody, or real-money production.** The reviewed branch is a meaningful hardening baseline for the hosted Stellar Testnet demo. The three GitHub Actions check runs attached to the reviewed commit completed successfully: API/PostgreSQL/dependency security, PostgreSQL integration, and identity. Two external Vercel deployment status checks on the same commit report deployment rate limiting; these are not application test failures, but they prevent an all-checks-green interpretation.
+**Decision: NO-GO for Mainnet, custody, or real-money production.** The reviewed branch is a meaningful hardening baseline for the hosted Stellar Testnet demo. The four GitHub Actions check runs attached to the reviewed commit completed successfully: API/PostgreSQL/dependency security, PostgreSQL integration, and identity. Two external Vercel deployment status checks on the same commit report deployment rate limiting; these are not application test failures, but they prevent an all-checks-green interpretation.
 
 ## Files and controls inspected
 
