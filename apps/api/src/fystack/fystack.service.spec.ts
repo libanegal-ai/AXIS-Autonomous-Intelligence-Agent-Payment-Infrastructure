@@ -126,3 +126,77 @@ test("Fystack network catalogue rejects an invalid provider payload", async () =
     else process.env.FYSTACK_ENVIRONMENT = previousEnvironment;
   }
 });
+
+
+test("Fystack wallet listing signs the exact Sandbox workspace path and validates the response", async () => {
+  const previous = {
+    environment: process.env.FYSTACK_ENVIRONMENT,
+    key: process.env.FYSTACK_API_KEY,
+    secret: process.env.FYSTACK_API_SECRET,
+    workspace: process.env.FYSTACK_WORKSPACE_ID,
+  };
+  const originalFetch = globalThis.fetch;
+  try {
+    process.env.FYSTACK_ENVIRONMENT = "sandbox";
+    process.env.FYSTACK_API_KEY = "sandbox-key";
+    process.env.FYSTACK_API_SECRET = "sandbox-secret";
+    process.env.FYSTACK_WORKSPACE_ID = "workspace_123";
+    let requestedUrl = "";
+    let requestHeaders: Headers | undefined;
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      requestedUrl = String(input);
+      requestHeaders = new Headers(init?.headers);
+      assert.equal(init?.method, "GET");
+      return new Response(JSON.stringify([{ id: "wallet-1", name: "AION X Sandbox" }]), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }) as typeof fetch;
+
+    const result = await new FystackService().getWallets();
+    assert.equal(requestedUrl, "https://api.enterprise-sandbox.fystack.io/api/v1/workspaces/workspace_123/wallets");
+    assert.equal(requestHeaders?.get("ACCESS-API-KEY"), "sandbox-key");
+    const timestamp = requestHeaders?.get("ACCESS-TIMESTAMP");
+    assert.ok(timestamp);
+    assert.equal(
+      requestHeaders?.get("ACCESS-SIGN"),
+      createFystackHmacSignature("sandbox-secret", "GET", "/api/v1/workspaces/workspace_123/wallets", timestamp!),
+    );
+    assert.deepEqual(result, [{ id: "wallet-1", name: "AION X Sandbox" }]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (previous.environment === undefined) delete process.env.FYSTACK_ENVIRONMENT;
+    else process.env.FYSTACK_ENVIRONMENT = previous.environment;
+    if (previous.key === undefined) delete process.env.FYSTACK_API_KEY;
+    else process.env.FYSTACK_API_KEY = previous.key;
+    if (previous.secret === undefined) delete process.env.FYSTACK_API_SECRET;
+    else process.env.FYSTACK_API_SECRET = previous.secret;
+    if (previous.workspace === undefined) delete process.env.FYSTACK_WORKSPACE_ID;
+    else process.env.FYSTACK_WORKSPACE_ID = previous.workspace;
+  }
+});
+
+test("Fystack wallet listing fails closed when credentials are missing", async () => {
+  const previous = {
+    environment: process.env.FYSTACK_ENVIRONMENT,
+    key: process.env.FYSTACK_API_KEY,
+    secret: process.env.FYSTACK_API_SECRET,
+    workspace: process.env.FYSTACK_WORKSPACE_ID,
+  };
+  try {
+    process.env.FYSTACK_ENVIRONMENT = "sandbox";
+    delete process.env.FYSTACK_API_KEY;
+    delete process.env.FYSTACK_API_SECRET;
+    delete process.env.FYSTACK_WORKSPACE_ID;
+    await assert.rejects(() => new FystackService().getWallets(), ServiceUnavailableException);
+  } finally {
+    if (previous.environment === undefined) delete process.env.FYSTACK_ENVIRONMENT;
+    else process.env.FYSTACK_ENVIRONMENT = previous.environment;
+    if (previous.key === undefined) delete process.env.FYSTACK_API_KEY;
+    else process.env.FYSTACK_API_KEY = previous.key;
+    if (previous.secret === undefined) delete process.env.FYSTACK_API_SECRET;
+    else process.env.FYSTACK_API_SECRET = previous.secret;
+    if (previous.workspace === undefined) delete process.env.FYSTACK_WORKSPACE_ID;
+    else process.env.FYSTACK_WORKSPACE_ID = previous.workspace;
+  }
+});
