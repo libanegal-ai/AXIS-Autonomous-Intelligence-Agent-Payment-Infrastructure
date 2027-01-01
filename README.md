@@ -325,3 +325,9 @@ AION X's proposed three-character utility-token ticker is **AIX**. The token rem
 The complete token documentation set is maintained in [docs/token/](docs/token/README.md), including the whitepaper, tokenomics, utility and demand model, governance, treasury policy, Stellar issuance specification, security threat model, legal review framework, vesting schedule and Mainnet launch checklist.
 
 **Proposed supply target:** 1,000,000,000 AIX. This is not an issued or independently verified supply. Stellar network fees remain payable in XLM. AIX must not bypass AION X authorization, human approval or wallet-owner signing controls.
+
+### Stellar Security Audit Assurance
+
+AION X now documents a version-specific independent audit policy aligned with Stellar's published audit model. Each audit must identify the exact component, version/commit, scope, findings, remediation and deployment parity. Stellar network-software audits are not AION X project audits. No AION X-specific external audit is claimed as completed.
+
+See [AION X Stellar Security Audit Policy](docs/token/AION-X-STELLAR-SECURITY-AUDIT-POLICY.md) and the [AIX token documentation index](docs/token/README.md). Mainnet launch remains gated on project-specific independent review, legal approval and verified release evidence.
