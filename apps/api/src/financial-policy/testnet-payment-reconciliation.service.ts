@@ -37,6 +37,15 @@ export class TestnetPaymentReconciliationService {
     } catch {
       throw new ConflictException("Transaction could not be retrieved from Stellar Testnet Horizon.");
     }
+    if (authorization.expiresAt <= new Date())
+      throw new ConflictException("Payment authorization has expired.");
+    const transactionCreatedAt = typeof txRecord?.created_at === "string"
+      ? new Date(txRecord.created_at)
+      : new Date(NaN);
+    if (!Number.isFinite(transactionCreatedAt.getTime()) ||
+        transactionCreatedAt < authorization.createdAt ||
+        transactionCreatedAt > authorization.expiresAt)
+      throw new ConflictException("Horizon transaction timestamp is outside the authorization window.");
     const records = Array.isArray(operations?.records) ? operations.records : [];
     if (txRecord?.hash !== hash || txRecord?.successful !== true || !Number.isInteger(txRecord?.ledger_attr) ||
         txRecord?.source_account !== sourceAddress || txRecord?.memo_type !== "none" || records.length !== 1)
@@ -52,13 +61,16 @@ export class TestnetPaymentReconciliationService {
 
     try {
       const outcome = await this.prisma.$transaction(async (tx) => {
+        const reconciliationTime = new Date();
+        if (authorization.expiresAt <= reconciliationTime)
+          throw new ConflictException("Payment authorization has expired.");
         const currentLinkedWallet = await tx.connectedWallet.findFirst({
           where: { organizationId, network: authorization.network, address: sourceAddress, status: "VERIFIED", revokedAt: null },
           select: { id: true },
         });
         if (!currentLinkedWallet) throw new ConflictException("Source wallet link was revoked before reconciliation completed.");
         const result = await tx.paymentAuthorizationRequest.updateMany({
-          where: { id: authorization.id, organizationId, status: "AUTHORIZED", stellarTransactionHash: null },
+          where: { id: authorization.id, organizationId, status: "AUTHORIZED", expiresAt: { gt: reconciliationTime }, stellarTransactionHash: null },
           data: { status: "EXECUTED", executedAt: new Date(), stellarTransactionHash: hash,
             stellarLedger: txRecord.ledger_attr, stellarVerifiedAt: new Date() },
         });

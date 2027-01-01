@@ -18,6 +18,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
     sourceAddress: SOURCE,
     recipient: DESTINATION,
     amount: new Prisma.Decimal("10"),
+    createdAt: new Date(Date.now() - 30_000),
     expiresAt: new Date(Date.now() + 60_000),
     stellarTransactionHash: null,
     ...overrides,
@@ -25,6 +26,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
   const txRecord = {
     hash: HASH, successful: true, ledger_attr: 123456,
     source_account: SOURCE, memo_type: "none",
+    created_at: new Date().toISOString(),
   };
   const operation: Record<string, unknown> = {
     type: "payment", from: SOURCE, to: DESTINATION,
@@ -47,7 +49,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
     transactions: () => ({ transaction: () => ({ call: async () => txRecord }) }),
     operations: () => ({ forTransaction: () => ({ limit: () => ({ call: async () => ({ records: [operation] }) }) }) }),
   };
-  return { service, authorization, prisma, audit, operation };
+  return { service, authorization, prisma, audit, operation, txRecord };
 }
 
 test("rejects malformed transaction hashes before Horizon access", async () => {
@@ -95,7 +97,7 @@ test("rejects mismatched transaction source and memo", async (t) => {
   await t.test("source", async () => {
     const { service } = fixture();
     (service as any).horizon.transactions = () => ({
-      transaction: () => ({ call: async () => ({ hash: HASH, successful: true, ledger_attr: 1, source_account: DESTINATION, memo_type: "none" }) }),
+      transaction: () => ({ call: async () => ({ hash: HASH, successful: true, ledger_attr: 1, source_account: DESTINATION, memo_type: "none", created_at: new Date().toISOString() }) }),
     });
     await assert.rejects(() => service.verify("org-1", "user-1", "authorization-1", HASH),
       (error: unknown) => error instanceof ConflictException);
@@ -103,11 +105,62 @@ test("rejects mismatched transaction source and memo", async (t) => {
   await t.test("memo", async () => {
     const { service } = fixture();
     (service as any).horizon.transactions = () => ({
-      transaction: () => ({ call: async () => ({ hash: HASH, successful: true, ledger_attr: 1, source_account: SOURCE, memo_type: "text" }) }),
+      transaction: () => ({ call: async () => ({ hash: HASH, successful: true, ledger_attr: 1, source_account: SOURCE, memo_type: "text", created_at: new Date().toISOString() }) }),
     });
     await assert.rejects(() => service.verify("org-1", "user-1", "authorization-1", HASH),
       (error: unknown) => error instanceof ConflictException);
   });
+});
+
+test("rejects Horizon transactions outside the authorization window", async (t) => {
+  await t.test("before authorization creation", async () => {
+    const { service, authorization } = fixture();
+    (service as any).horizon.transactions = () => ({
+      transaction: () => ({ call: async () => ({
+        hash: HASH, successful: true, ledger_attr: 123456, source_account: SOURCE, memo_type: "none",
+        created_at: new Date(authorization.createdAt.getTime() - 1).toISOString(),
+      }) }),
+    });
+    await assert.rejects(() => service.verify("org-1", "user-1", "authorization-1", HASH),
+      /timestamp is outside the authorization window/u);
+  });
+  await t.test("after authorization expiry", async () => {
+    const { service, authorization } = fixture();
+    (service as any).horizon.transactions = () => ({
+      transaction: () => ({ call: async () => ({
+        hash: HASH, successful: true, ledger_attr: 123456, source_account: SOURCE, memo_type: "none",
+        created_at: new Date(authorization.expiresAt.getTime() + 1).toISOString(),
+      }) }),
+    });
+    await assert.rejects(() => service.verify("org-1", "user-1", "authorization-1", HASH),
+      /timestamp is outside the authorization window/u);
+  });
+  await t.test("missing or malformed timestamp", async () => {
+    const { service } = fixture();
+    (service as any).horizon.transactions = () => ({
+      transaction: () => ({ call: async () => ({
+        hash: HASH, successful: true, ledger_attr: 123456, source_account: SOURCE, memo_type: "none",
+        created_at: "not-a-timestamp",
+      }) }),
+    });
+    await assert.rejects(() => service.verify("org-1", "user-1", "authorization-1", HASH),
+      /timestamp is outside the authorization window/u);
+  });
+});
+
+test("rechecks authorization expiry after Horizon responds", async () => {
+  const { service, authorization } = fixture();
+  (service as any).horizon.transactions = () => ({
+    transaction: () => ({ call: async () => {
+      authorization.expiresAt = new Date(Date.now() - 1);
+      return {
+        hash: HASH, successful: true, ledger_attr: 123456, source_account: SOURCE, memo_type: "none",
+        created_at: new Date().toISOString(),
+      };
+    } }),
+  });
+  await assert.rejects(() => service.verify("org-1", "user-1", "authorization-1", HASH),
+    /Payment authorization has expired/u);
 });
 
 test("rejects multiple operations and mismatched payment details", async (t) => {
@@ -141,6 +194,7 @@ test("sets EXECUTED conditionally and writes the independent-verification audit 
   const result = await service.verify("org-1", "user-1", "authorization-1", HASH.toUpperCase());
   assert.equal(updateArgs?.where.status, "AUTHORIZED");
   assert.equal(updateArgs?.where.stellarTransactionHash, null);
+  assert.ok((updateArgs?.where.expiresAt as { gt: Date } | undefined)?.gt instanceof Date);
   assert.equal(updateArgs?.data.status, "EXECUTED");
   assert.equal(updateArgs?.data.stellarTransactionHash, HASH);
   assert.equal(updateArgs?.data.stellarLedger, 123456);
