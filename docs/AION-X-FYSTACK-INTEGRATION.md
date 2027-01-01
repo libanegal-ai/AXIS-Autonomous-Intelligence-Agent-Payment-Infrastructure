@@ -13,7 +13,7 @@ Fystack is an additional custody and wallet provider for AION X. It does not rep
 - **No implicit cross-chain execution:** a Stellar payment intent must never be routed to Fystack, and a Bitcoin intent must never be routed to the Stellar gateway.
 - **No unsupported capability claims:** network and asset availability must be read from Fystack's live Networks/Assets API in the selected environment before any chain or asset is enabled.
 
-The current Fystack Networks documentation explicitly lists Bitcoin Testnet as BTC_TESTNET and states that testnets are available in Sandbox. The Wallets REST API documents address_type=btc for deposit-address requests, although the TypeScript SDK AddressType examples do not currently show a BTC member. AION X must therefore verify the live Sandbox network catalogue, asset catalogue, and network enabled/health fields before enabling BTC_TESTNET. The published supported-network table does not list Stellar; AION X's existing Stellar implementation remains separate.
+The current Fystack Networks documentation explicitly lists Bitcoin Testnet as BTC_TESTNET and states that testnets are available in Sandbox. The Wallets REST API documents address_type=btc, and the official TypeScript SDK source defines AddressType.Bitcoin. The SDK source also confirms that Environment.Sandbox resolves to https://api.enterprise-sandbox.fystack.io/api/v1, matching the discovery adapter's base URL. AION X must still verify the live Sandbox network catalogue, asset catalogue, and network enabled/health fields before enabling any network or asset. The published Networks table does not list Stellar; AION X's existing Stellar implementation remains separate.
 
 ## 2. Official Fystack resources
 
@@ -28,7 +28,7 @@ The current Fystack Networks documentation explicitly lists Bitcoin Testnet as B
 - Webhooks: https://docs.fystack.io/webhooks
 - Official agent skills: https://github.com/fystack/agent-skills
 
-The official Fystack agent skill was reviewed from fystack/agent-skills. Current official docs list BTC_TESTNET for Sandbox and document the REST deposit-address type btc. Treat the live Sandbox catalogue and installed SDK type declarations as authoritative at runtime; do not assume an asset is enabled merely because its network is listed.
+The official Fystack agent skill and TypeScript SDK source were reviewed. The SDK's Environment.Sandbox base URL is confirmed as https://api.enterprise-sandbox.fystack.io/api/v1, and its enum includes AddressType.Bitcoin. Current official docs list BTC_TESTNET for Sandbox. Treat the live Sandbox catalogue and SDK/API contract as authoritative at runtime; do not assume an asset is enabled merely because its network is listed.
 
 ## 3. Provider boundary
 
@@ -68,9 +68,9 @@ The following Sandbox discovery foundation has been added to apps/api:
 - GET /v1/fystack/status reports Sandbox configuration presence without returning secrets.
 - GET /v1/fystack/networks reads the public Fystack Sandbox network catalogue.
 - The service fails closed unless FYSTACK_ENVIRONMENT is explicitly set to sandbox; production and unset environments are blocked.
-- The public network-catalogue response is shape-validated before being returned. An HMAC canonical-string helper and unit tests cover uppercase method, documented hex-then-base64 encoding, and fail-closed environment selection.
+- The public network-catalogue response is shape-validated before being returned. The Sandbox base URL has been cross-checked against the official Fystack TypeScript SDK source. An HMAC canonical-string helper and unit tests cover uppercase method, documented hex-then-base64 encoding, and fail-closed environment selection.
 
-This is **not yet authenticated workspace connectivity**. It does not yet list wallets, read balances, create wallets, issue Bitcoin deposit addresses, verify webhooks, create withdrawals, sign, or broadcast. The HMAC helper is not yet wired to authenticated API operations. CI run 829 completed successfully for the focused Fystack unit tests and API identity-check workflow; this does not prove live Sandbox credentials or wallet operations.
+This is **not yet authenticated workspace connectivity**. It does not yet list wallets, read balances, create wallets, issue Bitcoin deposit addresses, verify webhooks, create withdrawals, sign, or broadcast. The HMAC helper is not yet wired to authenticated API operations. GitHub Actions run 832 completed successfully on commit 05425e8: PostgreSQL governed-payment, agent-credential and wallet-link replay-race integration tests, database-enforced audit append-only trigger verification, API type-check, and identity/financial-policy/wallet/Stellar boundary tests all passed. This does not prove live Sandbox credentials or wallet operations.
 
 ## 6. Required governance
 
@@ -89,7 +89,7 @@ This is **not yet authenticated workspace connectivity**. It does not yet list w
 ### Phase A — Read-only discovery (Sandbox)
 - [x] Add Fystack module, status endpoint and public network-catalogue endpoint.
 - [x] Add HMAC signing helper and focused unit tests.
-- [x] Run focused Fystack tests and API identity checks in GitHub Actions (run 829 succeeded).
+- [x] Run PostgreSQL integration, audit append-only, API type-check, identity/policy/wallet/Stellar tests in GitHub Actions (run 832 succeeded).
 - [ ] Configure Sandbox credentials and confirm workspace authentication mode.
 - [ ] Read live network and asset catalogue; explicitly establish whether a Bitcoin test network is enabled.
 - [ ] Implement authenticated wallet listing and balance reads after confirming the SDK/API contract.
