@@ -1,4 +1,4 @@
-import { Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { createHmac } from "node:crypto";
 
 const SANDBOX_BASE_URL = "https://api.enterprise-sandbox.fystack.io/api/v1";
@@ -106,7 +106,7 @@ export class FystackService {
   async getWalletBalances(walletId: string): Promise<unknown[]> {
     this.assertSandboxOnly();
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(walletId)) {
-      throw new ServiceUnavailableException("Fystack wallet identifier is invalid.");
+      throw new BadRequestException("Fystack wallet identifier is invalid.");
     }
     const apiKey = process.env.FYSTACK_API_KEY?.trim();
     const apiSecret = process.env.FYSTACK_API_SECRET?.trim();
